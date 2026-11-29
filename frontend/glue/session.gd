@@ -5,11 +5,15 @@ const Flow = preload("res://frontend/systems/flow.gd")
 const Store = preload("res://frontend/glue/store.gd")
 const DEFAULT_CATALOG = preload("res://frontend/db/catalog.tres")
 const THEME = preload("res://frontend/db/pixel_theme.tres")
+const TransitionOverlay = preload("res://frontend/view/transition_overlay.gd")
+const ConfirmDialogView = preload("res://frontend/view/confirm_dialog.gd")
 ## 转场时长。0.24s 是实测「被读成有意设计」的下限（<0.15s 等于没发生）。
 const SLIDE_TIME := 0.24
 ## 切黑半程时长：黑出 0.10 + 黑入 0.10。
 const CUT_FADE := 0.10
 const CUT_MASK := Color(0.043, 0.055, 0.078, 1.0)
+const CHAPTER_TINTS := [Color("#9fd4cb"), Color("#86c9f5"), Color("#eab870"), Color("#f4b876")]
+const CHAPTER_HOURS := [9.0, 22.0, 2.0, 4.5]
 const PAGES := {
 	"home": preload("res://frontend/view/home.tscn"),
 	"levels": preload("res://frontend/view/levels.tscn"),
@@ -27,13 +31,14 @@ var copy: Dictionary = {}
 var settings := {"volume": 100.0, "sfx_volume": 100.0, "muted": false, "fullscreen": false, "start_paused": false, "reduced_motion": false, "vsync": true}
 var notice := ""
 var view: Control
-var dialog: ConfirmationDialog
+var dialog: Control
 var dialog_focus: Control
 var dialog_command := ""
 var pending: Array[Dictionary] = []
 var target_index := -1
 var target_page := ""
 var switching := false
+var _arrival_lock := 0.0
 var outgoing_frame: Texture2D
 var slide_direction := Vector2.RIGHT
 var legacy_pause: Node
@@ -59,12 +64,10 @@ func start(_entry: Node) -> void:
 	if legacy_hud != null:
 		legacy_hud_visible = legacy_hud.visible
 	get_tree().scene_changed.connect(scene_arrived)
-	dialog = ConfirmationDialog.new()
-	dialog.theme = THEME
+	dialog = ConfirmDialogView.new()
 	dialog.title = tr_copy("confirm")
 	dialog.ok_button_text = tr_copy("confirm")
 	dialog.cancel_button_text = tr_copy("cancel")
-	dialog.dialog_close_on_escape = true
 	dialog.confirmed.connect(func(): request(dialog_command))
 	dialog.visibility_changed.connect(restore_dialog_focus)
 	add_child(dialog)
@@ -109,7 +112,8 @@ func _process(_delta: float) -> void:
 			save_progress()
 		var following := flow.current + 1
 		if flow.playable(following) and flow.chapter_of(following) == flow.chapter_of(flow.current):
-			if DisplayServer.get_name() != "headless" and transition_kind(flow.current, following) == "slide":
+			var force_clock := _should_clock_turn(flow.current, following)
+			if not force_clock and DisplayServer.get_name() != "headless" and transition_kind(flow.current, following) == "slide":
 				slide_direction = slide_axis(flow.current)
 				var frame := get_viewport().get_texture().get_image()
 				if frame != null and not frame.is_empty():
@@ -118,6 +122,8 @@ func _process(_delta: float) -> void:
 			if switching:
 				return
 			outgoing_frame = null
+		if flow.unlock_all and flow.page == "game":
+			flow.page = "finished" if flow.current == flow.levels.size() - 1 else "result"
 		redraw()
 	var commands := pending.duplicate()
 	pending.clear()
@@ -191,6 +197,31 @@ func handle(command: String, value: Variant) -> void:
 		"quit": get_tree().quit()
 
 func set_page(page: String) -> void:
+	var prev := flow.page
+	var use_iris := DisplayServer.get_name() != "headless" and prev != page \
+		and prev != "home" and page != "home" \
+		and not (prev == "game" and page == "pause") \
+		and not (prev == "pause" and page == "game") \
+		and not (prev == "pause" and page == "settings") \
+		and not (prev == "settings" and page == "pause") \
+		and not (prev in ["levels", "chapter"] and page in ["levels", "chapter"])
+	if use_iris:
+		switching = true
+		var overlay := TransitionOverlay.new()
+		add_child(overlay)
+		var tint := _chapter_tint(flow.chapter if flow.current < 0 else flow.chapter_of(flow.current))
+		overlay.play_iris(
+			Vector2(0.5, 0.5),
+			func():
+				switching = false
+				flow.page = page
+				apply_pause(page == "pause" or (page == "settings" and flow.settings_parent == "pause"))
+				redraw(),
+			func(): return Vector2(0.5, 0.5),
+			tint,
+			settings.reduced_motion
+		)
+		return
 	flow.page = page
 	apply_pause(page == "pause" or (page == "settings" and flow.settings_parent == "pause"))
 	redraw()
@@ -216,6 +247,7 @@ func apply_pause(enabled: bool) -> void:
 func confirm(message: String, command: String) -> void:
 	dialog_command = command
 	dialog_focus = get_viewport().gui_get_focus_owner()
+	dialog.reduced_motion = settings.reduced_motion
 	dialog.dialog_text = tr_copy(message)
 	if is_instance_valid(view):
 		view.process_mode = Node.PROCESS_MODE_DISABLED
@@ -247,11 +279,13 @@ func launch(index: int, clear_first := false, auto_advance := false) -> void:
 		show_notice("load_failed")
 		return
 	var previous_page := flow.page
-	var kind := transition_kind(flow.current, index) if auto_advance else "cut"
-	if kind == "slide":
+	var from_index := flow.current
+	var use_clock := _should_clock_turn(from_index, index)
+	var kind := transition_kind(from_index, index) if auto_advance else "cut"
+	if kind == "slide" and not use_clock:
 		swap_room(room, index, clear_first, previous_page)
 	else:
-		cut_into_room(room, index, clear_first, previous_page)
+		cut_into_room(room, index, clear_first, previous_page, from_index, use_clock)
 
 ## 真正换场景。解暂停放在这里，切黑的那 0.20s 里旧房间仍保持暂停/静止。
 func swap_room(room: Node, index: int, clear_first: bool, previous_page: String) -> void:
@@ -276,6 +310,23 @@ func leave(page: String) -> void:
 	if flow.current < 0:
 		set_page(page)
 		return
+	if DisplayServer.get_name() != "headless" and page != "home":
+		switching = true
+		var from_uv := _player_screen_uv()
+		var tint := _chapter_tint(flow.chapter_of(flow.current))
+		var overlay := TransitionOverlay.new()
+		add_child(overlay)
+		overlay.play_iris(
+			from_uv,
+			func(): _swap_to_blank(page),
+			func(): return Vector2(0.5, 0.5),
+			tint,
+			settings.reduced_motion
+		)
+		return
+	_swap_to_blank(page)
+
+func _swap_to_blank(page: String) -> void:
 	var blank := Node.new()
 	var previous_page := flow.page
 	apply_pause(false)
@@ -298,7 +349,8 @@ func scene_arrived() -> void:
 		var panel := room.get_node_or_null(catalog.legacy_result_panel) as CanvasItem
 		if panel != null:
 			panel.modulate.a = 0.0
-		lock_player(0.0)
+		lock_player(_arrival_lock)
+		_arrival_lock = 0.0
 		if outgoing_frame != null:
 			slide_into_room()
 		target_index = -1
@@ -309,24 +361,95 @@ func scene_arrived() -> void:
 		target_page = ""
 	redraw()
 
-## 黑场切：0.10s 黑出 → 换场景 → 0.10s 黑入。跨章、重试、选关跳转都走这条。
-## 无头模式不做动画，直接换——测试不需要等 0.2s，也不会因为 tween 掉帧而假红。
-func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: String) -> void:
+## 跨章与第 4 章走时钟过场，其余非主界面切关走圆圈遮罩；无头模式直接切。
+func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: String, from_index := -1, use_clock := false) -> void:
 	if DisplayServer.get_name() == "headless":
 		swap_room(room, index, clear_first, previous_page)
 		return
 	switching = true
-	var mask := ColorRect.new()
-	mask.color = Color(CUT_MASK, 0.0)
-	mask.position = Vector2.ZERO
-	mask.size = get_viewport().get_visible_rect().size
-	mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(mask)
-	var fade := create_tween()
-	fade.tween_property(mask, "color:a", 1.0, CUT_FADE)
-	fade.tween_callback(swap_room.bind(room, index, clear_first, previous_page))
-	fade.tween_property(mask, "color:a", 0.0, CUT_FADE)
-	fade.tween_callback(mask.queue_free)
+	var from_uv := _player_screen_uv() if previous_page == "game" else Vector2(0.5, 0.5)
+	var to_chapter := flow.chapter_of(index)
+	var tint := _chapter_tint(to_chapter)
+	if use_clock:
+		var from_hour := _room_hour(from_index) if from_index >= 0 else (_room_hour(index) - 1.0)
+		var to_hour := _room_hour(index)
+		if to_hour <= from_hour:
+			to_hour += 12.0
+		var title := str(flow.levels[index].get("title", tr_copy("chapter") % (to_chapter + 1)))
+		var overlay := TransitionOverlay.new()
+		add_child(overlay)
+		var lock_secs := 0.36 if settings.reduced_motion else 0.92
+		overlay.play_clock_turn(
+			from_uv,
+			func():
+				_arrival_lock = lock_secs
+				swap_room(room, index, clear_first, previous_page),
+			func(): return _player_screen_uv(),
+			from_hour,
+			to_hour,
+			title,
+			tint,
+			settings.reduced_motion
+		)
+		return
+	if previous_page == "home":
+		var mask := ColorRect.new()
+		mask.color = Color(CUT_MASK, 0.0)
+		mask.position = Vector2.ZERO
+		mask.size = get_viewport().get_visible_rect().size
+		mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(mask)
+		var fade := create_tween()
+		fade.tween_property(mask, "color:a", 1.0, CUT_FADE)
+		fade.tween_callback(swap_room.bind(room, index, clear_first, previous_page))
+		fade.tween_property(mask, "color:a", 0.0, CUT_FADE)
+		fade.tween_callback(mask.queue_free)
+		return
+	var iris := TransitionOverlay.new()
+	add_child(iris)
+	var iris_lock := 0.14 if settings.reduced_motion else 0.28
+	iris.play_iris(
+		from_uv,
+		func():
+			_arrival_lock = iris_lock
+			swap_room(room, index, clear_first, previous_page),
+		func(): return _player_screen_uv(),
+		tint,
+		settings.reduced_motion
+	)
+
+func _should_clock_turn(from_index: int, to_index: int) -> bool:
+	if not flow.exists_at(to_index):
+		return false
+	var to_ch := flow.chapter_of(to_index)
+	if to_ch == 3:
+		return true
+	if from_index >= 0 and flow.exists_at(from_index) and flow.chapter_of(from_index) != to_ch:
+		return true
+	return false
+
+func _chapter_tint(chapter: int) -> Color:
+	return CHAPTER_TINTS[clampi(chapter, 0, CHAPTER_TINTS.size() - 1)]
+
+func _room_hour(index: int) -> float:
+	if not flow.exists_at(index):
+		return 9.0
+	var ch := flow.chapter_of(index)
+	var slot := index % flow.ROOMS_PER_CHAPTER
+	var base: float = CHAPTER_HOURS[clampi(ch, 0, CHAPTER_HOURS.size() - 1)]
+	return base + float(slot) * (0.75 if ch == 3 else 0.5)
+
+func _player_screen_uv() -> Vector2:
+	if not is_inside_tree():
+		return Vector2(0.5, 0.5)
+	var vp := get_viewport().get_visible_rect().size
+	if vp.x <= 1.0 or vp.y <= 1.0:
+		return Vector2(0.5, 0.5)
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null or not is_instance_valid(player):
+		return Vector2(0.5, 0.5)
+	var pos := (player.get_global_transform_with_canvas() * Vector2(16.0, 22.0))
+	return Vector2(clampf(pos.x / vp.x, 0.05, 0.95), clampf(pos.y / vp.y, 0.05, 0.95))
 
 ## 转场语法的唯一判定点：只有「同一章、顺序推进」才滑动，其余一律切黑。
 ## 纯函数、不看场景，方便在 `frontend/tests/` 里直接断言。

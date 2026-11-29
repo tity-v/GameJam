@@ -32,7 +32,7 @@ func restore() -> void:
     amount = 0.0
 
 func visit(node: Node) -> void:
-    if node.is_in_group("pause_keep_color"):
+    if node.is_in_group("pause_keep_color") or node.name in [&"Blackout", &"Ladders", &"Torches"]:
         return
     if node.is_in_group("player") or node.is_in_group("echo") or node.is_in_group("replay_ghost"):
         return
