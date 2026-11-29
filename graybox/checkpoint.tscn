@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://graybox/glue/checkpoint.gd" id="1"]
+[ext_resource type="Script" path="res://graybox/view/checkpoint_view.gd" id="view"]
 
 [sub_resource type="RectangleShape2D" id="trigger"]
 size = Vector2(10, 30)
@@ -17,6 +18,9 @@ color = Color(0.16, 0.22, 0.25, 1)
 [node name="Flag" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(-3, -15, 12, -15, 7, -10, 12, -5, -3, -5)
 color = Color(0.96, 0.69, 0.3, 1)
+
+[node name="View" type="Node2D" parent="."]
+script = ExtResource("view")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("trigger")

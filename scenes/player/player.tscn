@@ -7,11 +7,12 @@
 [ext_resource type="Script" uid="uid://bbmnuo4jrtv8j" path="res://scripts/character_portrait.gd" id="5_portrait"]
 
 [sub_resource type="RectangleShape2D" id="1_shape"]
-size = Vector2(32, 44)
+size = Vector2(30, 44)
 
 [node name="Player" type="CharacterBody2D" unique_id=121617714 groups=["player"]]
 collision_layer = 2
 collision_mask = 5
+platform_on_leave = 2
 script = ExtResource("1_script")
 
 [node name="Sprite" type="Sprite2D" parent="." unique_id=261257263]
@@ -27,7 +28,7 @@ texture = ExtResource("3_cross")
 centered = false
 
 [node name="Collision" type="CollisionShape2D" parent="." unique_id=1900255582]
-position = Vector2(16, 22)
+position = Vector2(15, 22)
 shape = SubResource("1_shape")
 
 [node name="HitboxDebug" type="Node2D" parent="." unique_id=427385533]

@@ -1,5 +1,6 @@
 extends StaticBody2D
 ## 每帧的 x 是方向轴，y 的两个位分别表示按下和松开跳跃。
+const LightData = preload("res://graybox/db/light_components.gd")
 const Motor = preload("res://scripts/echo_motor.gd")
 const TOP_HEIGHT := 8.0
 
@@ -9,37 +10,40 @@ const TOP_HEIGHT := 8.0
 class Lamp extends Node2D:
 	var radii := Vector2.ZERO
 	var can_power := false
+	var sensing := false
+
+	func light_strength() -> int:
+		if not sensing:
+			return LightData.Strength.NONE
+		return LightData.Strength.FULL if can_power else LightData.Strength.HALF
 
 
-@export var body_size := Vector2(32,44):
+@export var body_size := Vector2(30,44):
 	set(value):
 		body_size = value.max(Vector2.ONE)
 		if is_node_ready():
 			fit_visuals()
+@export var hold_duration: float = 0.0
 @export var fade_duration := 1.3
 @export var death_min_alpha := 0.18
 ## 没拿手电时它身上的光：和主角未拾取手电时完全一样（72/100），只是照明。
-@export var dim_radii := Vector2(72, 100)
+@export var dim_radii := LightData.PERSONAL_RADII
 ## 死时拿着手电：和玩家持手电时一样大（120/180），而且能供能。
-@export var lit_radii := Vector2(120, 180)
-## 录到最后一帧后在原地站多久再消散。**默认 0 = 放完就散**（第一到第三章一直如此）。
-## 只有需要「虚影替你站着供光」的关卡才调它，由 EchoManager.echo_hold_duration
-## 在建虚影时写进来（3-2 是 7 秒），不在这里给默认值——
-## 否则第一章的虚影会莫名其妙多站 7 秒，像卡住。
-##
-## 为什么必须给固定窗口而不能指望玩家「死前多站两秒」：
-## 平台升到中层要 2.34s，玩家复活后还得跑回来，录像长度完全不可控。
-@export var hold_duration := 0.0
+@export var lit_radii := LightData.FLASHLIGHT_RADII
 
 @onready var _body := $Body as Sprite2D
 @onready var _cross := $Cross as Sprite2D
 @onready var _top := $Top as CollisionShape2D
 var frames := PackedVector2Array()
+## 先用共用角色运动处理输入，再以录制位置校正动态场景造成的偏差。
 var frame_index := 0
 var last_delta := Vector2.ZERO
 var input_axis := 0.0
 ## 死时有没有拿着手电。有 → 光照大一圈且能激活机关（光敏板认 can_power）
 var has_flashlight := false
+var carried_flashlight: Node2D
+var _starting_flashlight := false
+var _recorded_flashlight := false
 ## blackout.gd / light_sensor.gd 读这两个
 var radii := Vector2.ZERO
 var can_power := false
@@ -50,9 +54,10 @@ var _motor := Motor.new()
 var _hit := CollisionShape2D.new()
 var _lamp: Lamp
 var _active := false
+var _holding := false
+var _hold_time := 0.0
 var _fading := false
 var _fade_time := 0.0
-var _hold_time := 0.0
 
 func _ready() -> void:
 	preload("res://scripts/replay_rules.gd").mark_ghost(self)
@@ -70,11 +75,13 @@ func _ready() -> void:
 	_apply_light()
 	_set_active(false)
 
-func setup_actions(actions: PackedVector2Array, origin: Vector2, initial_velocity: Vector2, player: CharacterBody2D, motion := PackedFloat32Array(), flashlight := false) -> void:
+func setup_actions(actions: PackedVector2Array, origin: Vector2, initial_velocity: Vector2, player: CharacterBody2D, motion := PackedFloat32Array(), flashlight := false, recorded_flashlight := false) -> void:
 	frames = actions
 	_origin = origin
 	_initial_velocity = initial_velocity
 	_initial_motion = motion
+	_starting_flashlight = flashlight
+	_recorded_flashlight = recorded_flashlight
 	has_flashlight = flashlight
 	_apply_light()
 	for key in ["max_speed","accel","air_accel","friction","air_friction","air_turn_stop","curve_power","air_curve_power","gravity","jump_velocity","fall_gravity_mult","jump_cut","coyote_time","jump_buffer","max_fall_speed","kill_y"]:
@@ -83,10 +90,12 @@ func setup_actions(actions: PackedVector2Array, origin: Vector2, initial_velocit
 ## 光的大小与供能资格都由「手里有没有手电」决定，一处改全处生效。
 ## 淡出中的虚影不算供能：它正在消失，不该还压着机关。
 func _apply_light() -> void:
-	can_power = has_flashlight and _active and not _fading
-	radii = lit_radii if has_flashlight else dim_radii
+	var illuminated := has_flashlight or is_instance_valid(carried_flashlight)
+	can_power = illuminated and _active and not _fading
+	radii = lit_radii if illuminated else dim_radii
 	if _lamp != null:
 		_lamp.can_power = can_power
+		_lamp.sensing = _active and not _fading
 		_sync_lamp(1.0)
 
 ## 淡出时按剩余比例收光圈，直到 0——否则虚影已经不显示了，
@@ -97,13 +106,17 @@ func _sync_lamp(fade: float) -> void:
 	_lamp.radii = radii * fade if _active else Vector2.ZERO
 
 func reset() -> void:
+	if is_instance_valid(carried_flashlight):
+		carried_flashlight.call("_release")
 	global_position = _origin
 	_motor.position = Vector2.ZERO
 	_motor.rewind_motion(_initial_velocity, _initial_motion)
 	frame_index = 0
+	_holding = false
+	_hold_time = 0.0
+	has_flashlight = _starting_flashlight
 	_fading = false
 	_fade_time = 0
-	_hold_time = 0
 	input_axis = 0
 	last_delta = Vector2.ZERO
 	_body.modulate.a = 1
@@ -130,17 +143,24 @@ func advance(dt: float) -> void:
 		var action := frames[frame_index]
 		input_axis = action.x
 		var flags := int(action.y)
+		if _recorded_flashlight:
+			var carrying := bool(flags & LightData.CARRY_FLAG)
+			if carrying != has_flashlight:
+				has_flashlight = carrying
+				_apply_light()
 		_motor.move_with_input(dt, input_axis, bool(flags & 1), bool(flags & 2), flags)
 		frame_index += 1
 	else:
-		# 录到尾巴了：原地站住，走物理（避免悬空）但不给输入。
-		# 这段就是「虚影替你在板旁边站着」的时间。
+		# 录到尾巴了：这一轮到此结束，和主角一样当场死掉、画叉、淡出消失。
 		input_axis = 0
-		_hold_time += dt
-		_motor.move_with_input(dt, 0.0, false, false)
-		# hold_duration 为 0（绝大多数关卡）时当帧就走，不多留一帧——
-		# 保持「放完立刻开始淡出」的老手感。
-		if hold_duration <= 0.0 or _hold_time >= hold_duration:
+		if hold_duration > 0.0:
+			_holding = true
+			_motor.move_with_input(dt, 0.0, false, false, 0)
+			_hold_time += dt
+			if _hold_time >= hold_duration:
+				_holding = false
+				die()
+		else:
 			die()
 	global_position = _motor.global_position
 	_motor.position = Vector2.ZERO
@@ -154,8 +174,10 @@ func die() -> void:
 	if _fading:
 		return
 	_fading = true
+	if is_instance_valid(carried_flashlight):
+		carried_flashlight.call("reset_mechanism")
 	input_axis = 0
-	_cross.show()
+	_cross.hide()
 	_apply_light()
 
 func is_active() -> bool:

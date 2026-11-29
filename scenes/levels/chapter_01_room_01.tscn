@@ -47,7 +47,7 @@ block_size = Vector2(64, 8)
 
 [node name="plate_485" parent="Mechanisms" index="4" unique_id=455637844 instance=ExtResource("plate")]
 process_physics_priority = 10
-position = Vector2(1390, 469)
+position = Vector2(1360, 472)
 accepts_boxes = true
 block_size = Vector2(64, 8)
 
@@ -58,7 +58,7 @@ initially_open = false
 plate_paths = Array[NodePath]([NodePath("../plate_484"), NodePath("../plate_483")])
 block_size = Vector2(64, 128)
 
-[node name="exit_486" parent="Mechanisms" index="6" unique_id=790803845 instance=ExtResource("exit")]
+[node name="Exit" parent="Mechanisms" index="6" unique_id=790803845 instance=ExtResource("exit")]
 process_physics_priority = 30
 position = Vector2(2464, 512)
 block_size = Vector2(64, 96)
@@ -150,10 +150,10 @@ block_size = Vector2(64, 8)
 position = Vector2(1712, 464)
 
 [node name="RespawnPoint" parent="." index="5"]
-position = Vector2(56, 570)
+position = Vector2(56, 564)
 
 [node name="Player" parent="." index="6"]
-position = Vector2(56, 570)
+position = Vector2(56, 564)
 
 [node name="HallCamera" type="Camera2D" parent="Player" index="4" unique_id=2022370319]
 limit_left = 0

@@ -1,6 +1,10 @@
 [gd_resource type="TileSet" format=3 uid="uid://c22kw0acp8j6x"]
 
 [ext_resource type="Texture2D" uid="uid://bte4cui4xqxq2" path="res://scenes/levels/dark_building/night_parts.svg" id="art"]
+[ext_resource type="Shader" uid="uid://6bm2xlf6on4g" path="res://graybox/view/night_tile.gdshader" id="night_color"]
+
+[sub_resource type="ShaderMaterial" id="night_color_material"]
+shader = ExtResource("night_color")
 
 [sub_resource type="TileSetAtlasSource" id="atlas"]
 resource_name = "黑暗 · 梯子 · 火把"
@@ -8,7 +12,9 @@ texture = ExtResource("art")
 texture_region_size = Vector2i(32, 32)
 0:0/0 = 0
 1:0/0 = 0
+1:0/0/material = SubResource("night_color_material")
 2:0/0 = 0
+2:0/0/material = SubResource("night_color_material")
 
 [resource]
 tile_size = Vector2i(32, 32)

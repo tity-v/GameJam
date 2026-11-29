@@ -19,10 +19,10 @@ func _initialize() -> void:
 	room.set_meta("web_exit_direction",str(data.get("exitDirection","")))
 	room.set_meta("web_level_id",str(data.get("levelId","")))
 	var night_layers := {}
-	for entry in [["Blackout",20],["Torches",21],["Ladders",0]]:
+	for entry in [["Blackout",20],["Ladders",0]]:
 		var layer := TileMapLayer.new()
 		layer.name=entry[0];layer.z_index=entry[1]
-		layer.tile_set=load("res://scenes/levels/dark_building/night_parts.tres")
+		layer.tile_set=load("res://assets/tiles/tileset_32.tres")
 		layer.collision_enabled=false
 		if layer.name=="Ladders":layer.add_to_group("night_ladders",true)
 		room.add_child(layer);layer.owner=room;night_layers[str(layer.name)]=layer
@@ -47,10 +47,10 @@ func _initialize() -> void:
 			nodes[o.id].position=pos
 			continue
 		if kind in ["darkness","torch","ladder"]:
-			var layer: TileMapLayer=night_layers[{"darkness":"Blackout","torch":"Torches","ladder":"Ladders"}[kind]]
+			var layer: TileMapLayer = room.get_node("Decor") if kind == "torch" else night_layers[{"darkness":"Blackout","ladder":"Ladders"}[kind]]
 			var atlas := {"darkness":0,"ladder":1,"torch":2}
 			for x in range(int(o.x),ceili(o.x+o.w)):
-				for y in range(int(o.y),ceili(o.y+o.h)):layer.set_cell(Vector2i(x,y),0,Vector2i(atlas[kind],0))
+				for y in range(int(o.y),ceili(o.y+o.h)):layer.set_cell(Vector2i(x,y),90,Vector2i(atlas[kind],0))
 			node=Node2D.new()
 		elif kind in ["terrain","platform"]:
 			var background: bool = o.get("layer","")=="背景"

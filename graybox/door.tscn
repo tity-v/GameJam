@@ -1,12 +1,17 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/blocks/door.tscn" id="1_base"]
 [ext_resource type="Script" path="res://graybox/glue/door.gd" id="2_graybox"]
 
 [ext_resource type="Script" path="res://graybox/view/bindings.gd" id="links"]
 [ext_resource type="Script" path="res://graybox/view/sliding_door.gd" id="panels"]
+[ext_resource type="Texture2D" path="res://assets/mechanisms/door_open.png" id="frame"]
+
 [node name="Door" groups=["graybox_recordable"] instance=ExtResource("1_base")]
 script = ExtResource("2_graybox")
+[node name="Patch" parent="." index="0"]
+texture = ExtResource("frame")
+
 [node name="SlidingPanels" type="Node2D" parent="."]
 script = ExtResource("panels")
 [node name="Bindings" type="Node2D" parent="."]

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://graybox/door.tscn" id="base"]
+[ext_resource type="Texture2D" path="res://assets/mechanisms/iron_door_frame.svg" id="frame"]
+[ext_resource type="Texture2D" path="res://assets/mechanisms/iron_door_panels.svg" id="panels"]
+
+[node name="IronDoor" instance=ExtResource("base")]
+
+[node name="Patch" parent="." index="0"]
+texture = ExtResource("frame")
+
+[node name="SlidingPanels" parent="." index="2"]
+panel_texture = ExtResource("panels")
+frame_color = Color(0.24, 0.31, 0.28, 1)
+seam_color = Color(0.17, 0.22, 0.2, 1)
+style_variant = "iron"

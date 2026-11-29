@@ -39,7 +39,7 @@ godot --headless --path . --fixed-fps 60 --script res://_reference/tools/test_co
 ## 地形与房间文字
 
 将 `room_text.tscn` 拖到 Decor 下，在 Inspector 的 Text 中填写提示，可直接移动、复制并设置字体大小和颜色。
-无需绑定门时使用 `open_exit.tscn`。它始终开放，玩家或仍有效的 Echo 都能触发。
+无需绑定门时可使用 `open_exit.tscn`。它默认开放，由当前玩家进入时触发通关。
 
 ## 可组合机关
 
@@ -55,3 +55,14 @@ godot --headless --path . --fixed-fps 60 --script res://_reference/tools/test_co
 | color_recorder.tscn | 拖成移动平台、箱子、门、传送门、压板或拉杆的子节点。Tint 设置编辑配色和回放颜色。死亡保留本轮记录，复活后原组件复位，组件虚影重做已记录的推动、往返运动及碰撞与开关状态切换。虚影箱子可压板，虚影平台能承载，虚影拉杆和压板能驱动绑定的门，虚影传送门按录制时的开关状态传送角色。R 清除记录。 |
 
 速度、密度、推力、拨杆行程和影像透明度集中在 db/mechanisms.tres。新房间使用 base_level.tscn 的 EchoManager，虚影逐帧重做方向输入、起跳和松键。它会在当前房间重新碰撞、受重力并乘坐实际接触的平台，并根据它当时遇到的传送门状态决定是否传送。
+
+### 光照组件
+
+| 场景 | Inspector 配置 |
+| --- | --- |
+| `graybox/flashlight.tscn` 手电筒 | 拖到 `Mechanisms`，摆放位置即刷新点。玩家接触自动携带，死亡原地掉落。掉落时只发微光，碰尖刺或跌出房间会返回刷新点。 |
+| `graybox/light_sensor.tscn` 光感应器 | `Trigger At` 选择半电或满电。电池按实际收到的光显示空、半电或满电，半电和满电都有微光。以电池中心为感应点，可调 `Detection Offset`。把光感应器拖到门的 `Plate Paths`、传送门的 `Switch Source` 或升降台的 `Trigger Paths` 即可接线。 |
+| `graybox/lift.tscn` 升降台 | 起终点与移动平台同样使用 `Start Point`、`End Point` 或 `End Offset`。`Trigger Paths` 可接压力板、拉杆和光感应器。全部开关激活时循环，中途失去触发则回到起点。需要沿用移动平台的自动往返时，清空接线并启用 `Automatic When Unwired`。 |
+| `graybox/brazier.tscn` 火盆 | 保留引燃、燃烧和熄灭时长配置。点燃后能激活满档光感应器。 |
+
+半档感应器接受角色微光及满档光源。满档接受携带的手电、固定火把和达到有效亮度的火盆。虚影重放录像中的携带时段，接力供光时仍可拾取场景中的实体手电。

@@ -17,6 +17,11 @@ func _ready() -> void:
 	markers.set_script(preload("res://graybox/view/link_markers.gd"))
 	markers.add_to_group("pause_keep_color")
 	add_child(markers)
+	# 章节氛围层（调色/柔光/暗角/纸纹 + 漂浮微粒），按场景路径自动选章。
+	var atmosphere := Node2D.new()
+	atmosphere.name = "Atmosphere"
+	atmosphere.set_script(preload("res://scenes/levels/atmosphere/atmosphere.gd"))
+	add_child(atmosphere)
 
 
 func _get_configuration_warnings() -> PackedStringArray:

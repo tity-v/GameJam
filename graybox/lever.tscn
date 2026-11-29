@@ -1,5 +1,6 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://graybox/glue/lever.gd" id="script"]
+[ext_resource type="Script" path="res://graybox/view/lever_view.gd" id="view"]
 
 [sub_resource type="RectangleShape2D" id="shape"]
 resource_local_to_scene = true
@@ -12,3 +13,5 @@ shape = SubResource("shape")
 [node name="Arm" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(-3,0,-3,-28,3,-28,3,0)
 color = Color(0.9,0.6,0.25,1)
+[node name="View" type="Node2D" parent="."]
+script = ExtResource("view")

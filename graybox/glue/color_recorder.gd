@@ -51,6 +51,7 @@ func connect_room() -> void:
 	player.died.connect(finish_track)
 	player.respawned.connect(rewind)
 	add_to_group("mechanism")
+	add_to_group("color_recorder")
 	process_physics_priority = 40
 func _exit_tree() -> void:
 	for track in tracks:
@@ -69,6 +70,11 @@ func finish_track() -> void:
 	get_tree().current_scene.add_child(ghost)
 	tracks.append({"ghost":ghost})
 	samples = Track.new(frame_limit)
+func remove_latest_track() -> void:
+	if tracks.is_empty(): return
+	var track = tracks.pop_back()
+	if is_instance_valid(track.ghost): track.ghost.queue_free()
+
 func rewind() -> void:
 	if source.has_method("reset_mechanism"): source.reset_mechanism()
 	frame = 0

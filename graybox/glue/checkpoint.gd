@@ -1,5 +1,8 @@
 extends Area2D
 
+func _ready() -> void:
+	add_to_group("light_checkpoint")
+
 const Bounds = preload("res://scripts/actor_bounds.gd")
 const ComponentEcho = preload("res://graybox/glue/component_echo.gd")
 

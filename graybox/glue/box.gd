@@ -36,30 +36,17 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		return
 	var body := Rect2(state.transform.origin - box_size / 2, box_size)
 	var push_dir := 0.0
-	# 玩家推动：不能用接触事件——CharacterBody2D 的 safe_margin 让玩家停在
-	# 箱子表面 ~0.08px 处，持久接触从未建立，接触回调里读不到玩家。
-	# 与虚影分支一致，用包围盒侧面间隙检测。
-	for actor in get_tree().get_nodes_in_group("player"):
+	# 主角与虚影共用侧面间隙、输入方向和目标速度判定。
+	for actor in Bounds.actors(get_tree()):
 		if not Bounds.available(actor): continue
 		var other := Bounds.rect(actor)
 		if other.end.y <= body.position.y or other.position.y >= body.end.y: continue
-		var axis := Input.get_axis("move_left", "move_right")
+		var axis := signf(Motion.horizontal(actor, state.step))
 		var dir := signf(body.get_center().x - other.get_center().x)
 		var gap := body.position.x - other.end.x if dir > 0 else other.position.x - body.end.x
-		if axis * dir > 0 and gap >= -1 and gap <= CFG.push_gap:
+		if axis * dir > 0 and gap >= -box_size.x * 0.5 and gap <= CFG.push_gap:
 			push_dir = dir
 			break
-	# 虚影推动：保留原逻辑，玩家未推时才生效（两侧同时发力会互相抵消）。
-	if push_dir == 0.0:
-		for echo in get_tree().get_nodes_in_group("echo"):
-			if not Bounds.available(echo): continue
-			var other := Bounds.rect(echo)
-			if other.end.y <= body.position.y or other.position.y >= body.end.y: continue
-			var axis := signf(Motion.horizontal(echo,state.step))
-			var gap := body.position.x-other.end.x if axis > 0 else other.position.x-body.end.x
-			if gap >= -1 and gap <= 2 and axis != 0:
-				push_dir = axis
-				break
 	if push_dir != 0 and push_action != push_dir and Time.get_ticks_msec() - last_push_sound_ms >= 450:
 		get_node("/root/GameSfx").play("crate_push")
 		last_push_sound_ms = Time.get_ticks_msec()

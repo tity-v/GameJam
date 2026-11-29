@@ -2,6 +2,10 @@
 
 [ext_resource type="PackedScene" path="res://scenes/blocks/exit.tscn" id="base"]
 [ext_resource type="Script" path="res://graybox/glue/open_exit.gd" id="open"]
+[ext_resource type="Script" path="res://graybox/view/exit_view.gd" id="view"]
 
 [node name="OpenExit" instance=ExtResource("base")]
 script = ExtResource("open")
+
+[node name="View" type="Node2D" parent="."]
+script = ExtResource("view")

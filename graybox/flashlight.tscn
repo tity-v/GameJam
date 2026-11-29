@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://graybox/glue/flashlight.gd" id="logic"]
+[ext_resource type="Script" path="res://graybox/view/flashlight.gd" id="view"]
+
+[sub_resource type="RectangleShape2D" id="shape"]
+size = Vector2(20, 10)
+
+[node name="手电筒" type="CharacterBody2D"]
+script = ExtResource("logic")
+collision_layer = 0
+collision_mask = 9
+
+[node name="Collision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -5)
+shape = SubResource("shape")
+
+[node name="Face" type="Node2D" parent="."]
+position = Vector2(0, -6)
+script = ExtResource("view")
