@@ -132,25 +132,38 @@ func run() -> void:
 	check(platform_moved > 50.0, "平台自身移动 %.1f px" % platform_moved)
 	check(absf(box_moved - platform_moved) < 5.0, "低摩擦箱子跟随平台（平台 %.1f px，箱子 %.1f px）" % [platform_moved, box_moved])
 
-	# ---- ⑥ 真实关卡：把箱子推上 K 压板 ----
-	change_scene_to_file("res://scenes/levels/chapter_02_room_05.tscn")
-	var guard := 0
-	while current_scene == null and guard < 600:
-		await process_frame
-		guard += 1
+	# ---- ⑥ 真实关卡：西侧推箱触发 K0，东侧落箱触发 KE ----
+	if change_scene_to_file("res://scenes/levels/chapter_02_room_05.tscn") != OK:
+		check(false, "加载箱子压板所在关卡")
+		print("BOX_FEEL_RESULT=FAIL")
+		quit(1)
+		return
+	await scene_changed
 	room = current_scene
 	player = room.get_node("Player") as CharacterBody2D
 	crate = room.get_node("Mechanisms/Crate") as RigidBody2D
-	crate.global_position = Vector2(1024, 204)
+	var west_plate: Node2D = room.get_node("Mechanisms/K0")
+	var arrival := room.get_node("Mechanisms/CargoArrival") as Marker2D
+	crate.global_position = arrival.global_position
 	crate.linear_velocity = Vector2.ZERO
 	await settle(20)
+	check(not west_plate.active, "箱子推入前 K0 未触发")
 	setup_player_left(player, crate)
-	var plate := room.get_node("Mechanisms/K")
 	Input.action_press("move_right")
-	for i in 150:
+	for i in 60:
 		await physics_frame
+		if west_plate.active:
+			break
 	Input.action_release("move_right")
-	check(plate.active, "箱子推上 K 压板触发")
+	check(west_plate.active and not player.is_dead, "箱子推上 K0 压板触发")
+
+	# KE 左侧是尖刺，箱子应从压板上方落入。
+	var east_plate: Node2D = room.get_node("Mechanisms/KE")
+	check(not east_plate.active, "箱子落下前 KE 未触发")
+	crate.global_position = east_plate.global_position + Vector2(east_plate.block_size.x / 2, -32)
+	crate.linear_velocity = Vector2.ZERO
+	await settle(30)
+	check(east_plate.active, "箱子落上 KE 压板触发")
 
 	print("BOX_FEEL_RESULT=", "FAIL" if failed else "PASS")
 	quit(1 if failed else 0)

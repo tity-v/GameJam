@@ -33,7 +33,10 @@ func run() -> void:
 	Input.action_press("move_right")
 	await ticks(110)
 	Input.action_release("move_right")
-	check(player.position.x <= 289 and player.position.x >= 285, "本体被紫墙挡住")
+	var collision := player.get_node("Collision") as CollisionShape2D
+	var player_right: float = collision.global_position.x + (collision.shape as RectangleShape2D).size.x / 2
+	var wall_left := world.to_global(world.map_to_local(Vector2i(10, 17))).x - world.tile_set.tile_size.x / 2.0
+	check(absf(player_right - wall_left) < 0.2, "本体被紫墙挡住")
 	player.die()
 	await player.respawned
 	await ticks(110)

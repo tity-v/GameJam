@@ -116,7 +116,7 @@ func run() -> void:
 	echo.position.x = plate_b.position.x
 	await frames(3)
 	check(door.opened, "再次同时踩住两块板可开门")
-	# 保持两个压板都由 Echo 踩住，验证虚影可以触发出口。
+	# 保持两个压板都由 Echo 踩住，分别检查虚影和本体进入常开出口。
 	plate_a.accepts_echo = true
 	var echo_a = ECHO.instantiate()
 	room.add_child(echo_a)
@@ -127,7 +127,7 @@ func run() -> void:
 	exit_echo.setup_actions(PackedVector2Array([Vector2.ZERO]), Vector2(exit_piece.position.x, 532), Vector2.ZERO, player)
 	exit_echo.reset()
 	await frames(3)
-	check(door.opened and room.won, "虚影进入出口也可通关")
+	check(door.opened and exit_piece.active and not room.won, "常开出口只认玩家本体")
 	player.position.x = exit_piece.position.x
 	await frames(3)
 	check(room.won, "当前玩家进入出口触发通关")

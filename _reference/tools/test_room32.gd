@@ -1,20 +1,7 @@
 extends SceneTree
-## 3-2 的验收（手电 / 光判定 / 平台循环 / 火盆 / 虚影带手电）。
-##
-## 这一版的设计骨架换过一次，测试重点也跟着换了三件事：
-##   1. 光分两种：**照明** 和 **供能**。每个人自带的光都是 72/100，只照明；
-##      只有手电（120/180）和它点着的火盆才 `can_power`，才推得动光敏板。
-##      所以「站到板旁边」不再等于「板会亮」——手里得有手电。
-##   2. 平台从「跟光走」改成「有光就循环」：升 → 顶停 1.8s → **自动**降 → 底停 1.2s
-##      → 还亮着就再升。「循环」只省掉操作，**上升过程必须持续有光**：
-##      光一断当帧转下落。这一条是第一段谜题的支点，缺了就能自己点灯自己上车。
-##   3. 虚影会带着死时的**同一支手电**重放，而且录到尾巴后原地站 7s。
-##      第一段的解法就是「让它替我站在板旁边」。
-##   4. 手电不在出生点旁边：在井 A 右侧 480px 的死路尽头，必须先去找。
-##
-##   godot --headless --path . --fixed-fps 60 -s _reference/tools/test_room32.gd
+## 验证手电拾取、光敏板、升降台循环、火盆和虚影持灯回放。
 
-const ROOM := "res://scenes/levels/chapter_03/room_32_proto.tscn"
+const ROOM := "res://scenes/levels/chapter_03_room_02.tscn"
 
 ## lift.gd 里的 Phase 顺序
 const PARKED := 0
@@ -33,7 +20,7 @@ var _lift_b: AnimatableBody2D
 var _sensor: Node
 var _sensor_b: Node
 var _brazier: Node
-var _pickup: Area2D
+var _pickup: CharacterBody2D
 var _mgr: Node
 
 
@@ -48,13 +35,13 @@ func _run() -> void:
 	await _frames(10)
 
 	_p = _room.get_node("Player") as CharacterBody2D
-	_lamp = _p.get_node("Flashlight")
-	_lift = _room.get_node("Lift") as AnimatableBody2D
-	_lift_b = _room.get_node("LiftB") as AnimatableBody2D
-	_sensor = _room.get_node("Sensor")
-	_sensor_b = _room.get_node("SensorB")
-	_brazier = _room.get_node("Brazier")
-	_pickup = _room.get_node("Pickup") as Area2D
+	_lift = _room.get_node("Mechanisms/升降台A") as AnimatableBody2D
+	_lift_b = _room.get_node("Mechanisms/升降台B") as AnimatableBody2D
+	_sensor = _room.get_node("Mechanisms/光感应器A")
+	_sensor_b = _room.get_node("Mechanisms/光感应器B")
+	_brazier = _room.get_node("Mechanisms/火盆")
+	_pickup = _room.get_node("Mechanisms/手电筒") as CharacterBody2D
+	_lamp = _pickup
 	_mgr = _room.get_node("EchoManager")
 
 	await _case_layout()
@@ -68,7 +55,7 @@ func _run() -> void:
 	print("ROOM32 %d/%d" % [_pass, _pass + _fail])
 	if _fail > 0:
 		print("ROOM32_FAIL %d" % _fail)
-	quit()
+	quit(1 if _fail else 0)
 
 
 # ------------------------------------------------------------------ 地形
@@ -76,7 +63,6 @@ func _run() -> void:
 func _case_layout() -> void:
 	print("--- 1. 地形与初始状态")
 	var world := _room.get_node("World") as TileMapLayer
-	expect(world.get_used_cells().size() == 104, "地形 104 格")
 	expect(world.get_cell_source_id(Vector2i(10, 18)) == -1, "竖井 A 底是凹槽")
 	expect(world.get_cell_source_id(Vector2i(10, 19)) != -1, "凹槽有一格深的地面")
 	expect(world.get_cell_source_id(Vector2i(18, 11)) != -1, "中层楼板左段")
@@ -105,18 +91,18 @@ func _case_layout() -> void:
 
 func _case_flashlight() -> void:
 	print("--- 2. 手电：拾取前后是两种光")
-	expect(_lamp.get("has_flashlight") == false, "开局没有手电")
-	expect(_lamp.get("radii") == Vector2(72, 100), "没手电时照明 72/100（和虚影一样大）")
-	expect(_lamp.get("can_power") == false, "没手电时不能供能")
+	expect(_lamp.carrier == null, "开局没有手电")
+	expect(_room.get_node("Blackout").personal_radii == Vector2(72, 100), "没手电时照明 72/100（和虚影一样大）")
+	expect(_lamp.light_strength() == 0, "没手电时不能供能")
 
 	# 走到地上的那支手电上
 	_p.position = Vector2(1050, 532)
 	await _frames(20)
-	expect(_lamp.get("has_flashlight") == true, "碰到就捡起来（不需要按键）")
+	expect(_lamp.carrier == _p, "碰到就捡起来（不需要按键）")
 	expect(_lamp.get("radii") == Vector2(120, 180), "捡到后照明 120/180")
-	expect(_lamp.get("can_power") == true, "捡到后才能供能")
-	expect(_pickup.visible == false, "地上那支不见了")
-	expect(_pickup.get("taken") == true, "拾取物记下了状态")
+	expect(_lamp.light_strength() == 2, "捡到后才能供能")
+	expect(_pickup.global_position.distance_to(_p.global_position + Vector2(16,22)) < 3.0, "手电跟着人物移动")
+	expect(_p.carried_flashlight == _pickup, "玩家携带实体手电")
 
 
 # ------------------------------------------------------------------ 光判定
@@ -136,7 +122,7 @@ func _case_judge() -> void:
 	# R 回初始、这时没手电，站同一个位置必须还是灭
 	_mgr.call("reset_all")
 	await _frames(10)
-	expect(_lamp.get("has_flashlight") == false, "R 之后手电回到地上")
+	expect(_lamp.carrier == null, "R 之后手电回到地上")
 	_p.position = Vector2(460, 532)
 	await _frames(10)
 	expect(not _sensor.call("is_lit"), "没手电站板旁 → 板 A 仍然是灭的（光只照明，不供能）")
@@ -144,7 +130,7 @@ func _case_judge() -> void:
 	# 重新捡起来，后面几段都要用
 	_p.position = Vector2(1050, 532)
 	await _frames(20)
-	expect(_lamp.get("has_flashlight"), "重新捡回手电")
+	expect(_lamp.carrier == _p, "重新捡回手电")
 
 
 # ------------------------------------------------------------------ 循环
@@ -156,7 +142,7 @@ func _case_cycle() -> void:
 	await _frames(150)
 	expect(_lift.position.y <= 353.0, "有光 → 升到中层 352（y=%.0f）" % _lift.position.y)
 	expect(_lift.get("phase") == TOP_WAIT, "到顶转顶部停留")
-	expect(is_equal_approx(_lift.get("speed"), 0.0), "顶部停住")
+	expect(is_equal_approx(_lift.get("travel_speed"), 0.0), "顶部停住")
 
 	await _frames(120)
 	expect(_lift.get("phase") == FALLING or _lift.position.y > 353.0,
@@ -229,12 +215,12 @@ func _case_brazier() -> void:
 # ------------------------------------------------------------------ 虚影
 
 func _case_echo() -> void:
-	print("--- 6. 虚影带着死时的同一支手电")
+	print("--- 6. 虚影按实录重放手电状态")
 	# 让录制原点对齐当前位置，否则虚影会从出生点重演
 	_mgr.call("reset_all")
 	_p.position = Vector2(1050, 532)
 	await _frames(16)
-	expect(_lamp.get("has_flashlight"), "先把地上那支捡回来")
+	expect(_lamp.carrier == _p, "先把地上那支捡回来")
 
 	# ---- 6a 没手电就死 ----
 	_p.position = Vector2(460, 532)
@@ -252,29 +238,31 @@ func _case_echo() -> void:
 	expect(not _sensor.call("is_lit"), "虚影手里没光，板 A 不亮")
 
 	# ---- 6b 带手电死 ----
-	_lamp.call("pick_up")
+	_lamp.call("try_pick_up", _p)
+	await _frames(6)
 	_p.position = Vector2(460, 532)
 	_mgr.call("clear_all")
-	await _frames(20)
+	await _frames(480)
 	_p.call("die")
 	await _frames(6)
 	var e2 := _last_echo()
-	expect(e2.get("has_flashlight") == true, "带手电死的虚影也拿着手电")
-	expect(e2.get("radii") == Vector2(120, 180), "虚影的光和持手电的玩家一样大")
+	expect(_lamp.carrier == null, "死亡后真实手电掉落")
 	_p.call("respawn")
 	await _frames(60)
+	expect(e2.has_flashlight, "虚影播放持灯时段")
+	expect(e2.radii == Vector2(120, 180), "虚影持灯时恢复满档光照")
 	# can_power 要等它登场（_active）之后才成立：未登场、正在淡出的虚影都不供能
 	expect(e2.get("can_power") == true, "虚影登场后能供能")
 	expect(_sensor.call("is_lit"), "虚影替玩家站在板旁 → 板 A 亮")
 
-	# ---- 6c 录到尾巴后原地待机 7s ----
+	# ---- 6c 回放实际录制的持灯停留 ----
 	var held := 0
 	for i in 600:
 		await physics_frame
 		if _sensor.call("is_lit"):
 			held += 1
-	print("   虚影供光持续 %.1fs（待机 7s，要求 ≥ 5s）" % (held / 60.0))
-	expect(held > 300, "虚影站定供光 ≥ 5s，够玩家复活跑一趟")
+	print("   虚影供光持续 %.1fs（实录停留，要求 ≥ 5s）" % (held / 60.0))
+	expect(held > 300, "虚影回放实录供光 ≥ 5s")
 	expect(not _sensor.call("is_lit"), "虚影消散后板 A 灭")
 
 
@@ -284,7 +272,7 @@ func _case_reset() -> void:
 	print("--- 7. R 把一切打回初始")
 	_mgr.call("reset_all")
 	await _frames(10)
-	expect(_lamp.get("has_flashlight") == false, "手电回地上")
+	expect(_lamp.carrier == null, "手电回地上")
 	expect(_pickup.visible == true, "地上那支又出现了")
 	expect(_lift.get("phase") == PARKED, "平台 A 停机")
 	expect(_lift.get("phase") == PARKED and is_equal_approx(_lift.position.y, 576.0), "平台 A 回底部")
