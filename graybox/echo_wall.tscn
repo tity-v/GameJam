@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://graybox/glue/echo_wall.gd" id="script"]
+[ext_resource type="Script" path="res://graybox/view/echo_wall_view.gd" id="view"]
 
 [sub_resource type="RectangleShape2D" id="brick"]
 resource_local_to_scene = true
@@ -14,3 +15,6 @@ script = ExtResource("script")
 [node name="Collision" type="CollisionShape2D" parent="."]
 position = Vector2(16,16)
 shape = SubResource("brick")
+
+[node name="View" type="Node2D" parent="."]
+script = ExtResource("view")

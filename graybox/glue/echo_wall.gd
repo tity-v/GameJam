@@ -13,13 +13,6 @@ func resize() -> void:
 	var size := Vector2(cells) * 32
 	$Collision.shape.size = size
 	$Collision.position = size / 2
-	queue_redraw()
-
-func _draw() -> void:
-	var width := cells.x * 32
-	for row in range(cells.y * 2):
-		for x in range(-16 * (row % 2), width, 32):
-			var left := maxi(0, x)
-			var brick := Rect2(left+1,row*16+1,mini(x+32,width)-left-2,14)
-			draw_rect(brick,Color("#9960cf83"))
-			draw_line(brick.position,brick.position+Vector2(brick.size.x,0),Color("#d5adf9bd"),2)
+	var view := get_node_or_null("View") as CanvasItem
+	if view != null:
+		view.queue_redraw()

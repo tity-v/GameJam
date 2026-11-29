@@ -16,7 +16,7 @@ func _draw() -> void:
 			draw_line(a, b, CFG.binding_color, 1.0, true)
 		draw_circle(a, 3.0, CFG.binding_color)
 		draw_arc(b, 5.0, 0.0, TAU, 16, CFG.binding_color, 1.0, true)
-	for key in [&"plate_paths", &"destination", &"switch_source"]:
+	for key in [&"plate_paths", &"trigger_paths", &"destination", &"switch_source"]:
 		if not key in source:
 			continue
 		var links = source.get(key)

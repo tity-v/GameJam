@@ -3,10 +3,16 @@ extends "res://frontend/view/page.gd"
 const BACKGROUND = preload("res://frontend/assets/home_background.jpg")
 const FLASH_BACKGROUND = preload("res://frontend/assets/home_flash.jpg")
 const FONT = preload("res://frontend/assets/NotoSansSC-Medium.otf")
+const ATMOSPHERE = preload("res://scenes/levels/atmosphere/atmosphere.gd")
 const INK := Color("d9e0e3")
 const ACCENT := Color("a5c9c3")
+const PARALLAX_MARGIN := Vector2(28.0, 18.0)
+const PARALLAX_RANGE := Vector2(18.0, 11.0)
+const MENU_PARALLAX := Vector2(3.5, 2.2)
 
 var canvas: Control
+var backdrop_clip: Control
+var backdrop_layer: Control
 var menu: Control
 var flash_image: TextureRect
 var marker: ColorRect
@@ -17,6 +23,10 @@ var marker_tween: Tween
 var entry_tween: Tween
 var busy := false
 var selection_initialized := false
+var _entry_done := false
+var _parallax_offset := Vector2.ZERO
+var _mouse_norm := Vector2.ZERO
+var _breath_time := 0.0
 
 func present(model: Dictionary) -> void:
 	$Center.hide()
@@ -25,21 +35,38 @@ func present(model: Dictionary) -> void:
 	canvas.size = Vector2(1280, 704)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(canvas)
+
+	backdrop_clip = Control.new()
+	backdrop_clip.size = canvas.size
+	backdrop_clip.clip_contents = true
+	backdrop_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(backdrop_clip)
+
+	backdrop_layer = Control.new()
+	backdrop_layer.position = -PARALLAX_MARGIN
+	backdrop_layer.size = canvas.size + PARALLAX_MARGIN * 2.0
+	backdrop_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop_clip.add_child(backdrop_layer)
+
 	var background := TextureRect.new()
 	background.texture = BACKGROUND
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	background.size = canvas.size
+	background.size = backdrop_layer.size
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas.add_child(background)
+	backdrop_layer.add_child(background)
+
 	flash_image = TextureRect.new()
 	flash_image.texture = FLASH_BACKGROUND
 	flash_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	flash_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	flash_image.size = canvas.size
+	flash_image.size = backdrop_layer.size
 	flash_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flash_image.modulate.a = 0.0
-	canvas.add_child(flash_image)
+	backdrop_layer.add_child(flash_image)
+
+	_add_home_motes()
+
 	var rule := ColorRect.new()
 	rule.position = Vector2(77, 354)
 	rule.size = Vector2(34, 2)
@@ -73,9 +100,72 @@ func present(model: Dictionary) -> void:
 		first_button.grab_focus()
 	canvas.modulate.a = 0.0
 	menu.position.x = 62.0
+	_entry_done = false
 	entry_tween = create_tween().set_parallel(true)
 	entry_tween.tween_property(canvas, "modulate:a", 1.0, 0.55)
 	entry_tween.tween_property(menu, "position:x", 73.0, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	entry_tween.chain().tween_callback(func(): _entry_done = true)
+
+func _add_home_motes() -> void:
+	var holder := Node2D.new()
+	holder.position = canvas.size * 0.5
+	backdrop_clip.add_child(holder)
+	var motes := CPUParticles2D.new()
+	motes.amount = 22
+	motes.lifetime = 11.0
+	motes.preprocess = 11.0
+	motes.randomness = 0.6
+	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	motes.emission_rect_extents = canvas.size * 0.5
+	motes.direction = Vector2(0.25, -1.0)
+	motes.spread = 70.0
+	motes.initial_velocity_min = 4.0
+	motes.initial_velocity_max = 11.0
+	motes.gravity = Vector2(0.5, -0.8)
+	motes.texture = ATMOSPHERE.soft_dot_texture()
+	motes.scale_amount_min = 0.35
+	motes.scale_amount_max = 0.85
+	motes.color = Color(0.84, 0.92, 0.91, 0.30)
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+	ramp.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.85), Color(1, 1, 1, 0)])
+	motes.color_ramp = ramp
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	motes.material = mat
+	holder.add_child(motes)
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var vp_size := get_viewport_rect().size
+		if vp_size.x > 1.0 and vp_size.y > 1.0:
+			var m: Vector2 = event.position
+			_mouse_norm = Vector2(
+				clampf((m.x / vp_size.x) * 2.0 - 1.0, -1.0, 1.0),
+				clampf((m.y / vp_size.y) * 2.0 - 1.0, -1.0, 1.0)
+			)
+
+func _process(delta: float) -> void:
+	if backdrop_layer == null or not is_visible_in_tree():
+		return
+	_breath_time += delta
+	var vp_size := get_viewport_rect().size
+	if vp_size.x > 1.0 and vp_size.y > 1.0:
+		var m := get_viewport().get_mouse_position()
+		if m.x > 0.5 or m.y > 0.5:
+			if m.x < vp_size.x - 0.5 and m.y < vp_size.y - 0.5:
+				_mouse_norm = Vector2(
+					clampf((m.x / vp_size.x) * 2.0 - 1.0, -1.0, 1.0),
+					clampf((m.y / vp_size.y) * 2.0 - 1.0, -1.0, 1.0)
+				)
+	var idle_drift := Vector2(sin(_breath_time * 0.42) * 2.8, cos(_breath_time * 0.33) * 1.8)
+	var target := -_mouse_norm * PARALLAX_RANGE + idle_drift
+	var weight := 1.0 - exp(-delta * 5.2)
+	_parallax_offset = _parallax_offset.lerp(target, weight)
+	backdrop_layer.position = -PARALLAX_MARGIN + _parallax_offset
+	if _entry_done and menu != null:
+		var menu_shift := _mouse_norm * MENU_PARALLAX
+		menu.position = Vector2(73.0, 374.0) + menu_shift
 
 func fit_canvas() -> void:
 	var factor := minf(size.x / 1280.0, size.y / 704.0)

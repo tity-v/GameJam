@@ -2,7 +2,7 @@ extends SceneTree
 ## 「方向即空间」的契约断言。规则见 docs/关卡切换方案.md §7。
 ##
 ## 只锁两件事：
-## 1) 相邻房间的出口边，必须等于下一间「进入边」的对侧。
+## 1) 使用滑动转场的相邻房间，出口边必须是下一间进入边的对侧。
 ##    从右边出去却从中间冒出来，玩家不会读成「转场不好看」，会读成 bug。
 ## 2) 什么时候滑动、什么时候切黑，必须是可断言的纯逻辑，不能靠 if-else 巧合。
 
@@ -34,7 +34,7 @@ func opposite(edge: String) -> String:
 		"bottom": return "top"
 	return ""
 
-## 按房间中线划分。四间房的出口都在右半、出生点都在左半，所以中线足够。
+## 按房间中线划分端点方向。
 func edge_of(point: Vector2) -> String:
 	if point.x < ROOM_W * 0.5:
 		return "left"
@@ -55,6 +55,8 @@ func spawn_point(room: Node) -> Vector2:
 	return marker.position if marker != null else Vector2(-1, -1)
 
 func run() -> void:
+	var session = Session.new()
+	session.flow.setup(CATALOG.levels)
 	var levels: Array = CATALOG.levels
 	var rooms := {}
 	for index in levels.size():
@@ -70,10 +72,10 @@ func run() -> void:
 		check(exit_center(room) != Vector2(-1, -1), "%s 有 Exit 节点" % path)
 		check(spawn_point(room) != Vector2(-1, -1), "%s 有 RespawnPoint" % path)
 
-	# 1) 边配对：出口边 == 下一间进入边的对侧
+	# 1) 只检查采用滑动转场的边配对。
 	for index in rooms.keys():
 		var next_index: int = index + 1
-		if not rooms.has(next_index):
+		if not rooms.has(next_index) or session.transition_kind(index, next_index) != "slide":
 			continue
 		var out_edge := edge_of(exit_center(rooms[index]))
 		var in_edge := edge_of(spawn_point(rooms[next_index]))
@@ -88,8 +90,6 @@ func run() -> void:
 		room.free()
 
 	# 3) 转场类型是纯函数，逐个场景断言
-	var session = Session.new()
-	session.flow.setup(CATALOG.levels)
 	check(session.transition_kind(0, 1) == "slide", "同章顺序推进 = 滑动")
 	check(session.transition_kind(4, 5) == "cut", "跨章 = 切黑")
 	check(session.transition_kind(3, 1) == "cut", "跳关（非相邻）= 切黑")

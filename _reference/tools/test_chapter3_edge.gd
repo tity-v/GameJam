@@ -10,8 +10,8 @@ extends SceneTree
 ##
 ##   godot --headless --path . --fixed-fps 60 -s res://_reference/tools/test_chapter3_edge.gd
 
-const ROOM31 := "res://scenes/levels/chapter_03/room_31_proto.tscn"
-const ROOM32 := "res://scenes/levels/chapter_03/room_32_proto.tscn"
+const ROOM31 := "res://scenes/levels/chapter_03_room_01.tscn"
+const ROOM32 := "res://scenes/levels/chapter_03_room_02.tscn"
 
 var _pass := 0
 var _fail := 0
@@ -27,14 +27,13 @@ func _run() -> void:
 	await _case_squeeze_in_pit()
 	await _case_fire_from_plate()
 	await _case_gear_gaps()
-	await _case_31_reset()
 	await _case_real_R_32()
 	await _case_real_R_31()
 	_case_radii_sync()
 	print("EDGE %d/%d" % [_pass, _pass + _fail])
 	if _fail > 0:
 		print("EDGE_FAIL %d" % _fail)
-	quit()
+	quit(1 if _fail else 0)
 
 
 # ---------------------------------------------------------------- 3-2 按 R
@@ -42,8 +41,8 @@ func _run() -> void:
 func _case_32_reset() -> void:
 	print("--- 1. 3-2 按 R 复位平台")
 	var room := await _mount(ROOM32)
-	var lift := room.get_node("Lift") as AnimatableBody2D
-	var sensor := room.get_node("Sensor") as Node2D
+	var lift := room.get_node("Mechanisms/升降台A") as AnimatableBody2D
+	var sensor := room.get_node("Mechanisms/光感应器A") as Node2D
 
 	sensor.set("force", 1)
 	for i in 240:
@@ -57,7 +56,7 @@ func _case_32_reset() -> void:
 	room.call("reset_mechanisms")
 	await physics_frame
 	expect(is_equal_approx(lift.position.y, 576.0), "R 之后平台回到底部（y=%.0f）" % lift.position.y)
-	expect(is_equal_approx(lift.get("speed"), 0.0), "R 之后平台速度清零（%.0f）" % lift.get("speed"))
+	expect(is_equal_approx(lift.get("travel_speed"), 0.0), "R 之后平台速度清零（%.0f）" % lift.get("travel_speed"))
 	expect(lift.get("phase") == 0, "R 之后平台进入 PARKED")
 	await _frames(30)
 	expect(is_equal_approx(lift.position.y, 576.0), "复位后 30 帧内保持静止")
@@ -76,8 +75,8 @@ func _case_crush_by_lift() -> void:
 	print("--- 2. 平台从中层落回，砸到站在竖井里的玩家")
 	var room := await _mount(ROOM32)
 	var p := room.get_node("Player") as CharacterBody2D
-	var lift := room.get_node("Lift") as AnimatableBody2D
-	var sensor := room.get_node("Sensor") as Node2D
+	var lift := room.get_node("Mechanisms/升降台A") as AnimatableBody2D
+	var sensor := room.get_node("Mechanisms/光感应器A") as Node2D
 
 	# 站到光敏板右下侧：既在感应区里（能持续给光），又不在平台正上方（不会被带走）
 	p.position = Vector2(420, 532)
@@ -135,8 +134,8 @@ func _case_squeeze_in_pit() -> void:
 	print("--- 2b. 人掉进井底凹槽，平台落回来（曾经是死锁）")
 	var room := await _mount(ROOM32)
 	var p := room.get_node("Player") as CharacterBody2D
-	var lift := room.get_node("Lift") as AnimatableBody2D
-	var sensor := room.get_node("Sensor") as Node2D
+	var lift := room.get_node("Mechanisms/升降台A") as AnimatableBody2D
+	var sensor := room.get_node("Mechanisms/光感应器A") as Node2D
 
 	# 平台先升到中层，把井底凹槽露出来
 	sensor.set("force", 1)
@@ -189,7 +188,7 @@ func _case_fire_from_plate() -> void:
 	print("--- 3. 玩家站在光敏板上打火（不站在平台上）")
 	var room := await _mount(ROOM32)
 	var p := room.get_node("Player") as CharacterBody2D
-	var lift := room.get_node("Lift") as AnimatableBody2D
+	var lift := room.get_node("Mechanisms/升降台A") as AnimatableBody2D
 
 	p.position = Vector2(420, 532)
 	await _frames(8)
@@ -220,8 +219,8 @@ func _case_gear_gaps() -> void:
 	var room := await _mount(ROOM32)
 	var world := room.get_node("World") as TileMapLayer
 	var p := room.get_node("Player") as CharacterBody2D
-	var pickup := room.get_node("Pickup") as Area2D
-	var lamp := p.get_node("Flashlight")
+	var pickup := room.get_node("Mechanisms/手电筒") as CharacterBody2D
+	var lamp := room.get_node("Mechanisms/手电筒")
 
 	# 断口：**无底**。row 18 起一路空到地图外，掉下去由 kill_y(750) 判死。
 	# 以前这里铺过一格坑底（32px 深、跳一下能爬回来），改无底之后要守住
@@ -240,14 +239,14 @@ func _case_gear_gaps() -> void:
 	expect(pickup.is_in_group("torch_light"), "手电开局就在 torch_light 组里（黑幕会画它的光圈）")
 	var gr: Variant = pickup.get("radii")
 	expect(gr is Vector2 and gr.x > 0.0, "手电自身光圈半径 %.0f > 0（远处看得见）" % (gr.x if gr is Vector2 else 0.0))
-	expect(pickup.get("can_power") == false, "躺在地上的手电不供能")
+	expect(pickup.light_strength() == 0, "躺在地上的手电不供能")
 
 	# 位置：必须在两处断口右侧——玩家得先跨过陷阱才拿得到
 	expect(pickup.global_position.x > 1024.0, "手电在断口右侧（x=%.0f）" % pickup.global_position.x)
 	var dist: float = pickup.global_position.x - p.global_position.x
 	expect(dist > 700.0, "离出生点够远（%.0f px，走过去才叫「找」）" % dist)
 	# 手电本身不能供能，所以它躺在那儿也不会把自己的板照亮
-	expect(lamp.get("has_flashlight") == false, "开局手里没有手电")
+	expect(lamp.carrier == null, "开局手里没有手电")
 
 	# 掉进断口 = 死，然后回到出生点。
 	# 这里必须真按键走过去、不能传送：传送不会产生录制的输入帧，
@@ -293,49 +292,14 @@ func _case_gear_gaps() -> void:
 	await _unmount(room)
 
 
-# ---------------------------------------------------------------- 3-1 按 R
-
-func _case_31_reset() -> void:
-	print("--- 4. 3-1 按 R 复位铁栅 / 预告虚影")
-	var room := await _mount(ROOM31)
-	var gate := room.get_node("Gate") as StaticBody2D
-	var solid := gate.get_node("Solid") as CollisionShape2D
-	var specter := room.get_node("Specter") as CharacterBody2D
-	var start: Vector2 = specter.position
-
-	gate.call("open")
-	await _frames(100)
-	expect(gate.get("opened"), "铁栅被打开了")
-	expect(solid.disabled, "铁栅撤掉了碰撞")
-
-	room.call("reset_mechanisms")
-	await _frames(4)
-	expect(not gate.get("opened"), "R 之后铁栅恢复关闭状态（opened=%s）" % gate.get("opened"))
-	expect(is_equal_approx(gate.get("lift"), 0.0), "R 之后铁栅落回原位（lift=%.0f）" % gate.get("lift"))
-	expect(not solid.disabled, "R 之后铁栅重新挡住玩家")
-
-	expect(specter.position.distance_to(start) < 2.0,
-		"R 之后预告虚影回到起点（偏移 %.0fpx）" % specter.position.distance_to(start))
-
-	# 复位之后整条链路要能再跑一遍：门还能开、还能再关
-	gate.call("open")
-	await _frames(100)
-	expect(gate.get("opened"), "R 之后铁栅还能被再次打开")
-	expect(solid.disabled, "第二次打开同样撤掉碰撞")
-	room.call("reset_mechanisms")
-	await _frames(4)
-	expect(not gate.get("opened") and not solid.disabled, "第二次复位同样干净")
-	await _unmount(room)
-
-
 # ------------------------------------------------- 真实按 R（走输入链路）
 
 func _case_real_R_32() -> void:
 	print("--- 6. 3-2 真的按一下 R（走 _unhandled_input → reset_all）")
 	var room := await _mount(ROOM32)
 	var p := room.get_node("Player") as CharacterBody2D
-	var lift := room.get_node("Lift") as AnimatableBody2D
-	var sensor := room.get_node("Sensor") as Node2D
+	var lift := room.get_node("Mechanisms/升降台A") as AnimatableBody2D
+	var sensor := room.get_node("Mechanisms/光感应器A") as Node2D
 	var echoes := room.get_node("EchoManager")
 	var spawn := p.position
 
@@ -362,25 +326,18 @@ func _case_real_R_32() -> void:
 
 
 func _case_real_R_31() -> void:
-	print("--- 7. 3-1 真的按一下 R（预告虚影 + 铁栅一起回初始）")
+	print("--- 7. 3-1 真的按一下 R（复位玩家和普通虚影）")
 	var room := await _mount(ROOM31)
 	var p := room.get_node("Player") as CharacterBody2D
-	var gate := room.get_node("Gate") as StaticBody2D
-	var solid := gate.get_node("Solid") as CollisionShape2D
-	var specter := room.get_node("Specter") as CharacterBody2D
+	var manager := room.get_node("EchoManager")
 	var spawn := p.position
-	var start: Vector2 = specter.position
+	var exit := room.get_node("Mechanisms/Exit")
 
-	# 等预告虚影走完全程（delay 0.9s + 约 7s 路程）
-	var walked := false
-	for i in 720:
-		await physics_frame
-		if gate.get("opened"):
-			walked = true
-			break
-	expect(walked, "预告虚影走到头、把铁栅打开了")
-	await _frames(100)
-	expect(solid.disabled, "铁栅碰撞已撤（玩家能走过去）")
+	_key(KEY_E, true)
+	await _frames(2)
+	_key(KEY_E, false)
+	await _frames(95)
+	expect(int(manager.call("echo_count")) == 1, "E 留下普通虚影")
 
 	_key(KEY_R, true)
 	await _frames(3)
@@ -388,49 +345,23 @@ func _case_real_R_31() -> void:
 	await _frames(8)
 
 	expect(p.position.distance_to(spawn) < 2.0, "R 把玩家送回出生点")
-	expect(not gate.get("opened"), "R 把铁栅关回去了")
-	expect(not solid.disabled, "R 之后铁栅重新挡人")
-	expect(specter.position.distance_to(start) < 2.0, "R 把预告虚影送回起点（偏移 %.0fpx）" % specter.position.distance_to(start))
-
-	# 复位之后整关要能再走一遍：虚影重新出发 → 再开门
-	var moved := false
-	for i in 180:
-		await physics_frame
-		if specter.position.x > start.x + 20.0:
-			moved = true
-			break
-	expect(moved, "R 之后预告虚影重新出发")
+	expect(int(manager.call("echo_count")) == 0, "R 清除普通虚影")
+	expect(exit.active, "R 后出口仍然可用")
 	await _unmount(room)
 
 
 # ------------------------------------------------------- 两份 echo_radii
 
 func _case_radii_sync() -> void:
-	print("--- 5. 虚影的光和主角的光是不是一样大")
-	var room := (load(ROOM32) as PackedScene).instantiate()
-	root.add_child(room)
-	current_scene = room
-	await _frames(8)
-	var p := room.get_node("Player") as CharacterBody2D
-	var lamp := p.get_node("Flashlight")
+	print("--- 5. 虚影和手电使用同一套默认光照半径")
 	var echo := (load("res://scenes/echo/echo.tscn") as PackedScene).instantiate()
-	room.add_child(echo)
-	await _frames(2)
+	var lamp := (load("res://graybox/flashlight.tscn") as PackedScene).instantiate()
+	var data := preload("res://graybox/db/light_components.gd")
+	expect(echo.dim_radii == data.PERSONAL_RADII, "弱光使用同一组半径")
+	expect(echo.lit_radii == lamp.carried_radii, "虚影持灯时光照与手电一致")
+	echo.free()
+	lamp.free()
 
-	var dim: Vector2 = echo.get("dim_radii")
-	var lit: Vector2 = echo.get("lit_radii")
-	expect(dim.is_equal_approx(lamp.get("radii")), "没拿手电时：虚影 %s = 主角 %s" % [dim, lamp.get("radii")])
-	lamp.call("pick_up")
-	expect(lit.is_equal_approx(lamp.get("radii")), "拿了手电后：虚影 %s = 主角 %s" % [lit, lamp.get("radii")])
-	expect(lit.x > dim.x, "带手电比不带手电大一圈（%.0f > %.0f）" % [lit.x, dim.x])
-
-	# 光一样大，但只有带手电的虚影能供能
-	expect(echo.get("can_power") == false, "未登场/没手电的虚影不供能")
-	root.remove_child(room)
-	room.free()
-
-
-# ---------------------------------------------------------------- 工具
 
 func _mount(path: String) -> Node:
 	var room := (load(path) as PackedScene).instantiate()

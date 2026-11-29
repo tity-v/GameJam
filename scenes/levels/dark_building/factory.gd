@@ -78,25 +78,11 @@ func _draw() -> void:
 			plate(386,481,7,16,IRON)
 			wheel(389,478,8)
 			plate(445,492,5,16,RUST)
-		3: # 双卷扬轮、悬索与检修梯。
+		3: # 双卷扬轮与悬索。
 			for x in [523,738]:
 				bar(x-59,283,x-59,610,PAINT,3)
 				bar(x+59,283,x+59,574,RUST,2)
 				wheel(x,282,61)
-			for x in [875,911]: plate(x,135,4,458,PAINT)
-			for y in range(145,587,19): plate(878,y,34,3,EDGE)
-		4: # 两排配电柜，缺失的面板露出母线。
-			for i in 7:
-				var x := 190+i*124
-				plate(x,365,112,227,BLACK)
-				plate(x+4,369,103,217,IRON)
-				for j in 8: plate(x+14,390+j*5,62,2,BLACK)
-				if i==4:
-					plate(x+9,440,83,111,BLACK)
-					for j in 4: plate(x+20+j*15,445,3,98,RUST)
-				else:
-					plate(x+85,477,4,18,EDGE)
-					plate(x+14,451,19,6,BRASS)
 		5: # 桥吊横梁、行车和空钩。
 			plate(90,215,1092,34,IRON)
 			plate(84,214,1104,5,EDGE)

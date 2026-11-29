@@ -1,14 +1,5 @@
 extends Control
-## 屏幕底部操作提示栏（autoload：Hud）。
-##
-## 外观全部在 scenes/ui/hud.tscn 里，本脚本只管两件事：
-##   1. 刷新右端的「回声 n / 5」
-##   2. R / 满员替换时闪一行提示（Flash 节点的文字与淡出）
-## 想改文案、加一条操作：在编辑器里打开 hud.tscn，在 Hints 下复制一个 KeyHint 实例
-## 改它的 keys / desc 即可，不需要动这里。键帽样式在 keycap.tscn，说明文字在 key_hint.tscn。
-##
-## 为什么放 autoload 而不是关卡里：以后加第二/三关、或者重开关卡，这条提示栏都自动在，
-## 不用每关手动摆一遍，也不会出现"某一关忘了写提示"。
+## 屏幕右上角无框极简虚影图标与轻提示（autoload：Hud）。
 
 const FLASH_DURATION := 1.5
 const ECHO_ICON = preload("res://assets/actors/office_character/idle.png")
@@ -25,7 +16,6 @@ var _icons: Array[TextureRect] = []
 func _ready() -> void:
 	add_to_group("hud")
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# 暂停时自己也停，免得提示文字在暂停画面背后继续淡出
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_flash.modulate.a = 0.0
 	$BarBg.hide()
@@ -57,7 +47,6 @@ func _process(delta: float) -> void:
 	if _flash_time > 0.0:
 		_flash_time = maxf(0.0, _flash_time - delta)
 		var t := 1.0 - _flash_time / FLASH_DURATION
-		# 前 60% 保持清晰，后 40% 淡出，不然还没读完就没了
 		_flash.modulate.a = 1.0 - clampf((t - 0.6) / 0.4, 0.0, 1.0)
 
 	var total := _count_echoes()
@@ -65,12 +54,13 @@ func _process(delta: float) -> void:
 		_echo_total = total
 		update_icons(total)
 
+
 func update_icons(total: int) -> void:
 	for index in _icons.size():
 		_icons[index].modulate = Color(0.57, 0.79, 0.76, 0.85) if index < total else Color(0.58, 0.65, 0.67, 0.22)
 
 
-## 条上方居中闪一行提示（虚影重置 / 满员替换）
+## 保持原有无框纯文字淡出提示（供 R 复位与第三章光感应器引导使用）。
 func flash(text: String) -> void:
 	_flash.text = text
 	_flash_time = FLASH_DURATION

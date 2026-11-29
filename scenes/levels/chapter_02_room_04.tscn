@@ -28,12 +28,14 @@ speed_override = 175.0
 [node name="Lever" parent="Mechanisms" index="2" unique_id=620476925 instance=ExtResource("lever")]
 position = Vector2(816, 221)
 scale = Vector2(-1, 1)
+metadata/renders_own_badges = true
 
 [node name="C" parent="Mechanisms" index="3" unique_id=139622161 instance=ExtResource("plate")]
 process_physics_priority = 10
 position = Vector2(58, 508)
 accepts_boxes = false
 block_size = Vector2(89.6, 4)
+metadata/renders_own_badges = true
 
 [node name="ExitGate" parent="Mechanisms" index="4" unique_id=1195188460 instance=ExtResource("door")]
 process_physics_priority = 20
@@ -42,11 +44,14 @@ initially_open = false
 slide_seconds = 0.28
 plate_paths = Array[NodePath]([NodePath("../B")])
 block_size = Vector2(32, 128)
+metadata/renders_own_badges = true
 
 [node name="Exit" parent="Mechanisms" index="5" unique_id=2056328699 instance=ExtResource("exit")]
 process_physics_priority = 30
 position = Vector2(93, 317)
+door_path = NodePath("../ExitGate")
 block_size = Vector2(36, 64)
+metadata/renders_own_badges = true
 
 [node name="PArrival" type="Marker2D" parent="Mechanisms" index="6" unique_id=914804006]
 position = Vector2(605, 420)
@@ -56,6 +61,7 @@ position = Vector2(290, 480)
 destination = NodePath("../PArrival")
 switch_source = NodePath("../C")
 close_after_use = false
+metadata/renders_own_badges = true
 
 [node name="QArrival" type="Marker2D" parent="Mechanisms" index="8" unique_id=1095500150]
 position = Vector2(992, 192)
@@ -67,17 +73,20 @@ position = Vector2(288, 360)
 position = Vector2(589, 192)
 destination = NodePath("../QArrival")
 close_after_use = false
+metadata/renders_own_badges = true
 
 [node name="B" parent="Mechanisms" index="11" unique_id=1561540567 instance=ExtResource("plate")]
 process_physics_priority = 10
-position = Vector2(1037.9999, 399)
-scale = Vector2(0.56648976, 3.9937239)
+position = Vector2(1011.0001, 410.00003)
+scale = Vector2(0.97254324, 1.4516585)
 accepts_boxes = false
 block_size = Vector2(160, 4)
+metadata/renders_own_badges = true
 
 [node name="M" parent="Mechanisms" index="12" unique_id=1890145873 node_paths=PackedStringArray("destination") instance=ExtResource("portal")]
 position = Vector2(1104, 613)
 destination = NodePath("../MArrival")
+metadata/renders_own_badges = true
 
 [node name="Door" parent="Mechanisms" index="13" unique_id=1787443637 instance=ExtResource("door")]
 process_physics_priority = 20
@@ -87,6 +96,7 @@ scale = Vector2(1.0109196, 0.4409664)
 initially_open = false
 slide_seconds = 0.28
 plate_paths = Array[NodePath]([NodePath("../Lever")])
+metadata/renders_own_badges = true
 
 [node name="RespawnPoint" parent="." index="5"]
 position = Vector2(210, 467)

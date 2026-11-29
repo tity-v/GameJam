@@ -1,5 +1,6 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://graybox/glue/box.gd" id="script"]
+[ext_resource type="Script" path="res://graybox/view/box_view.gd" id="view"]
 
 [sub_resource type="RectangleShape2D" id="shape"]
 resource_local_to_scene = true
@@ -15,3 +16,5 @@ shape = SubResource("shape")
 [node name="Face" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(-20,-20,20,-20,20,20,-20,20)
 color = Color(0.7,0.5,0.29,1)
+[node name="View" type="Node2D" parent="."]
+script = ExtResource("view")

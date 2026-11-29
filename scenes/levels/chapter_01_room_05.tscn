@@ -133,7 +133,7 @@ slide_seconds = 0.28
 plate_paths = Array[NodePath]([NodePath("../plate_333")])
 block_size = Vector2(128, 24)
 
-[node name="open_exit_327" parent="Mechanisms" index="19" unique_id=1426799202 instance=ExtResource("open_exit")]
+[node name="Exit" parent="Mechanisms" index="19" unique_id=1426799202 instance=ExtResource("open_exit")]
 process_physics_priority = 30
 position = Vector2(1216, 224)
 block_size = Vector2(64, 96)

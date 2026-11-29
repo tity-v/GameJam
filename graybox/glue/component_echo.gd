@@ -68,6 +68,7 @@ func setup(source: Node2D, face: CanvasItem, history) -> void:
 		source.set_meta(&"graybox_switch_echoes", echoes)
 	appearance = face.duplicate(0)
 	appearance.set_script(null)
+	appearance.visible = true
 	if appearance is Control: appearance.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if crate:
 		crate.add_child(appearance)

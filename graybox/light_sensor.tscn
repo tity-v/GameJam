@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://graybox/glue/light_sensor.gd" id="logic"]
+[ext_resource type="Script" path="res://graybox/view/light_sensor.gd" id="view"]
+
+[node name="光感应器" type="Node2D"]
+script = ExtResource("logic")
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("view")

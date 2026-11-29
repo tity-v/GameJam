@@ -10,7 +10,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . --fixed-fps 60 -s _reference/tools/test_room32_loop.gd
 
-const ROOM := "res://scenes/levels/chapter_03/room_32_proto.tscn"
+const ROOM := "res://scenes/levels/chapter_03_room_02.tscn"
 const STAND := 2.4
 ## 两个断口（768~832 / 960~1024）现在是**无底**的：掉下去 = 一次死亡 + 从出生点
 ## 重走，所以「一路按着跳」那种糊过去的写法不能用了。起跳点按实测给：
@@ -35,19 +35,19 @@ func _run() -> void:
 	current_scene = room
 	await _frames(10)
 	var p := room.get_node("Player") as CharacterBody2D
-	var lift := room.get_node("Lift") as AnimatableBody2D
-	var lift_b := room.get_node("LiftB") as AnimatableBody2D
-	var sensor := room.get_node("Sensor")
+	var lift := room.get_node("Mechanisms/升降台A") as AnimatableBody2D
+	var lift_b := room.get_node("Mechanisms/升降台B") as AnimatableBody2D
+	var sensor := room.get_node("Mechanisms/光感应器A")
 	var echoes := room.get_node("EchoManager")
 
 	# ---- 1. 去死路尽头捡手电（x=1050，要走完整条底层）----
 	await _walk_to(p, 1050.0, 700, GAPS_RIGHT)
 	await _frames(10)
-	var lamp := p.get_node("Flashlight")
-	expect(lamp.get("has_flashlight") == true, "在死路尽头捡到手电")
+	var lamp := room.get_node("Mechanisms/手电筒")
+	expect(lamp.carrier == p, "在死路尽头捡到手电")
 
 	# ---- 2. 走到板旁站住（这段会被录进虚影的轨迹里）----
-	await _walk_to(p, 460.0, 400, GAPS_LEFT)
+	await _walk_to(p, 380.0, 400, GAPS_LEFT)
 	# hop 会把玩家一路跳着送过来，松手时人还在空中；要等他落地站定再断言。
 	# 光斑判定是贴地的扁椭圆（见 scripts/light_reach.gd），跳在空中的光是照不到
 	# 脚下那块板的——这正是「隔着一层楼板够不着」的同一条规则。
@@ -55,7 +55,7 @@ func _run() -> void:
 		await physics_frame
 		if sensor.call("is_lit"):
 			break
-	expect(absf(p.position.x - 460.0) < 24.0, "走到光敏板旁（x=%.0f）" % p.position.x)
+	expect(absf(p.position.x - 380.0) < 24.0, "走到光敏板旁（x=%.0f）" % p.position.x)
 	expect(sensor.call("is_lit"), "手电照着板 → 板亮")
 	# 玩家从手电那边走回来时**路过**板 A 就点亮过它一轮，平台已经跑完一圈
 	# 停在底部等待（phase=BOTTOM_WAIT，底部停留 1.2s）。所以要等够一整圈。
@@ -84,7 +84,9 @@ func _run() -> void:
 		if not p.is_dead:
 			break
 	print("B 复活 x=%.0f 虚影=%d" % [p.position.x, echoes.call("echo_count")])
-	await _walk_to(p, 336.0, 400)
+	await _walk_to(p, 345.0, 400)
+	await _frames(8)
+	expect(lamp.carrier == p, "复活后在台面边缘重新捡回掉落的手电")
 	print("C 到平台下方 x=%.0f y=%.0f lift=%.0f phase=%d" % [
 		p.position.x, p.position.y, lift.position.y, lift.get("phase")])
 
@@ -108,7 +110,8 @@ func _run() -> void:
 	# 等虚影走到板旁（它要重放整条命，最长 ~6s）
 	print("D1 玩家=(%.0f,%.0f) 虚影=%s 板心=%s lit=%s lift=%.0f" % [
 		p.position.x, p.position.y, str(echoes.call("echo_positions")),
-		str(sensor.call("_plate_center")), sensor.call("is_lit"), lift.position.y])
+		str(sensor.to_global(sensor.detection_offset)), sensor.call("is_lit"), lift.position.y])
+	expect(not sensor.active, "虚影还未录到拾取时只发微光")
 	var lit_frame := -1
 	for i in 900:
 		await physics_frame
@@ -149,16 +152,16 @@ func _run() -> void:
 
 	# ---- 6. 走到平台 B，手电引着火盆 ----
 	print("F2 出发前 liftB=%.0f litB=%s 火盆=%.0f" % [
-		lift_b.position.y, room.get_node("SensorB").call("is_lit"), room.get_node("Brazier").get("radii").x])
+		lift_b.position.y, room.get_node("Mechanisms/光感应器B").call("is_lit"), room.get_node("Mechanisms/火盆").get("radii").x])
 	await _walk_to(p, 688.0, 500)
 	print("F3 走路中 liftB=%.0f litB=%s 火盆=%.0f" % [
-		lift_b.position.y, room.get_node("SensorB").call("is_lit"), room.get_node("Brazier").get("radii").x])
+		lift_b.position.y, room.get_node("Mechanisms/光感应器B").call("is_lit"), room.get_node("Mechanisms/火盆").get("radii").x])
 	await _frames(20)
 	print("G 到平台 B x=%.0f y=%.0f on_floor=%s liftB=%.0f" % [
 		p.position.x, p.position.y, p.is_on_floor(), lift_b.position.y])
 	expect(absf(p.position.x - 688.0) < 40.0, "走上平台 B（x=%.0f）" % p.position.x)
 
-	var brazier := room.get_node("Brazier")
+	var brazier := room.get_node("Mechanisms/火盆")
 	var brazier_lit := -1
 	for i in 200:
 		await physics_frame
@@ -168,7 +171,7 @@ func _run() -> void:
 	expect(brazier_lit >= 0, "手电照到火盆 → 火盆着起来")
 	# 引燃期间 can_power 一开始只有 60，火盆到板 B 是 130，要等它烧到满亮 140
 	await _frames(60)
-	expect(room.get_node("SensorB").call("is_lit"), "火盆烧旺后点亮板 B")
+	expect(room.get_node("Mechanisms/光感应器B").call("is_lit"), "火盆烧旺后点亮板 B")
 
 	# ---- 7. 平台 B 送到顶层，走出去 ----
 	var b_top := -1
@@ -188,7 +191,7 @@ func _run() -> void:
 	print("ROOM32LOOP %d/%d" % [_pass, _pass + _fail])
 	if _fail > 0:
 		print("ROOM32LOOP_FAIL %d" % _fail)
-	quit()
+	quit(1 if _fail else 0)
 
 
 ## 往右/左走到某个 x。hop=true 时「在断口区一落地就起跳」：

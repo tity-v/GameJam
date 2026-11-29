@@ -14,6 +14,7 @@ const CFG = preload("res://graybox/db/mechanisms.tres")
 const Motion = preload("res://graybox/glue/actor_motion.gd")
 const Bounds = preload("res://scripts/actor_bounds.gd")
 @export var initially_right := true
+@export var latch_active := false
 var active := false
 var travel := 0.0
 var latched := false
@@ -26,12 +27,12 @@ func reset_mechanism() -> void:
 	active = not initially_right
 	travel = 0
 	latched = false
-	$Collision.set_deferred("disabled",false)
+	$Collision.set_deferred("disabled", latch_active and active)
 	update_arm()
 func update_arm() -> void:
 	$Arm.rotation = (-1 if active else 1) * (PI / 4 - travel / CFG.lever_travel * PI / 2)
 func _physics_process(dt: float) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or (latch_active and active):
 		return
 	var pressing := false
 	var touching := false

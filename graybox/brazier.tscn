@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://graybox/glue/brazier.gd" id="logic"]
+[ext_resource type="Script" path="res://graybox/view/brazier.gd" id="view"]
+
+[node name="火盆" type="Node2D"]
+script = ExtResource("logic")
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("view")

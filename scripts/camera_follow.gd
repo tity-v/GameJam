@@ -12,6 +12,10 @@ extends Camera2D
 ## 相机中心。1280x704 视口 → (640, 352)；垂直锁定用它
 @export var center: Vector2 = Vector2(640, 352)
 
+## 竖塔固定横向构图，用偏移留出回望下一层的空间。
+@export var vertical_only := false
+@export var vertical_offset := 0.0
+
 var _target: Node2D
 
 
@@ -33,6 +37,8 @@ func _process(_delta: float) -> void:
 ## 目标位置：把玩家中心映射到屏幕 anchor_x 处，垂直恒定。
 ## 边界由 limit_left/right 交给引擎夹取，这里不重复算。
 func _desired_position() -> Vector2:
+	if vertical_only:
+		return Vector2(center.x, _target.global_position.y + vertical_offset)
 	return Vector2(
 		_target.global_position.x + target_center_offset_x - anchor_x + center.x,
 		center.y

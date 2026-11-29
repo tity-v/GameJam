@@ -1,12 +1,7 @@
 extends SceneTree
-## 3-1（room_31_proto）的验收。
-##
-## 这一关现在教的是「有个人影会替你走过去」，不再是打火：Shift 打火已经从
-## 玩法里删掉，随身光只剩一档 72/100（和虚影一样大，只照明、不供能）。
-## 所以测试验三件事：地形与门、虚影的时间轴、以及「按 Shift 什么都不该发生」。
-## 手电筒是 3-2 才捡的东西，这一关不该出现拾取物。
+## 3-1 的验收：地形、随身照明、普通虚影和常开出口。
 
-const ROOM := "res://scenes/levels/chapter_03/room_31_proto.tscn"
+const ROOM := "res://scenes/levels/chapter_03_room_01.tscn"
 
 var _pass := 0
 var _fail := 0
@@ -23,36 +18,23 @@ func _run() -> void:
 	await _frames(8)
 
 	var world := room.get_node("World") as TileMapLayer
-	expect(world.get_used_cells().size() == 250, "地形 250 格")
+	expect(world.get_cell_source_id(Vector2i(3, 18)) >= 0, "出生点下方有地形")
 
 	var black := room.get_node("Blackout") as TileMapLayer
 	expect(black.get_used_cells().size() == 880, "黑幕铺满 40×22")
-	# 玩家自带光被压到 2px（这一关只给手电），但虚影的光必须独立存活——
-	# 两者原来共用 personal_radii，虚影会被一起关掉。
-	expect(black.get("personal_radii").x <= 4.0, "玩家自带光已关闭（只靠手电）")
-	expect(black.get("echo_radii").x >= 60.0, "虚影照亮半径独立于玩家")
+	expect(black.personal_radii == Vector2(72, 100), "主角使用普通微光")
 
-	var gate := room.get_node("Gate") as StaticBody2D
-	expect(not gate.get("opened"), "开局铁栅是关的")
+	expect(room.find_child("Specter", true, false) == null, "开局没有自动移动的虚影")
+	expect(room.find_child("Gate", true, false) == null, "出口前已移除独立铁栅")
+	var exit := room.get_node("Mechanisms/Exit")
+	expect(exit.active, "出口常开")
 
 	var p := room.get_node("Player") as CharacterBody2D
 	expect(is_equal_approx(p.position.y, 532.0), "出生点站地面（576-44）")
 	expect(p.is_on_floor(), "出生即落地")
 
-	var lamp := room.get_node("Player/Flashlight")
-	var dim: Vector2 = lamp.get("radii")
-	expect(dim == Vector2(72.0, 100.0), "随身光 72/100（和虚影一样大）")
-	expect(lamp.get("can_power") == false, "没手电，不能给机关供能")
-	expect(lamp.get("has_flashlight") == false, "这一关不给手电")
-	expect(room.get_node_or_null("Pickup") == null, "3-1 没有可拾取的手电")
-
-	# 旧打火键：按下后什么都不该发生（半径、供能资格都不变）
-	Input.action_press("fire")
-	await _frames(4)
-	Input.action_release("fire")
-	await _frames(10)
-	expect(lamp.get("radii") == dim, "按 Shift 不改变光照（打火已从玩法里删掉）")
-	expect(lamp.get("can_power") == false, "按 Shift 也不会让它能供能")
+	expect(p.carried_flashlight == null, "开局没有携带手电")
+	expect(room.find_child("Pickup", true, false) == null, "3-1 没有可拾取的手电")
 
 	# 不打火也能跳上 96px 台面（这一关的容错底线）
 	p.position = Vector2(544, 532)
@@ -67,28 +49,24 @@ func _run() -> void:
 	expect(absf(p.position.y - 436.0) < 6.0, "裸跳能上 480 台面")
 	expect(p.position.x > 608.0, "落点在台上（x>608）")
 
-	var spec := room.get_node("Specter") as CharacterBody2D
-	await _frames(300)
-	expect(spec.get("halted"), "虚影走到 stop_x 停下")
-	expect(spec.position.x >= 1088.0, "虚影停在出口旁")
-	expect(gate.get("opened"), "虚影触发铁栅升起")
-	expect(gate.get("lift") >= 199.0, "铁栅抬满 200px")
-	expect(gate.get_node("Solid").disabled, "铁栅撤掉碰撞")
-	expect(spec.get("radii").x < 120.0, "虚影停下后收光（仍在照路）")
-
-	# 掉出地图要回**自己的**起点。这里曾经有 bug：虚影继承了 player 的
-	# reset_to_spawn()，而 respawn_position 指向玩家出生点（x=112），
-	# 虚影会从地图另一头重新出现。
-	var home: Vector2 = spec.get("_start")
-	spec.set("halted", false)
-	spec.global_position = Vector2(800.0, 800.0)
+	_key(KEY_E, true)
 	await _frames(2)
-	expect(absf(spec.global_position.x - home.x) < 20.0, "虚影掉出地图回自己起点")
+	_key(KEY_E, false)
+	await _frames(95)
+	expect(int(room.get_node("EchoManager").echo_count()) == 1, "E 仍能留下玩家虚影")
+
+	p.position = Vector2(1080, 436)
+	p.velocity = Vector2.ZERO
+	await _frames(5)
+	_key(KEY_D, true)
+	await _frames(60)
+	_key(KEY_D, false)
+	expect(room.won, "走过原栅栏位置即可抵达出口（位置 %s）" % p.position)
 
 	print("ROOM31 %d/%d" % [_pass, _pass + _fail])
 	if _fail > 0:
 		print("ROOM31_FAIL %d" % _fail)
-	quit()
+	quit(1 if _fail else 0)
 
 
 func expect(ok: bool, label: String) -> void:

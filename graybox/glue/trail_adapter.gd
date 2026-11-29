@@ -18,12 +18,26 @@ func activate_checkpoint(point: Area2D, actor: Node2D) -> bool:
 	point.set_lit(true)
 	get_node("/root/GameSfx").play("checkpoint")
 	# 使用接触旗帜时的实际站位，保留这段轨迹与后续机关的空间对齐。
-	_player.respawn_position = actor.global_position
+	_player.respawn_position = _checkpoint_spawn(point, actor)
 	pin_start = true
 	# 虚影到旗帜时，本体可能在别处；不能截断本体当前录像，否则回放会瞬移。
 	if is_player:
 		_trail.clear()
 	return true
+
+func _checkpoint_spawn(point: Area2D, actor: Node2D) -> Vector2:
+	var position := actor.global_position
+	var collision := _player.get_node_or_null("Collision") as CollisionShape2D
+	if collision == null or not collision.shape is RectangleShape2D:
+		return position
+	var ray := PhysicsRayQueryParameters2D.create(
+		point.global_position + Vector2(0, -40),
+		point.global_position + Vector2(0, 56), 1)
+	var hit := point.get_world_2d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty():
+		var height: float = collision.shape.size.y
+		position.y = minf(position.y, hit.position.y - height - 1.0)
+	return position
 
 func reset_all() -> void:
 	if is_instance_valid(_checkpoint):

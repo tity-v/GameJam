@@ -44,18 +44,6 @@ func run() -> void:
 	expect(real.room_state(6) == "locked", "跨章也要前一章打完才解锁")
 	real.completed.append(str(real.levels[0].id))
 	expect(real.room_state(0) == "done" and real.room_state(1) == "ready", "打完解锁下一间")
-	expect(real.room_state(15) == "missing", "空路径显示待接入")
-
-	# 试玩开关：跳过顺序解锁，但不能把空房间变成可进入，也不动完成记录。
-	var preview := Flow.new()
-	expect(preview.setup(REAL_CATALOG.levels), "真实目录可加载")
-	expect(not preview.unlock_all, "试玩开关默认关闭")
-	preview.unlock_all = true
-	expect(preview.room_state(6) == "ready", "试玩开关让未完成的章直接可进")
-	expect(preview.chapter_card(1).entry == 5, "试玩开关打开章节入口")
-	expect(preview.chapter_card(3).entry == -1, "空章仍是待接入")
-	expect(preview.completed.is_empty(), "试玩开关不写完成记录")
-
 	var shell := Node.new()
 	root.add_child(shell)
 	current_scene = shell
@@ -64,6 +52,21 @@ func run() -> void:
 	var levels: Array[Dictionary] = []
 	for number in range(1, 21):
 		levels.append({"id": str(number), "title": "测试关 " + str(number), "scene": ROOM})
+
+	# 用独立目录模拟第四章尚未接入时的状态。
+	var preview_levels := levels.duplicate(true)
+	for index in range(15, 20):
+		preview_levels[index].scene = ""
+	var preview := Flow.new()
+	expect(preview.setup(preview_levels), "测试目录可加载")
+	expect(preview.room_state(15) == "missing", "空路径显示待接入")
+	expect(not preview.unlock_all, "试玩开关默认关闭")
+	preview.unlock_all = true
+	expect(preview.room_state(6) == "ready", "试玩开关让未完成的章直接可进")
+	expect(preview.chapter_card(1).entry == 5, "试玩开关打开章节入口")
+	expect(preview.chapter_card(3).entry == -1, "空章仍是待接入")
+	expect(preview.completed.is_empty(), "试玩开关不写完成记录")
+
 	catalog.levels = levels
 	catalog.preview_unlock = false
 	session.catalog = catalog

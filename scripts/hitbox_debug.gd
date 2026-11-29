@@ -27,8 +27,8 @@ extends Node2D
 ## 接触线两端的短刻度长度
 @export var tick := 3.0
 
-## 全局开关，多个实例共享一份
-static var _shown := true
+## 全局开关，默认关闭避免破坏沉浸感；开发调试时可按 F1 临时开关
+static var _shown := false
 
 var _last := Rect2()
 
