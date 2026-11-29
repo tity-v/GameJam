@@ -124,8 +124,12 @@ func _ready() -> void:
 	_ok_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_cancel_btn.focus_neighbor_right = _cancel_btn.get_path_to(_ok_btn)
 	_cancel_btn.focus_neighbor_left = _cancel_btn.get_path_to(_ok_btn)
+	_cancel_btn.focus_neighbor_top = _cancel_btn.get_path_to(_ok_btn)
+	_cancel_btn.focus_neighbor_bottom = _cancel_btn.get_path_to(_ok_btn)
 	_ok_btn.focus_neighbor_left = _ok_btn.get_path_to(_cancel_btn)
 	_ok_btn.focus_neighbor_right = _ok_btn.get_path_to(_cancel_btn)
+	_ok_btn.focus_neighbor_top = _ok_btn.get_path_to(_cancel_btn)
+	_ok_btn.focus_neighbor_bottom = _ok_btn.get_path_to(_cancel_btn)
 
 	_cancel_btn.pressed.connect(_cancel)
 	_ok_btn.pressed.connect(_confirm)
@@ -182,9 +186,27 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_ESCAPE):
 		get_viewport().set_input_as_handled()
 		_cancel()
+		return
+	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") \
+			or event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") \
+			or event.is_action_pressed("move_left") or event.is_action_pressed("move_right"):
+		get_viewport().set_input_as_handled()
+		if _cancel_btn.has_focus():
+			_ok_btn.grab_focus()
+		else:
+			_cancel_btn.grab_focus()
+		return
+	if event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		if _ok_btn.has_focus():
+			_confirm()
+		else:
+			_cancel()
 
 
 func popup_centered() -> void:
+	# 必须移到父节点最后，保证在 Godot GUI 树序中位于 view 上方，鼠标点击与悬停才不会被下层页面截断。
+	move_to_front()
 	_center_card()
 	_title_label.text = title
 	_body_label.text = dialog_text

@@ -72,7 +72,7 @@ collision_enabled = false
 
 [node name="World" type="TileMapLayer" parent="." unique_id=27824869]
 material = SubResource("slabs")
-tile_map_data = PackedByteArray("AAAAABIABQAFAAAAAAABABIA//////////8CABIA//////////8DABIA//////////8EABIA//////////8FABIA//////////8GABIA//////////8HABIA//////////8IABIA//////////8JABIA//////////8KABIA//////////8LABIA//////////8MABIA//////////8NABIA//////////8OABIA//////////8PABIA//////////8QABIA//////////8RABIA//////////8SABIA//////////8TABIA//////////8UABIA//////////8VABIA//////////8WABIA//////////8XABIA//////////8YABIA//////////8ZABIA//////////8aABIA//////////8bABIA//////////8cABIA//////////8dABIA//////////8eABIA//////////8fABIA//////////8gABIA//////////8hABIA//////////8iABIA//////////8jABIA//////////8kABIA//////////8lABIA//////////8mABIA//////////8nABIABQAFAAAAAAAAABMABQAFAAAAAAABABMA//////////8CABMA//////////8DABMA//////////8EABMA//////////8FABMA//////////8GABMA//////////8HABMA//////////8IABMA//////////8JABMA//////////8KABMA//////////8LABMA//////////8MABMA//////////8NABMA//////////8OABMA//////////8PABMA//////////8QABMA//////////8RABMA//////////8SABMA//////////8TABMA//////////8UABMA//////////8VABMA//////////8WABMA//////////8XABMA//////////8YABMA//////////8ZABMA//////////8aABMA//////////8bABMA//////////8cABMA//////////8dABMA//////////8eABMA//////////8fABMA//////////8gABMA//////////8hABMA//////////8iABMA//////////8jABMA//////////8kABMA//////////8lABMA//////////8mABMA//////////8nABMABQAFAAAAAAAAABQABQAFAAIAAAABABQABQAHAAMAAAACABQABQAHAAMAAAADABQABQAHAAMAAAAEABQABQAHAAMAAAAFABQABQAHAAMAAAAGABQABQAHAAMAAAAHABQABQAHAAMAAAAIABQABQAHAAMAAAAJABQABQAHAAMAAAAKABQABQAHAAMAAAALABQABQAHAAMAAAAMABQABQAHAAMAAAANABQABQAHAAMAAAAOABQABQAHAAMAAAAPABQABQAHAAMAAAAQABQABQAHAAMAAAARABQABQAHAAMAAAASABQABQAHAAMAAAATABQABQAHAAMAAAAUABQABQAHAAMAAAAVABQABQAHAAMAAAAWABQABQAHAAMAAAAXABQABQAHAAMAAAAYABQABQAHAAMAAAAZABQABQAHAAMAAAAaABQABQAHAAMAAAAbABQABQAHAAMAAAAcABQABQAHAAMAAAAdABQABQAHAAMAAAAeABQABQAHAAMAAAAfABQABQAHAAMAAAAgABQABQAHAAMAAAAhABQABQAHAAMAAAAiABQABQAHAAMAAAAjABQABQAHAAMAAAAkABQABQAHAAMAAAAlABQABQAHAAMAAAAmABQABQAHAAMAAAAnABQABQADAAMAAAAAABUABQAAAAIAAAABABUABQAGAAQAAAACABUABQAGAAQAAAADABUABQAGAAQAAAAEABUABQAGAAQAAAAFABUABQAGAAQAAAAGABUABQAGAAQAAAAHABUABQAGAAQAAAAIABUABQAGAAQAAAAJABUABQAGAAQAAAAKABUABQAGAAQAAAALABUABQAGAAQAAAAMABUABQAGAAQAAAANABUABQAGAAQAAAAOABUABQAGAAQAAAAPABUABQAGAAQAAAAQABUABQAGAAQAAAARABUABQAGAAQAAAASABUABQAGAAQAAAATABUABQAGAAQAAAAUABUABQAGAAQAAAAVABUABQAGAAQAAAAWABUABQAGAAQAAAAXABUABQAGAAQAAAAYABUABQAGAAQAAAAZABUABQAGAAQAAAAaABUABQAGAAQAAAAbABUABQAGAAQAAAAcABUABQAGAAQAAAAdABUABQAGAAQAAAAeABUABQAGAAQAAAAfABUABQAGAAQAAAAgABUABQAGAAQAAAAhABUABQAGAAQAAAAiABUABQAGAAQAAAAjABUABQAGAAQAAAAkABUABQAGAAQAAAAlABUABQAGAAQAAAAmABUABQAGAAQAAAAnABUABQACAAQAAAAAAAAABQAGAAAAAAAcAAAABQACAAEAAAAnAAAABQAEAAEAAAAAAAEABQAFAAAAAAAcAAEA//////////8nAAEABQAFAAAAAAAAAAIABQAFAAAAAAAcAAIA//////////8nAAIABQAFAAAAAAAAAAMABQAFAAAAAAAcAAMA//////////8nAAMABQAFAAAAAAAAAAQABQAFAAAAAAAcAAQA//////////8nAAQABQAFAAAAAAAAAAUABQAFAAAAAAAcAAUA//////////8nAAUABQAFAAAAAAAAAAYABQAFAAAAAAAcAAYA//////////8nAAYABQAFAAAAAAAAAAcABQAFAAAAAAAcAAcA//////////8nAAcABQAFAAAAAAAAAAgABQAFAAAAAAAcAAgA//////////8nAAgABQAFAAAAAAAAAAkABQAFAAAAAAAcAAkA//////////8nAAkABQAFAAAAAAAAAAoABQAFAAAAAAAcAAoABQACAAAAAAAnAAoABQAFAAEAAAAAAAsABQAFAAAAAAAFAAsA//////////8GAAsABQACAAAAAAAHAAsABQACAAEAAAAIAAsABQACAAEAAAAJAAsABQACAAEAAAAKAAsABQACAAEAAAALAAsABQACAAEAAAAMAAsABQACAAEAAAAcAAsA//////////8nAAsABQAFAAAAAAAAAAwABQAFAAAAAAAnAAwABQAFAAAAAAAAAA0ABQAFAAAAAAAnAA0ABQAFAAAAAAAAAA4ABQAFAAAAAAABAA4A//////////8CAA4A//////////8nAA4ABQAFAAAAAAAAAA8ABQAFAAAAAAAKAA8A//////////8LAA8A//////////8MAA8A//////////8NAA8A//////////8OAA8A//////////8PAA8A//////////8QAA8A//////////8RAA8ABQACAAAAAAASAA8ABQAAAAEAAAATAA8A//////////8UAA8ABQACAAAAAAAVAA8ABQACAAEAAAAWAA8ABQACAAEAAAAXAA8ABQACAAEAAAAYAA8ABQACAAEAAAAZAA8ABQACAAEAAAAaAA8ABQACAAEAAAAbAA8ABQACAAEAAAAcAA8ABQACAAEAAAAdAA8ABQACAAEAAAAeAA8ABQACAAEAAAAfAA8ABQACAAEAAAAgAA8ABQACAAEAAAAhAA8ABQACAAEAAAAiAA8ABQACAAEAAAAjAA8ABQAAAAEAAAAkAA8A//////////8lAA8A//////////8mAA8A//////////8nAA8ABQAFAAAAAAAAABAABQAFAAAAAAAnABAABQAFAAAAAAAAABEABQAFAAAAAAAFABEA//////////8GABEA//////////8HABEA//////////8nABEABQAFAAAAAAAcABEA//////////8cABAA//////////8mAAAABQACAAEAAAAlAAAABQACAAEAAAAkAAAABQACAAEAAAAjAAAABQACAAEAAAAiAAAABQACAAEAAAAhAAAABQACAAEAAAAgAAAABQACAAEAAAAfAAAABQACAAEAAAAeAAAABQACAAEAAAAdAAAABQACAAEAAAAbAAAABQACAAEAAAAaAAAABQACAAEAAAAZAAAABQACAAEAAAAYAAAABQAGAAEAAAAXAAAABQACAAEAAAAWAAAABQACAAEAAAAVAAAABQACAAEAAAAUAAAABQACAAEAAAATAAAABQACAAEAAAASAAAABQACAAEAAAARAAAABQACAAEAAAAQAAAABQACAAEAAAAPAAAABQACAAEAAAAOAAAABQACAAEAAAANAAAABQACAAEAAAAMAAAABQACAAEAAAALAAAABQACAAEAAAAKAAAABQACAAEAAAAJAAAABQACAAEAAAAIAAAABQACAAEAAAAHAAAABQACAAEAAAAGAAAABQACAAEAAAAFAAAABQACAAEAAAAEAAAABQACAAEAAAADAAAABQACAAEAAAACAAAABQACAAEAAAABAAAABQACAAEAAAAOAA0A//////////8NAA0A//////////8MAA0A//////////8JABAABQACAAAAAAAIABAA//////////8HABAA//////////8LAAwA//////////8KAAwA//////////8JAAwA//////////8IAAwA//////////8HAAwA//////////8GAAwA//////////8FAAwA//////////8LAA0A//////////8KABAABQACAAEAAAAKAA0A//////////8JAA0A//////////8mAAoABQACAAEAAAAlAAoABQACAAEAAAAkAAoABQACAAEAAAAjAAoABQACAAEAAAAiAAoABQACAAEAAAAhAAoABQACAAEAAAAgAAoABQACAAEAAAAfAAoABQACAAEAAAAeAAoABQACAAEAAAAdAAoABQACAAEAAAAYAAoABQABAAAAAAAYAAkABQAFAAAAAAAYAAgABQAFAAAAAAAYAAcABQAFAAAAAAAYAAYABQAFAAAAAAAYAAUABQAFAAAAAAAYAAQABQAFAAAAAAAYAAMABQAFAAAAAAAYAAIABQAFAAAAAAAYAAEABQAFAAAAAAAOAAsA//////////8NAAsABQAAAAEAAAAMABEA//////////8LABEA//////////8KABEA//////////8JABEA//////////8HAA8ABQAAAAEAAAAGAA8ABQACAAEAAAAFAA8ABQACAAEAAAAEAA8ABQACAAEAAAADAA8ABQACAAAAAAACAA8ABQABAAYAAAABAA8ABQACAAYAAAAEABEABQABAAYAAAADABEABQADAAYAAAACABEABQADAAYAAAABABEABQACAAYAAAAMABAABQAAAAEAAAALABAABQACAAEAAAA=")
+tile_map_data = PackedByteArray("AAAAABIABQAFAAAAAAABABIA//////////8CABIA//////////8DABIA//////////8EABIA//////////8FABIA//////////8GABIA//////////8HABIA//////////8IABIA//////////8JABIA//////////8KABIA//////////8LABIA//////////8MABIA//////////8NABIA//////////8OABIA//////////8PABIA//////////8QABIA//////////8RABIA//////////8SABIA//////////8TABIA//////////8UABIA//////////8VABIA//////////8WABIA//////////8XABIA//////////8YABIA//////////8ZABIA//////////8aABIA//////////8bABIA//////////8cABIA//////////8dABIA//////////8eABIA//////////8fABIA//////////8gABIA//////////8hABIA//////////8iABIA//////////8jABIA//////////8kABIA//////////8lABIA//////////8mABIA//////////8nABIABQAFAAAAAAAAABMABQAFAAAAAAABABMA//////////8CABMA//////////8DABMA//////////8EABMA//////////8FABMA//////////8GABMA//////////8HABMA//////////8IABMA//////////8JABMA//////////8KABMA//////////8LABMA//////////8MABMA//////////8NABMA//////////8OABMA//////////8PABMA//////////8QABMA//////////8RABMA//////////8SABMA//////////8TABMA//////////8UABMA//////////8VABMA//////////8WABMA//////////8XABMA//////////8YABMA//////////8ZABMA//////////8aABMA//////////8bABMA//////////8cABMA//////////8dABMA//////////8eABMA//////////8fABMA//////////8gABMA//////////8hABMA//////////8iABMA//////////8jABMA//////////8kABMA//////////8lABMA//////////8mABMA//////////8nABMABQAFAAAAAAAAABQABQAFAAIAAAABABQABQAHAAMAAAACABQABQAHAAMAAAADABQABQAHAAMAAAAEABQABQAHAAMAAAAFABQABQAHAAMAAAAGABQABQAHAAMAAAAHABQABQAHAAMAAAAIABQABQAHAAMAAAAJABQABQAHAAMAAAAKABQABQAHAAMAAAALABQABQAHAAMAAAAMABQABQAHAAMAAAANABQABQAHAAMAAAAOABQABQAHAAMAAAAPABQABQAHAAMAAAAQABQABQAHAAMAAAARABQABQAHAAMAAAASABQABQAHAAMAAAATABQABQAHAAMAAAAUABQABQAHAAMAAAAVABQABQAHAAMAAAAWABQABQAHAAMAAAAXABQABQAHAAMAAAAYABQABQAHAAMAAAAZABQABQAHAAMAAAAaABQABQAHAAMAAAAbABQABQAHAAMAAAAcABQABQAHAAMAAAAdABQABQAHAAMAAAAeABQABQAHAAMAAAAfABQABQAHAAMAAAAgABQABQAHAAMAAAAhABQABQAHAAMAAAAiABQABQAHAAMAAAAjABQABQAHAAMAAAAkABQABQAHAAMAAAAlABQABQAHAAMAAAAmABQABQAHAAMAAAAnABQABQADAAMAAAAAABUABQAAAAIAAAABABUABQAGAAQAAAACABUABQAGAAQAAAADABUABQAGAAQAAAAEABUABQAGAAQAAAAFABUABQAGAAQAAAAGABUABQAGAAQAAAAHABUABQAGAAQAAAAIABUABQAGAAQAAAAJABUABQAGAAQAAAAKABUABQAGAAQAAAALABUABQAGAAQAAAAMABUABQAGAAQAAAANABUABQAGAAQAAAAOABUABQAGAAQAAAAPABUABQAGAAQAAAAQABUABQAGAAQAAAARABUABQAGAAQAAAASABUABQAGAAQAAAATABUABQAGAAQAAAAUABUABQAGAAQAAAAVABUABQAGAAQAAAAWABUABQAGAAQAAAAXABUABQAGAAQAAAAYABUABQAGAAQAAAAZABUABQAGAAQAAAAaABUABQAGAAQAAAAbABUABQAGAAQAAAAcABUABQAGAAQAAAAdABUABQAGAAQAAAAeABUABQAGAAQAAAAfABUABQAGAAQAAAAgABUABQAGAAQAAAAhABUABQAGAAQAAAAiABUABQAGAAQAAAAjABUABQAGAAQAAAAkABUABQAGAAQAAAAlABUABQAGAAQAAAAmABUABQAGAAQAAAAnABUABQACAAQAAAAAAAAABQAGAAAAAAAcAAAABQACAAEAAAAnAAAABQAEAAEAAAAAAAEABQAFAAAAAAAcAAEA//////////8nAAEABQAFAAAAAAAAAAIABQAFAAAAAAAcAAIA//////////8nAAIABQAFAAAAAAAAAAMABQAFAAAAAAAcAAMA//////////8nAAMABQAFAAAAAAAAAAQABQAFAAAAAAAcAAQA//////////8nAAQABQAFAAAAAAAAAAUABQAFAAAAAAAcAAUA//////////8nAAUABQAFAAAAAAAAAAYABQAFAAAAAAAcAAYA//////////8nAAYABQAFAAAAAAAAAAcABQAFAAAAAAAcAAcA//////////8nAAcABQAFAAAAAAAAAAgABQAFAAAAAAAcAAgA//////////8nAAgABQAFAAAAAAAAAAkABQAFAAAAAAAcAAkA//////////8nAAkABQAFAAAAAAAAAAoABQAFAAAAAAAcAAoABQACAAAAAAAnAAoABQAFAAEAAAAAAAsABQAFAAAAAAAFAAsA//////////8GAAsA//////////8HAAsABQACAAAAAAAIAAsABQACAAEAAAAJAAsABQACAAEAAAAKAAsABQACAAEAAAALAAsABQACAAEAAAAMAAsABQACAAEAAAAcAAsA//////////8nAAsABQAFAAAAAAAAAAwABQAFAAAAAAAnAAwABQAFAAAAAAAAAA0ABQAFAAAAAAAnAA0ABQAFAAAAAAAAAA4ABQAFAAAAAAABAA4A//////////8CAA4A//////////8nAA4ABQAFAAAAAAAAAA8ABQAFAAAAAAAKAA8A//////////8LAA8A//////////8MAA8A//////////8NAA8A//////////8OAA8ABQACAAAAAAAPAA8ABQACAAEAAAAQAA8ABQACAAEAAAARAA8ABQACAAEAAAASAA8ABQAAAAEAAAATAA8A//////////8UAA8ABQACAAAAAAAVAA8ABQACAAEAAAAWAA8ABQACAAEAAAAXAA8ABQACAAEAAAAYAA8ABQACAAEAAAAZAA8ABQAAAAEAAAAaAA8A//////////8bAA8A//////////8cAA8ABQACAAAAAAAdAA8ABQACAAEAAAAeAA8ABQACAAEAAAAfAA8ABQACAAEAAAAgAA8ABQACAAEAAAAhAA8ABQACAAEAAAAiAA8ABQACAAEAAAAjAA8ABQACAAEAAAAkAA8ABQACAAEAAAAlAA8ABQACAAEAAAAmAA8ABQACAAEAAAAnAA8ABQAFAAEAAAAAABAABQAFAAAAAAAnABAABQAFAAAAAAAAABEABQAFAAAAAAAFABEA//////////8GABEA//////////8HABEA//////////8nABEABQAFAAAAAAAcABEA//////////8cABAA//////////8mAAAABQACAAEAAAAlAAAABQACAAEAAAAkAAAABQACAAEAAAAjAAAABQACAAEAAAAiAAAABQACAAEAAAAhAAAABQACAAEAAAAgAAAABQACAAEAAAAfAAAABQACAAEAAAAeAAAABQACAAEAAAAdAAAABQACAAEAAAAbAAAABQACAAEAAAAaAAAABQACAAEAAAAZAAAABQACAAEAAAAYAAAABQAGAAEAAAAXAAAABQACAAEAAAAWAAAABQACAAEAAAAVAAAABQACAAEAAAAUAAAABQACAAEAAAATAAAABQACAAEAAAASAAAABQACAAEAAAARAAAABQACAAEAAAAQAAAABQACAAEAAAAPAAAABQACAAEAAAAOAAAABQACAAEAAAANAAAABQACAAEAAAAMAAAABQACAAEAAAALAAAABQACAAEAAAAKAAAABQACAAEAAAAJAAAABQACAAEAAAAIAAAABQACAAEAAAAHAAAABQACAAEAAAAGAAAABQACAAEAAAAFAAAABQACAAEAAAAEAAAABQACAAEAAAADAAAABQACAAEAAAACAAAABQACAAEAAAABAAAABQACAAEAAAAOAA0A//////////8NAA0A//////////8MAA0A//////////8JABAABQACAAAAAAAIABAA//////////8HABAA//////////8LAAwA//////////8KAAwA//////////8JAAwA//////////8IAAwA//////////8HAAwA//////////8GAAwA//////////8FAAwA//////////8LAA0A//////////8KABAABQACAAEAAAAKAA0A//////////8JAA0A//////////8mAAoABQACAAEAAAAlAAoABQACAAEAAAAkAAoABQACAAEAAAAjAAoABQACAAEAAAAiAAoABQACAAEAAAAhAAoABQACAAEAAAAgAAoABQACAAEAAAAfAAoABQACAAEAAAAeAAoABQACAAEAAAAdAAoABQACAAEAAAAYAAoABQABAAAAAAAYAAkABQAFAAAAAAAYAAgABQAFAAAAAAAYAAcABQAFAAAAAAAYAAYABQAFAAAAAAAYAAUABQAFAAAAAAAYAAQABQAFAAAAAAAYAAMABQAFAAAAAAAYAAIABQAFAAAAAAAYAAEABQAFAAAAAAAOAAsABQAAAAEAAAANAAsABQACAAEAAAAMABEA//////////8LABEA//////////8KABEA//////////8JABEA//////////8HAA8ABQAAAAEAAAAGAA8ABQACAAEAAAAFAA8ABQACAAAAAAAEAA8ABQABAAYAAAADAA8ABQADAAYAAAACAA8ABQADAAYAAAABAA8ABQACAAYAAAAEABEABQABAAYAAAADABEABQADAAYAAAACABEABQADAAYAAAABABEABQACAAYAAAAMABAABQACAAEAAAALABAABQACAAEAAAANABAABQAAAAEAAAA=")
 tile_set = ExtResource("5_fkqx8")
 script = ExtResource("6_lp0bi")
 
@@ -88,25 +88,25 @@ script = ExtResource("8_52fbh")
 door_path = NodePath("../D_exit")
 block_size = Vector2(36, 64)
 
-[node name="W_main" type="StaticBody2D" parent="Mechanisms" unique_id=631709 groups=["echo_wall"] instance=ExtResource("echo_wall")]
+[node name="W_main" type="StaticBody2D" parent="Mechanisms" unique_id=1934862224 groups=["echo_wall"] instance=ExtResource("echo_wall")]
 position = Vector2(608, 32)
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("10_wyxc8")
 cells = Vector2i(1, 19)
 
-[node name="L_west" type="StaticBody2D" parent="Mechanisms" unique_id=2143671194 groups=["graybox_recordable"] instance=ExtResource("11_v3wgq")]
+[node name="L_west" type="StaticBody2D" parent="Mechanisms" unique_id=2090169332 groups=["graybox_recordable"] instance=ExtResource("11_v3wgq")]
 position = Vector2(128, 480)
 script = ExtResource("12_5yk5q")
 latch_active = true
 
-[node name="G_box" type="StaticBody2D" parent="Mechanisms" unique_id=229233120 groups=["graybox_recordable"] instance=ExtResource("13_gjvvv")]
+[node name="G_box" type="StaticBody2D" parent="Mechanisms" unique_id=1024835579 groups=["graybox_recordable"] instance=ExtResource("13_gjvvv")]
 position = Vector2(192, 512)
 script = ExtResource("14_78gto")
 plate_paths = Array[NodePath]([NodePath("../L_west")])
 block_size = Vector2(32, 128)
 
-[node name="B_west" type="RigidBody2D" parent="Mechanisms" unique_id=1288345424 groups=["graybox_box", "graybox_recordable"] instance=ExtResource("15_ik82d")]
+[node name="B_west" type="RigidBody2D" parent="Mechanisms" unique_id=979186538 groups=["graybox_box", "graybox_recordable"] instance=ExtResource("15_ik82d")]
 position = Vector2(256, 624)
 can_sleep = false
 lock_rotation = true
@@ -115,60 +115,68 @@ max_contacts_reported = 8
 script = ExtResource("16_xk36v")
 box_size = Vector2(30, 32)
 
-[node name="P_w1" type="Node2D" parent="Mechanisms" unique_id=728028250 groups=["graybox_recordable"] instance=ExtResource("pressure_plate")]
+[node name="P_w1" type="Node2D" parent="Mechanisms" unique_id=978448583 groups=["graybox_recordable"] instance=ExtResource("pressure_plate")]
 position = Vector2(32, 628)
 script = ExtResource("12_1gl0k")
 block_size = Vector2(96, 12)
 
-[node name="L_west_lift" type="AnimatableBody2D" parent="Mechanisms" unique_id=1363507191 instance=ExtResource("19_uwk7t")]
-position = Vector2(496, 624)
+[node name="L_west_lift" type="AnimatableBody2D" parent="Mechanisms" unique_id=1339442801 instance=ExtResource("19_uwk7t")]
+position = Vector2(176, 464)
 script = ExtResource("20_andli")
 trigger_paths = Array[NodePath]([NodePath("../P_w1")])
-up_speed = 220.0
+up_speed = 240.0
 fall_speed = 260.0
-top_dwell = 2.8
-end_offset = Vector2(0, -272)
+top_dwell = 2.5
+bottom_dwell = 1.0
+end_offset = Vector2(0, -112)
+restart_on_respawn = true
 
-[node name="Plat_gap" type="AnimatableBody2D" parent="Mechanisms" unique_id=1658741928 groups=["graybox_recordable"] instance=ExtResource("21_ytub7")]
+[node name="Plat_gap" type="AnimatableBody2D" parent="Mechanisms" unique_id=451924116 groups=["graybox_recordable"] instance=ExtResource("21_ytub7")]
 position = Vector2(288, 488)
 physics_material_override = SubResource("surface")
 script = ExtResource("22_nvird")
-end_offset = Vector2(208, 0)
+end_offset = Vector2(144, 0)
 speed_override = 130.0
 restart_on_respawn = true
 
-[node name="Spikes_west" type="Node2D" parent="Mechanisms" unique_id=219066994 instance=ExtResource("23_tno3m")]
+[node name="Spikes_west" type="Node2D" parent="Mechanisms" unique_id=1557904437 instance=ExtResource("23_tno3m")]
 position = Vector2(288, 492)
 script = ExtResource("24_e6hmi")
 block_size = Vector2(128, 20)
 
-[node name="P_w2" type="Node2D" parent="Mechanisms" unique_id=1850969337 groups=["graybox_recordable"] instance=ExtResource("pressure_plate")]
+[node name="P_w2" type="Node2D" parent="Mechanisms" unique_id=1788274615 groups=["graybox_recordable"] instance=ExtResource("pressure_plate")]
 position = Vector2(256, 340)
 script = ExtResource("12_1gl0k")
 block_size = Vector2(96, 12)
 
-[node name="G_mid" type="StaticBody2D" parent="Mechanisms" unique_id=644314978 groups=["graybox_recordable"] instance=ExtResource("door")]
+[node name="G_mid" type="StaticBody2D" parent="Mechanisms" unique_id=1131995201 groups=["graybox_recordable"] instance=ExtResource("door")]
 position = Vector2(768, 352)
 script = ExtResource("14_78gto")
 plate_paths = Array[NodePath]([NodePath("../P_w2")])
 block_size = Vector2(32, 128)
 
-[node name="F_far" type="Area2D" parent="Mechanisms" unique_id=1977262494 instance=ExtResource("checkpoint")]
+[node name="F_far" type="Area2D" parent="Mechanisms" unique_id=538958178 instance=ExtResource("checkpoint")]
 position = Vector2(742, 464)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("16_oasxc")
 activation_paths = Array[NodePath]([NodePath("../P_w1"), NodePath("../P_w2")])
 
-[node name="Flag_east" type="Area2D" parent="Mechanisms" unique_id=1276881917 instance=ExtResource("checkpoint")]
-position = Vector2(820, 464)
+[node name="Flag_east" type="Area2D" parent="Mechanisms" unique_id=1646462782 instance=ExtResource("checkpoint")]
+position = Vector2(810, 464)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("16_oasxc")
 accepts_echo = false
 
-[node name="B_east" type="RigidBody2D" parent="Mechanisms" unique_id=2112686966 groups=["graybox_box", "graybox_recordable"] instance=ExtResource("15_ik82d")]
-position = Vector2(880, 464)
+[node name="L_east" type="StaticBody2D" parent="Mechanisms" unique_id=982447771 groups=["graybox_recordable"] instance=ExtResource("11_v3wgq")]
+position = Vector2(904, 480)
+scale = Vector2(-1, 1)
+script = ExtResource("12_5yk5q")
+latch_active = true
+
+[node name="B_east" type="RigidBody2D" parent="Mechanisms" unique_id=1880025671 groups=["graybox_box", "graybox_recordable"] instance=ExtResource("15_ik82d")]
+position = Vector2(968, 464)
 can_sleep = false
 lock_rotation = true
 contact_monitor = true
@@ -176,33 +184,27 @@ max_contacts_reported = 8
 script = ExtResource("16_xk36v")
 box_size = Vector2(30, 32)
 
-[node name="L_east" type="StaticBody2D" parent="Mechanisms" unique_id=1388570864 groups=["graybox_recordable"] instance=ExtResource("11_v3wgq")]
-position = Vector2(960, 480)
-scale = Vector2(-1, 1)
-script = ExtResource("12_5yk5q")
-latch_active = true
-
-[node name="M_east_top" type="Marker2D" parent="Mechanisms" unique_id=1759979009]
+[node name="M_east_top" type="Marker2D" parent="Mechanisms" unique_id=1437618056]
 position = Vector2(976, 288)
 
-[node name="TP_east" type="Node2D" parent="Mechanisms" unique_id=1849259730 node_paths=PackedStringArray("destination", "switch_source") groups=["graybox_recordable"] instance=ExtResource("28_n7s2q")]
-position = Vector2(1040, 448)
+[node name="TP_east" type="Node2D" parent="Mechanisms" unique_id=454393597 node_paths=PackedStringArray("destination", "switch_source") groups=["graybox_recordable"] instance=ExtResource("28_n7s2q")]
+position = Vector2(1088, 448)
 script = ExtResource("29_0tkn3")
 destination = NodePath("../M_east_top")
 switch_source = NodePath("../L_east")
 close_after_use = false
 
-[node name="P_e1" type="Node2D" parent="Mechanisms" unique_id=701587234 groups=["graybox_recordable"] instance=ExtResource("pressure_plate")]
-position = Vector2(1120, 308)
+[node name="P_e1" type="Node2D" parent="Mechanisms" unique_id=1460940588 groups=["graybox_recordable"] instance=ExtResource("pressure_plate")]
+position = Vector2(1152, 308)
 script = ExtResource("12_1gl0k")
 block_size = Vector2(96, 12)
 
-[node name="P_e2" type="Node2D" parent="Mechanisms" unique_id=442184790 groups=["graybox_recordable"] instance=ExtResource("pressure_plate")]
+[node name="P_e2" type="Node2D" parent="Mechanisms" unique_id=775741885 groups=["graybox_recordable"] instance=ExtResource("pressure_plate")]
 position = Vector2(832, 628)
 script = ExtResource("12_1gl0k")
 block_size = Vector2(96, 12)
 
-[node name="D_exit" type="StaticBody2D" parent="Mechanisms" unique_id=298751641 groups=["graybox_recordable"] instance=ExtResource("door")]
+[node name="D_exit" type="StaticBody2D" parent="Mechanisms" unique_id=1218444862 groups=["graybox_recordable"] instance=ExtResource("door")]
 position = Vector2(1088, 512)
 script = ExtResource("14_78gto")
 plate_paths = Array[NodePath]([NodePath("../P_e1"), NodePath("../P_e2")])

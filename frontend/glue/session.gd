@@ -558,6 +558,8 @@ func redraw() -> void:
 	view = PAGES[flow.page].instantiate()
 	view.requested.connect(request)
 	add_child(view)
+	if is_instance_valid(dialog):
+		dialog.move_to_front()
 	view.present(page_model())
 
 func page_model() -> Dictionary:
