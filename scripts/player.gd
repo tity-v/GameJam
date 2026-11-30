@@ -308,7 +308,7 @@ func climb_step(dt: float, axis: float, flags: int) -> bool:
 	climbing = true
 	_buffer = 0
 	_coyote = 0
-	_support = null
+	_set_support(null)
 	move_and_collide(Vector2(clampf(center.x-feet.x,-climb_speed*dt,climb_speed*dt),0))
 	velocity = Vector2(0,dir*climb_speed)
 	if dir<0 and not _is_ladder_cell(map, cell+Vector2i.UP):
@@ -396,15 +396,26 @@ func _carry() -> void:
 	if _support == null:
 		return
 	if not is_instance_valid(_support) or (_support.has_method("is_gone") and _support.is_gone()):
-		_support = null
+		_set_support(null)
 		return
 	if _support.has_method("get_frame_delta"):
 		move_and_collide(_support.get_frame_delta())
 
 
+## 支撑关系变化时通知虚影切换托举姿态；其它组件不需要知道动画细节。
+func _set_support(next: Node2D) -> void:
+	if _support == next:
+		return
+	if _support != null and is_instance_valid(_support) and _support.has_method("set_supporting_actor"):
+		_support.call("set_supporting_actor", false)
+	_support = next
+	if _support != null and _support.has_method("set_supporting_actor"):
+		_support.call("set_supporting_actor", true)
+
+
 ## 记录下一帧要跟着谁走：只有「站在头上」（碰撞法线朝上）且对方是虚影才算
 func _refresh_support() -> void:
-	_support = null
+	_set_support(null)
 	if not is_on_floor():
 		return
 	for i in get_slide_collision_count():
@@ -413,7 +424,7 @@ func _refresh_support() -> void:
 			continue
 		var body := c.get_collider()
 		if body is Node2D and body.is_in_group("echo"):
-			_support = body
+			_set_support(body)
 			return
 
 
@@ -425,7 +436,7 @@ func die() -> void:
 	_death_time = 0.0
 	_buffer = 0.0
 	_coyote = 0.0
-	_support = null
+	_set_support(null)
 	_ramp_on = false
 	if _mark != null:
 		_mark.visible = false
@@ -475,7 +486,7 @@ func _place_at_spawn() -> void:
 	_coyote = 0.0
 	_buffer = 0.0
 	_ramp_on = false
-	_support = null
+	_set_support(null)
 	global_position = respawn_position
 	if _sprite != null:
 		_sprite.modulate.a = 1.0

@@ -41,12 +41,34 @@ const JUMP_ANCHORS = [
 	Vector2(209, 420), Vector2(220, 450), Vector2(224, 470),
 	Vector2(264, 480), Vector2(266, 480), Vector2(267, 480),
 ]
+# 虚影素材：1–4 待机、5–10 行走、11–19 跳跃、20 被踩头时托举。
+const ECHO_FRAMES = [
+	preload("res://assets/echo/echo_move_01.png"), preload("res://assets/echo/echo_move_02.png"),
+	preload("res://assets/echo/echo_move_03.png"), preload("res://assets/echo/echo_move_04.png"),
+	preload("res://assets/echo/echo_move_05.png"), preload("res://assets/echo/echo_move_06.png"),
+	preload("res://assets/echo/echo_move_07.png"), preload("res://assets/echo/echo_move_08.png"),
+	preload("res://assets/echo/echo_move_09.png"), preload("res://assets/echo/echo_move_10.png"),
+	preload("res://assets/echo/echo_move_11.png"), preload("res://assets/echo/echo_move_12.png"),
+	preload("res://assets/echo/echo_move_13.png"), preload("res://assets/echo/echo_move_14.png"),
+	preload("res://assets/echo/echo_move_15.png"), preload("res://assets/echo/echo_move_16.png"),
+	preload("res://assets/echo/echo_move_17.png"), preload("res://assets/echo/echo_move_18.png"),
+	preload("res://assets/echo/echo_move_19.png"), preload("res://assets/echo/echo_move_20.png"),
+]
+# 每帧按脚底和身体中心对齐物理包围盒；y 不同是素材本身画出的腾空位移。
+const ECHO_ANCHORS = [
+	Vector2(195, 480), Vector2(195, 480), Vector2(195, 480), Vector2(195, 480),
+	Vector2(205, 480), Vector2(215, 480), Vector2(225, 480), Vector2(240, 480),
+	Vector2(230, 480), Vector2(235, 480), Vector2(215, 480), Vector2(175, 470),
+	Vector2(205, 420), Vector2(250, 420), Vector2(205, 450), Vector2(205, 470),
+	Vector2(270, 480), Vector2(275, 480), Vector2(275, 480), Vector2(195, 480),
+]
 
 @export var blink_texture: Texture2D
 @export var echo_tint := false
 @export var blink_interval := 3.0
 @export var blink_duration := 0.15
 @export var walk_fps := 7.0
+@export_enum("player", "echo") var animation_profile := "player"
 ## 44 单位碰撞高度对应 48 单位外观，底部对齐（头发/装饰允许伸出碰撞框）。
 @export var visual_height_ratio := 48.0 / 44.0
 
@@ -58,15 +80,20 @@ var _airborne := false
 var _show_landing := false
 var _landing_time := 0.0
 var _body_size := Vector2(32, 44)
+var _custom_art := false
 
 func _ready() -> void:
-	_open = texture if texture != null else DEFAULT_OPEN
-	if blink_texture != null:
-		_blink = blink_texture
-	elif _open == DEFAULT_OPEN:
-		_blink = DEFAULT_BLINK
+	if animation_profile == "echo":
+		_open = ECHO_FRAMES[0]
+		_blink = _open
 	else:
-		_blink = _open  # 自定义美术没给闭眼帧：不眨眼，保持这一张
+		_open = texture if texture != null else DEFAULT_OPEN
+		if blink_texture != null:
+			_blink = blink_texture
+		elif _open == DEFAULT_OPEN:
+			_blink = DEFAULT_BLINK
+		else:
+			_blink = _open  # 自定义美术没给闭眼帧：不眨眼，保持这一张
 	texture = _open
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if echo_tint:
@@ -76,6 +103,7 @@ func _ready() -> void:
 ## 运行时换皮（联调 / 同一角色换装）：一次给两帧，不带 blink 就是不眨眼。
 ## 换完记得让宿主再调一次 fit_visuals()，尺寸不会停在旧图上。
 func set_art(open_art: Texture2D, blink_art: Texture2D = null) -> void:
+	_custom_art = true
 	_open = open_art if open_art != null else DEFAULT_OPEN
 	_blink = blink_art if blink_art != null else _open
 	texture = _open
@@ -88,6 +116,9 @@ func set_art(open_art: Texture2D, blink_art: Texture2D = null) -> void:
 ## 缩放以「当前睁眼贴图」为基准，所以换任意尺寸的图都只是外观变化，判定仍由 body_size 决定。
 func fit_to_body(body: Vector2) -> void:
 	_body_size = body
+	if animation_profile == "echo" and not _custom_art:
+		_show_echo_frame(ECHO_FRAMES[0], 0)
+		return
 	if _open == DEFAULT_OPEN:
 		_show_default_frame(IDLE_FRAMES[0], IDLE_CENTER_X[0], 420.0)
 		return
@@ -147,7 +178,54 @@ func _jump_frame(motor: CharacterBody2D, delta: float) -> int:
 	return 7 if _landing_time > 0.05 else 8
 
 
+func _show_echo_frame(frame: Texture2D, index: int) -> void:
+	var anchor: Vector2 = ECHO_ANCHORS[index]
+	var ratio := _body_size.y * visual_height_ratio / 420.0
+	var center_x := frame.get_width() - anchor.x if flip_h else anchor.x
+	texture = frame
+	scale = Vector2.ONE * ratio
+	position = Vector2(_body_size.x * 0.5 - center_x * ratio, _body_size.y - anchor.y * ratio)
+
+
+func _physics_process_echo(delta: float) -> void:
+	var actor := get_parent()
+	if actor == null or (actor.has_method("is_active") and not actor.is_active()):
+		return
+	var motor: CharacterBody2D = actor.animation_motor() if actor.has_method("animation_motor") else null
+	if motor == null:
+		return
+	var step: Vector2 = actor.get("last_delta")
+	var direction := step.x
+	if absf(direction) < 0.01:
+		direction = motor.velocity.x
+	if actor.has_method("is_supporting_actor") and actor.is_supporting_actor():
+		_walk_time = 0.0
+		_reset_jump_pose()
+		_show_echo_frame(ECHO_FRAMES[19], 19)
+		return
+	var jump_index := _jump_frame(motor, delta)
+	if jump_index >= 0:
+		_walk_time = 0.0
+		if absf(direction) > 0.4:
+			flip_h = direction < 0.0
+		_show_echo_frame(ECHO_FRAMES[10 + jump_index], 10 + jump_index)
+		return
+	if absf(direction) > 0.4 and absf(step.y) < 0.8:
+		_walk_time += delta
+		flip_h = direction < 0.0
+		var index := 4 + int(_walk_time * walk_fps) % 6
+		_show_echo_frame(ECHO_FRAMES[index], index)
+		return
+	_walk_time = 0.0
+	elapsed = fmod(elapsed + delta, 0.5)
+	var idle_index := int(elapsed * 8.0) % 4
+	_show_echo_frame(ECHO_FRAMES[idle_index], idle_index)
+
+
 func _physics_process(delta: float) -> void:
+	if animation_profile == "echo" and not _custom_art:
+		_physics_process_echo(delta)
+		return
 	var moving := false
 	var direction := 0.0
 	var actor := get_parent()

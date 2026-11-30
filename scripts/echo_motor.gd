@@ -11,7 +11,7 @@ func rewind_motion(start_velocity: Vector2, motion: PackedFloat32Array) -> void:
 	_coyote = 0.0
 	_buffer = 0.0
 	_ramp_on = false
-	_support = null
+	_set_support(null)
 	if not motion.is_empty():
 		_coyote = motion[0]
 		_buffer = motion[1]

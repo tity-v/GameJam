@@ -58,6 +58,7 @@ var _holding := false
 var _hold_time := 0.0
 var _fading := false
 var _fade_time := 0.0
+var _supporting_actor := false
 
 func _ready() -> void:
 	preload("res://scripts/replay_rules.gd").mark_ghost(self)
@@ -117,6 +118,7 @@ func reset() -> void:
 	has_flashlight = _starting_flashlight
 	_fading = false
 	_fade_time = 0
+	_supporting_actor = false
 	input_axis = 0
 	last_delta = Vector2.ZERO
 	_body.modulate.a = 1
@@ -174,6 +176,7 @@ func die() -> void:
 	if _fading:
 		return
 	_fading = true
+	_supporting_actor = false
 	if is_instance_valid(carried_flashlight):
 		carried_flashlight.call("reset_mechanism")
 	input_axis = 0
@@ -185,6 +188,15 @@ func is_active() -> bool:
 
 func is_gone() -> bool:
 	return not _active
+
+
+func set_supporting_actor(value: bool) -> void:
+	_supporting_actor = value
+
+
+func is_supporting_actor() -> bool:
+	return _supporting_actor and _active and not _fading
+
 
 func body_rect() -> Rect2:
 	return global_transform * Rect2(Vector2.ZERO, body_size)

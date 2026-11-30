@@ -21,6 +21,7 @@ texture = ExtResource("2_body")
 centered = false
 script = ExtResource("5_portrait")
 echo_tint = true
+animation_profile = "echo"
 
 [node name="Cross" type="Sprite2D" parent="."]
 visible = false
