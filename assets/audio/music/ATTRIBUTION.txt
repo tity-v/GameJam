@@ -1,0 +1,35 @@
+MUSIC ATTRIBUTION / 配乐署名
+========================================
+
+All four tracks are from the Scott Buckley Creative Commons Music Library.
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+Free for commercial use, provided the credit below is included.
+
+License details: https://www.scottbuckley.com.au/library/using-this-music
+License text:    https://creativecommons.org/licenses/by/4.0/
+
+Required credit format (one line per track):
+
+'Reverie' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+'Hiraeth' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+'A Kind Of Hope' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+'Dreams Become Real' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+
+The same credits are stored in music_bank.tres (credits) and shown in the
+in-game Settings page, so they travel with the build.
+
+Restrictions that matter for a game release:
+- Do not sell or redistribute the music on its own; it must be synchronised
+  with the game (which it is, as in-game BGM).
+- Do not submit these tracks or remixes to audio fingerprinting / Content ID
+  services, or distribute them through music streaming platforms.
+- If a build cannot display attribution, a paid license is required instead.
+
+In-game assignment (see scripts/game_music.gd):
+  01_reverie.mp3               -> main menu (ducked) + Chapter 1
+  02_hiraeth.mp3               -> Chapter 2
+  03_a_kind_of_hope.mp3        -> Chapter 3
+  04_dreams_become_real.mp3    -> Chapter 4 + all-clear screen
+
+Original filenames supplied:
+  sb_reverie.mp3, sb_hiraeth.mp3, AKindOfHope.mp3, Dreams%20Become%20Real.mp3

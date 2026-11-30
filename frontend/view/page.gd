@@ -176,6 +176,13 @@ func add_settings(model: Dictionary) -> void:
 	slider.value_changed.connect(func(value: float): requested.emit("volume", value))
 	content.add_child(slider)
 	first_button = slider
+	var music_label := Label.new()
+	music_label.text = "音乐音量"
+	content.add_child(music_label)
+	var music_slider := HSlider.new()
+	music_slider.value = model.get("music_volume", 100.0)
+	music_slider.value_changed.connect(func(value: float): requested.emit("music_volume", value))
+	content.add_child(music_slider)
 	var sfx_label := Label.new()
 	sfx_label.text = "音效音量"
 	content.add_child(sfx_label)
@@ -190,6 +197,12 @@ func add_settings(model: Dictionary) -> void:
 	guide.text = model.keys
 	guide.theme_type_variation = "Detail"
 	content.add_child(guide)
+	var credits := Label.new()
+	credits.text = model.get("music_credits", "")
+	credits.visible = not credits.text.is_empty()
+	credits.theme_type_variation = "Detail"
+	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(credits)
 
 func add_toggle(label: String, command: String, enabled: bool) -> void:
 	var toggle := CheckButton.new()

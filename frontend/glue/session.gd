@@ -5,6 +5,7 @@ const Flow = preload("res://frontend/systems/flow.gd")
 const Store = preload("res://frontend/glue/store.gd")
 const DEFAULT_CATALOG = preload("res://frontend/db/catalog.tres")
 const THEME = preload("res://frontend/db/pixel_theme.tres")
+const MUSIC_BANK = preload("res://assets/audio/music/music_bank.tres")
 const TransitionOverlay = preload("res://frontend/view/transition_overlay.gd")
 const ConfirmDialogView = preload("res://frontend/view/confirm_dialog.gd")
 ## 转场时长。0.24s 是实测「被读成有意设计」的下限（<0.15s 等于没发生）。
@@ -28,7 +29,7 @@ var flow := Flow.new()
 var store := Store.new()
 var catalog = DEFAULT_CATALOG
 var copy: Dictionary = {}
-var settings := {"volume": 100.0, "sfx_volume": 100.0, "muted": false, "fullscreen": false, "start_paused": false, "reduced_motion": false, "vsync": true}
+var settings := {"volume": 100.0, "music_volume": 100.0, "sfx_volume": 100.0, "muted": false, "fullscreen": false, "start_paused": false, "reduced_motion": false, "vsync": true}
 var notice := ""
 var view: Control
 var dialog: Control
@@ -188,7 +189,7 @@ func handle(command: String, value: Variant) -> void:
 					leave("home")
 			else:
 				show_notice("save_failed")
-		"volume", "sfx_volume", "mute", "fullscreen", "start_paused", "reduced_motion", "vsync":
+		"volume", "music_volume", "sfx_volume", "mute", "fullscreen", "start_paused", "reduced_motion", "vsync":
 			var key := "muted" if command == "mute" else command
 			settings[key] = value
 			apply_settings()
@@ -243,6 +244,10 @@ func apply_pause(enabled: bool) -> void:
 	elif not enabled and owns_pause:
 		get_tree().paused = false
 		owns_pause = false
+	# 暂停时把配乐压低并闷掉高频：时间凝固是听得见的，不是简单静音。
+	var music := get_node_or_null("/root/GameMusic")
+	if music != null:
+		music.set_paused(enabled)
 
 func confirm(message: String, command: String) -> void:
 	dialog_command = command
@@ -544,7 +549,17 @@ func show_notice(key: String) -> void:
 	if is_instance_valid(view):
 		view.set_notice(notice)
 
+## 配乐跟着「是否还在关卡里」走，而不是跟着页面名走：
+## 从暂停打开设置仍是关卡配乐，从主菜单打开设置才是菜单曲。
+func _sync_music() -> void:
+	var music := get_node_or_null("/root/GameMusic")
+	if music == null:
+		return
+	var chapter := flow.chapter_of(flow.current) if flow.current >= 0 else 0
+	music.sync(flow.page, chapter, flow.current >= 0)
+
 func redraw() -> void:
+	_sync_music()
 	if legacy_hud != null:
 		legacy_hud.visible = legacy_hud_visible and flow.current >= 0
 	if is_instance_valid(view):
@@ -626,7 +641,8 @@ func page_model() -> Dictionary:
 			buttons.append_array([button("resume", "resume"), button("retry", "retry"), button("settings", "open_settings"), button("level_select", "pause_chapter"), button("menu", "home")])
 		"settings":
 			model.overlay = flow.settings_parent == "pause"
-			model.settings = settings.merged({"volume_label": tr_copy("volume"), "mute_label": tr_copy("mute"), "fullscreen_label": tr_copy("fullscreen"), "keys": tr_copy("controls") + "\n" + tr_copy("keys")})
+			# CC BY 4.0 要求署名；直接从曲库读，换曲时不会漏改。
+			model.settings = settings.merged({"volume_label": tr_copy("volume"), "mute_label": tr_copy("mute"), "fullscreen_label": tr_copy("fullscreen"), "keys": tr_copy("controls") + "\n" + tr_copy("keys"), "music_credits": MUSIC_BANK.short_credit})
 			buttons.append(button("clear", "clear"))
 			footer.append(button("back", "go_back"))
 		"result":
@@ -662,12 +678,13 @@ func read_settings() -> void:
 	var record := store.read_record("settings")
 	var data: Dictionary = record.data
 	var volume: Variant = data.get("volume", 100.0)
+	var music_volume: Variant = data.get("music_volume", 100.0)
 	var sfx_volume: Variant = data.get("sfx_volume",100.0)
 	var muted: Variant = data.get("muted", false)
 	var fullscreen: Variant = data.get("fullscreen", false)
 	var start_paused: Variant = data.get("start_paused", false)
-	if record.ok and (sfx_volume is float or sfx_volume is int) and is_finite(float(sfx_volume)) and (volume is float or volume is int) and is_finite(float(volume)) and muted is bool and fullscreen is bool and start_paused is bool:
-		settings = {"sfx_volume": clampf(sfx_volume,0,100), "volume": clampf(volume, 0, 100), "muted": muted, "fullscreen": fullscreen, "start_paused": start_paused, "reduced_motion": data.get("reduced_motion") == true, "vsync": data.get("vsync", true) == true}
+	if record.ok and (sfx_volume is float or sfx_volume is int) and is_finite(float(sfx_volume)) and (volume is float or volume is int) and is_finite(float(volume)) and (music_volume is float or music_volume is int) and is_finite(float(music_volume)) and muted is bool and fullscreen is bool and start_paused is bool:
+		settings = {"sfx_volume": clampf(sfx_volume,0,100), "volume": clampf(volume, 0, 100), "music_volume": clampf(music_volume, 0, 100), "muted": muted, "fullscreen": fullscreen, "start_paused": start_paused, "reduced_motion": data.get("reduced_motion") == true, "vsync": data.get("vsync", true) == true}
 	else:
 		store.preserve_invalid("settings")
 		notice = tr_copy("read_failed")
@@ -675,6 +692,9 @@ func read_settings() -> void:
 
 func apply_settings() -> void:
 	get_node("/root/GameSfx").set_level(settings.sfx_volume)
+	var music := get_node_or_null("/root/GameMusic")
+	if music != null:
+		music.set_level(settings.music_volume)
 	var master := AudioServer.get_bus_index(&"Master")
 	if master >= 0:
 		AudioServer.set_bus_volume_linear(master, float(settings.volume) / 100.0)
