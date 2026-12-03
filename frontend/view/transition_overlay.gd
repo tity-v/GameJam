@@ -3,7 +3,7 @@ extends Control
 
 const IRIS_SHADER = preload("res://frontend/view/iris_transition.gdshader")
 const CLOCK_SHADER = preload("res://frontend/view/clock_paint.gdshader")
-const TITLE_FONT = preload("res://frontend/assets/LXGWMarkerGothic-Regular.ttf")
+const TITLE_FONT = preload("res://frontend/db/ui_font.tres")
 const NUM_FONT = preload("res://frontend/assets/fusion-pixel-12px-monospaced-latin.otf")
 const INK_BG := Color(0.038, 0.047, 0.068, 1.0)
 const INK_TEXT := Color("#d9e0e3")
@@ -54,20 +54,15 @@ func _ready() -> void:
 	add_child(_dial_rect)
 
 	_title_label = Label.new()
-	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title_label.visible = false
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title_label.add_theme_font_override("font", TITLE_FONT)
-	_title_label.add_theme_font_size_override("font_size", 24)
-	_title_label.add_theme_color_override("font_color", INK_TEXT)
-	_title_label.modulate.a = 0.0
-	_title_label.z_index = 3
 	add_child(_title_label)
 
 	_time_label = Label.new()
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_time_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_time_label.add_theme_font_override("font", NUM_FONT)
-	_time_label.add_theme_font_size_override("font_size", 13)
+	_time_label.add_theme_font_size_override("font_size", 12)
 	_time_label.add_theme_color_override("font_color", Color(INK_TEXT, 0.65))
 	_time_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_time_label.modulate.a = 0.0
@@ -84,14 +79,11 @@ func _sync_layout() -> void:
 		vp = Vector2(1280, 704)
 	if _iris_mat != null:
 		_iris_mat.set_shader_parameter("aspect", vp.x / vp.y)
-	var cy := vp.y * 0.44
+	var cy := vp.y * 0.47
 	if _dial_rect != null:
 		_dial_rect.position = Vector2(vp.x * 0.5 - DIAL_SIZE * 0.5, cy - DIAL_SIZE * 0.5)
-	if _title_label != null:
-		_title_label.position = Vector2(0.0, cy + DIAL_SIZE * 0.40)
-		_title_label.size = Vector2(vp.x, 36.0)
 	if _time_label != null:
-		_time_label.position = Vector2(0.0, cy + DIAL_SIZE * 0.40 + 38.0)
+		_time_label.position = Vector2(0.0, cy + DIAL_SIZE * 0.40)
 		_time_label.size = Vector2(vp.x, 22.0)
 
 
@@ -116,6 +108,18 @@ func _sync_clock_uniforms() -> void:
 	_clock_mat.set_shader_parameter("arrive_ripple", _arrive_ripple)
 
 
+static func iris_reveal_time(reduced: bool) -> float:
+	return 0.09 if reduced else 0.18
+
+static func clock_turn_time(reduced: bool) -> float:
+	return 0.12 if reduced else 0.34
+
+static func clock_hold_time(reduced: bool) -> float:
+	return 0.025 if reduced else 0.065
+
+static func clock_arrival_time(reduced: bool) -> float:
+	return clock_turn_time(reduced) + clock_hold_time(reduced) + iris_reveal_time(reduced)
+
 func play_iris(
 	from_uv: Vector2,
 	swap_cb: Callable,
@@ -132,11 +136,11 @@ func play_iris(
 	_iris_mat.set_shader_parameter("rim_strength", 0.34)
 	_set_iris(1.42, from_uv)
 
-	var close_t := 0.11 if reduced_motion else 0.24
-	var open_t := 0.12 if reduced_motion else 0.28
+	var close_t := 0.08 if reduced_motion else 0.16
+	var open_t := iris_reveal_time(reduced_motion)
 
 	var tw_close := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw_close.tween_method(func(r: float): _set_iris(r), 1.42, 0.0, close_t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw_close.tween_method(func(r: float): _set_iris(r), 1.42, 0.0, close_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	await tw_close.finished
 
 	if swap_cb.is_valid():
@@ -185,14 +189,14 @@ func play_clock_turn(
 	_iris_mat.set_shader_parameter("rim_strength", 0.36)
 	_set_iris(1.42, from_uv)
 
-	var close_t := 0.12 if reduced_motion else 0.26
-	var turn_t := 0.18 if reduced_motion else 0.56
-	var hold_t := 0.04 if reduced_motion else 0.14
-	var open_t := 0.14 if reduced_motion else 0.30
+	var close_t := 0.09 if reduced_motion else 0.18
+	var turn_t := clock_turn_time(reduced_motion)
+	var hold_t := clock_hold_time(reduced_motion)
+	var open_t := iris_reveal_time(reduced_motion)
 
 	_dial_rect.scale = Vector2(0.94, 0.94)
 	var tw_close := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
-	tw_close.tween_method(func(r: float): _set_iris(r), 1.42, 0.0, close_t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw_close.tween_method(func(r: float): _set_iris(r), 1.42, 0.0, close_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tw_close.tween_method(func(v: float):
 		_clock_sweep = v
 		_set_clock_alpha(minf(1.0, v * 1.2))
@@ -208,11 +212,11 @@ func play_clock_turn(
 		_current_hour = lerpf(from_hour, to_hour, p)
 		_time_label.text = _format_clock(_current_hour)
 		_sync_clock_uniforms()
-	, 0.0, 1.0, turn_t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	, 0.0, 1.0, turn_t * 0.88).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	tw_turn.tween_method(func(p: float):
 		_trail_hour = lerpf(from_hour, to_hour, p)
 		_sync_clock_uniforms()
-	, 0.0, 1.0, turn_t * 1.08).set_delay(turn_t * 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	, 0.0, 1.0, turn_t * 0.86).set_delay(turn_t * 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw_turn.finished
 
 	var tw_ring := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -235,7 +239,7 @@ func play_clock_turn(
 		_clock_sweep = v
 		_set_clock_alpha(v)
 	, 1.0, 0.0, open_t * 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw_open.tween_property(_dial_rect, "scale", Vector2(1.05, 1.05), open_t * 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw_open.tween_property(_dial_rect, "scale", Vector2.ONE if reduced_motion else Vector2(1.025, 1.025), open_t * 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw_open.tween_method(func(r: float): _set_iris(r), 0.0, 1.42, open_t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw_open.finished
 	queue_free()

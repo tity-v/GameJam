@@ -16,7 +16,9 @@ const Lights = preload("res://graybox/glue/light_sources.gd")
 @export_range(0.4, 1.2) var torch_visual_scale := 0.78
 @export_range(0.4, 1.2) var brazier_visual_scale := 0.80
 ## 局部黑暗向外侵略蔓延的手绘笔触宽度（像素）。
-@export_range(0.0, 96.0) var edge_bleed_px := 40.0
+@export_range(0.0, 96.0) var edge_bleed_px := 48.0
+## 光感应器等装饰微光在黑幕中能透出的亮度上限。
+@export_range(0.0, 1.0) var faint_reveal_cap := 0.34
 
 var torch_layers: Array[TileMapLayer] = []
 var clock := 0.0
@@ -29,6 +31,10 @@ func _ready() -> void:
 	self_modulate.a = 0.0 if Engine.is_editor_hint() else 1.0
 	if Engine.is_editor_hint():
 		return
+	if material is ShaderMaterial:
+		var mat := material as ShaderMaterial
+		mat.set_shader_parameter("falloff", falloff)
+		mat.set_shader_parameter("faint_reveal_cap", faint_reveal_cap)
 	torch_layers = Lights.torch_layers(get_parent())
 	flags = get_parent().find_children("*", "Area2D", true, false).filter(func(n): return n.has_method("set_lit"))
 	_setup_edge_mask()
@@ -136,7 +142,9 @@ func _setup_edge_mask() -> void:
 	for y in gh:
 		for x in gw:
 			var outward := clampf(dist[y * gw + x] * inv_bleed, 0.0, 1.0)
-			var darkness := 1.0 - outward
+			# 用柔和 S 曲线衔接内外缘，避免矩形格边界出现生硬的台阶线。
+			var smooth_out := outward * outward * (3.0 - 2.0 * outward)
+			var darkness := 1.0 - smooth_out
 			img.set_pixel(x, y, Color(darkness, darkness, darkness, 1.0))
 
 	_edge_texture = ImageTexture.create_from_image(img)
@@ -182,12 +190,60 @@ func refresh() -> void:
 			if "flame" in light:
 				var flicker := 1.0 + 0.028 * sin(clock * 6.4 + light.global_position.x * 0.07)
 				visual_r = radii * brazier_visual_scale * flicker
-			add_circle(circles, light.global_position, visual_r)
+			var lpos: Vector2 = light.visual_light_position() if light.has_method("visual_light_position") else light.global_position
+			add_circle(circles, lpos, visual_r)
 	for layer in torch_layers:
 		for cell in Lights.torch_cells(layer):
 			var pos := layer.to_global(layer.map_to_local(cell))
 			var flicker := 1.0 + 0.024 * sin(clock * 5.8 + pos.x * 0.09 + pos.y * 0.04)
 			add_circle(circles, pos, torch_radii * torch_visual_scale * flicker)
+	var beam_starts := PackedVector4Array()
+	var beam_ends := PackedVector4Array()
+	for sb in get_tree().get_nodes_in_group("sunbeam"):
+		if not is_instance_valid(sb) or not (sb is Node2D):
+			continue
+		var sb_node := sb as Node2D
+		var badges_v: Variant = sb.get_meta(&"link_badges", [])
+		if (badges_v is Array) and not (badges_v as Array).is_empty():
+			var win_v: Variant = sb.get("window_size")
+			var win_h: float = (win_v as Vector2).y if win_v is Vector2 else 30.0
+			# 为窗户头部小木牌保留紧凑透光区，避免被黑幕与窄光束遮挡而无法读取联动符文。
+			add_circle(circles, sb_node.global_position + Vector2(0.0, -floorf(win_h * 0.5) - 9.0), Vector2(10.0, 20.0))
+		if beam_starts.size() >= 8 or not bool(sb.get("opened")):
+			continue
+		var frac: float = float(sb.get("hit_fraction"))
+		if frac <= 0.01:
+			continue
+		var offset_v: Variant = sb.get("target_offset")
+		if not (offset_v is Vector2):
+			continue
+		var p0: Vector2 = sb_node.global_position
+		var p1: Vector2 = sb_node.to_global((offset_v as Vector2) * frac)
+		var vis_len: float = p0.distance_to(p1)
+		if vis_len < 2.0:
+			continue
+		var w: float = maxf(12.0, float(sb.get("beam_width")))
+		var is_blocked: bool = bool(sb.get("blocked"))
+		var dir_n: Vector2 = (p1 - p0) / vis_len
+		var perp_n: Vector2 = Vector2(-dir_n.y, dir_n.x)
+		var win_v2: Variant = sb.get("window_size")
+		var win_sz: Vector2 = (win_v2 as Vector2) if (win_v2 is Vector2) else Vector2(w, w)
+		var win_inner_w: float = maxf(6.0, floorf(win_sz.x) - 4.0)
+		var win_inner_h: float = maxf(6.0, floorf(win_sz.y) - 4.0)
+		var proj_half: float = 0.5 * (absf(perp_n.x) * win_inner_w + absf(perp_n.y) * win_inner_h)
+		var beam_half0: float = clampf(proj_half, w * 0.38, maxf(w * 0.62, maxf(win_inner_w, win_inner_h) * 0.52))
+		var step_clk: float = floorf(clock * 12.0) / 12.0
+		var breath: float = 1.0 + 0.015 * sin(step_clk * 2.1 + p0.x * 0.03)
+		var r_in0: float = beam_half0 * 0.96 * breath
+		var r_in1: float = lerpf(beam_half0 * 0.96, beam_half0 * 1.18, frac) * breath
+		var feather: float = clampf(beam_half0 * 1.45, 18.0, 26.0)
+		var r_out0: float = r_in0 + feather
+		var r_out1: float = r_in1 + feather * (0.82 if is_blocked else 1.04)
+		# 被实体/角色遮挡时，将黑幕胶囊终点微幅回缩，避免圆头穿透遮挡物照亮其背后。
+		if is_blocked:
+			p1 -= dir_n * minf(vis_len * 0.45, r_in1 * 0.35)
+		beam_starts.append(Vector4(p0.x, p0.y, r_in0, r_out0))
+		beam_ends.append(Vector4(p1.x, p1.y, r_in1, r_out1))
 	# 先登记普通照明，再用剩余槽位写入感应器的表现微光。
 	material.set_shader_parameter("primary_count", circles.size())
 	for fixture in get_tree().get_nodes_in_group("decorative_light"):
@@ -199,6 +255,12 @@ func refresh() -> void:
 	material.set_shader_parameter("sources", circles)
 	material.set_shader_parameter("drift", clock)
 	material.set_shader_parameter("falloff", falloff)
+	material.set_shader_parameter("faint_reveal_cap", faint_reveal_cap)
+	material.set_shader_parameter("beam_count", beam_starts.size())
+	beam_starts.resize(8)
+	beam_ends.resize(8)
+	material.set_shader_parameter("beam_starts", beam_starts)
+	material.set_shader_parameter("beam_ends", beam_ends)
 
 func add_circle(list: PackedVector4Array, center: Vector2, radii: Vector2) -> void:
 	if list.size() < 32:

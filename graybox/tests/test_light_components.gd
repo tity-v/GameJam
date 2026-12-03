@@ -133,7 +133,7 @@ func run() -> void:
 
 	await place_player(324)
 	expect(item.carrier == p and p.carried_flashlight == item, "拾起的是实体手电")
-	expect(item.global_position.distance_to(p.global_position + Vector2(15,22)) < 3.0, "手电跟随玩家")
+	expect(item.global_position.distance_to(p.global_position + Vector2(11,22)) < 3.0, "手电跟随玩家")
 	await place_player(196)
 	expect(full.active and half.active, "携带手电激活满档和半档")
 	expect(full.charge == DATA.Strength.FULL and half.charge == DATA.Strength.FULL, "强光充满两台电池")

@@ -2,6 +2,7 @@ extends Node2D
 ## 章节调色、光束与浮尘。房间设置 atmosphere_off 可关闭。
 
 const GRADE := preload("res://scenes/levels/atmosphere/grade.gdshader")
+const RUIN_DRESSING := preload("res://scenes/levels/sunset_ruins/ruin_dressing.gd")
 
 static var _soft_dot_tex: ImageTexture
 
@@ -111,19 +112,35 @@ static func soft_dot_texture() -> ImageTexture:
 func _ready() -> void:
 	# 暂停去色会遍历房间重写材质；氛围层自己不参与，否则会把整屏（含角色）一起去色。
 	add_to_group("pause_keep_color")
+	# 暂停观察拖动镜头时保持全屏调色与天空视差同步跟随，避免拖出滤镜硬边；浮尘粒子单独保持可暂停。
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var room := get_parent()
 	chapter = chapter_of(room.scene_file_path)
 	if not PRESETS.has(chapter) or room.get_meta("atmosphere_off", false):
 		set_process(false)
 		return
 	preset = PRESETS[chapter]
+	if chapter == 4:
+		RUIN_DRESSING.apply(room)
 	_build_grade()
 	_build_motes(room)
 	if preset.get("follow_sun", false):
-		var bg := room.get_node_or_null("Background") as CanvasItem
-		if bg != null and bg.material is ShaderMaterial and (bg.material as ShaderMaterial).get_shader_parameter("stage") != null:
-			_sun_source = bg
+		_sun_source = _find_sky_source(room)
 	_process(0.0)
+
+
+func _find_sky_source(room: Node) -> CanvasItem:
+	for path in ["Background", "SkyLayer/Background", "SkyLayer/Sunset"]:
+		var node := room.get_node_or_null(path) as CanvasItem
+		if node != null and node.material is ShaderMaterial and (node.material as ShaderMaterial).get_shader_parameter("stage") != null:
+			return node
+	var sky_layer := room.get_node_or_null("SkyLayer")
+	if sky_layer != null:
+		for child in sky_layer.get_children():
+			var item := child as CanvasItem
+			if item != null and item.material is ShaderMaterial and (item.material as ShaderMaterial).get_shader_parameter("stage") != null:
+				return item
+	return null
 
 
 func _build_grade() -> void:
@@ -166,6 +183,7 @@ func _build_motes(room: Node) -> void:
 func _make_emitter(node_name: String, area: Rect2, screens: float, cfg: Dictionary, is_bokeh: bool) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
 	p.name = node_name
+	p.process_mode = Node.PROCESS_MODE_PAUSABLE
 	p.z_as_relative = false
 	p.z_index = int(cfg.get("z", -1 if not is_bokeh else -2))
 	p.position = area.get_center()
@@ -222,8 +240,21 @@ func _process(_delta: float) -> void:
 	_grade.global_transform = to_world
 	_rect.position = Vector2(-64, -64)
 	_rect.size = size + Vector2(128, 128)
+	var cam_origin := to_world.origin
+	var cam_shift := cam_origin / size
+	_material.set_shader_parameter("parallax_shift", cam_shift)
 	if _sun_source != null:
-		var stage: float = (_sun_source.material as ShaderMaterial).get_shader_parameter("stage")
-		var sun_local := Vector2(836.0 + stage * 46.0, 448.0 - stage * 275.0)
-		var on_screen: Vector2 = vp.get_canvas_transform() * _sun_source.get_global_transform() * sun_local
-		_material.set_shader_parameter("light_origin", on_screen / size)
+		var sky_mat := _sun_source.material as ShaderMaterial
+		var stage_val: Variant = sky_mat.get_shader_parameter("stage")
+		var stage: float = float(stage_val) if stage_val != null else 0.0
+		var off_val: Variant = sky_mat.get_shader_parameter("sun_offset")
+		var sun_off: Vector2 = off_val if off_val is Vector2 else Vector2.ZERO
+		var in_canvas_layer := _sun_source.get_parent() is CanvasLayer
+		sky_mat.set_shader_parameter("cam_origin", cam_origin)
+		sky_mat.set_shader_parameter("world_space", 0.0 if in_canvas_layer else 1.0)
+		var sun_shift := Vector2(floorf(cam_origin.x * 0.03 * 0.5) * 2.0, floorf(cam_origin.y * 0.02 * 0.5) * 2.0)
+		var sun_view := Vector2(836.0 + stage * 46.0, 448.0 - stage * 275.0) + sun_off - sun_shift
+		_material.set_shader_parameter("light_origin", sun_view / size)
+	elif preset.has("light_origin"):
+		var base_origin: Vector2 = preset["light_origin"]
+		_material.set_shader_parameter("light_origin", base_origin - cam_shift * Vector2(0.12, 0.08))

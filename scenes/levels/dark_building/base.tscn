@@ -20,7 +20,8 @@ uniform vec3 highlight = vec3(0.28,0.36,0.31);
 void fragment(){
  vec4 tile = texture(TEXTURE,UV);
  float l = dot(tile.rgb,vec3(0.30,0.59,0.11));
- COLOR = vec4(mix(shade,highlight,l),tile.a);
+ float breath = 0.965 + 0.035 * sin(TIME * 0.65 + UV.y * 5.0 + UV.x * 2.5);
+ COLOR = vec4(mix(shade,highlight,l) * breath,tile.a);
 }"
 [sub_resource type="ShaderMaterial" id="walls"]
 shader = SubResource("patina")

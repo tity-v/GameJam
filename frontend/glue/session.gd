@@ -47,8 +47,14 @@ var legacy_hud: CanvasLayer
 var legacy_pause_mode: ProcessMode
 var legacy_hud_visible := true
 var owns_pause := false
+## HUD 第四章开场序列接管暂停期间为 true：比玩家 ESC 暂停高一级，
+## 玩家解除不掉，序列播完由 HUD 调 lock_intro(false) 放行。
+var intro_locked := false
+var _intro_paused := false
 
 func start(_entry: Node) -> void:
+	name = "Frontend"
+	add_to_group("frontend")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 100
 	copy = preload("res://frontend/db/copy.tres").strings
@@ -75,6 +81,11 @@ func start(_entry: Node) -> void:
 	redraw()
 
 func _exit_tree() -> void:
+	if intro_locked:
+		intro_locked = false
+	if _intro_paused and get_tree() != null:
+		get_tree().paused = false
+		_intro_paused = false
 	if owns_pause and get_tree() != null:
 		get_tree().paused = false
 	if is_instance_valid(legacy_pause):
@@ -82,8 +93,26 @@ func _exit_tree() -> void:
 	if is_instance_valid(legacy_hud):
 		legacy_hud.visible = legacy_hud_visible
 
+## 开场序列专用暂停：只解自己设的那一次，不碰玩家 / 观察暂停持有的暂停。
+func lock_intro(enabled: bool) -> void:
+	if intro_locked == enabled:
+		return
+	intro_locked = enabled
+	if enabled:
+		if not get_tree().paused:
+			get_tree().paused = true
+			_intro_paused = true
+	elif _intro_paused:
+		get_tree().paused = false
+		_intro_paused = false
+
 func _input(event: InputEvent) -> void:
 	if get_node("/root/ObservationPause").active:
+		return
+	if intro_locked:
+		# 开场序列期间把 ESC 吞掉：既不打开暂停页，也不解除暂停。
+		if event.is_action_pressed(catalog.pause_action):
+			get_viewport().set_input_as_handled()
 		return
 	if switching or dialog == null or dialog.visible or not event.is_action_pressed(catalog.pause_action):
 		return
@@ -160,6 +189,9 @@ func handle(command: String, value: Variant) -> void:
 		"open_settings":
 			flow.settings_parent = flow.page
 			set_page("settings")
+		"recover_components":
+			if flow.page == "settings" and flow.settings_parent == "pause" and flow.current >= 0:
+				recover_components()
 		"go_back":
 			if flow.page == "settings":
 				set_page(flow.settings_parent)
@@ -196,6 +228,19 @@ func handle(command: String, value: Variant) -> void:
 			if not store.write_record("settings", settings):
 				show_notice("save_failed")
 		"quit": get_tree().quit()
+
+func recover_components() -> void:
+	var room := get_tree().current_scene
+	if not is_instance_valid(room):
+		return
+	var reset_box := false
+	for box in get_tree().get_nodes_in_group("graybox_box"):
+		# 实体箱子才登记为可复位机关。刚体在恢复物理运算后执行归位。
+		if room.is_ancestor_of(box) and box.is_in_group("mechanism"):
+			box.reset_mechanism()
+			reset_box = true
+	if is_instance_valid(view):
+		view.set_notice(tr_copy("recover_components_pending" if reset_box else "recover_components_empty"))
 
 func set_page(page: String) -> void:
 	var prev := flow.page
@@ -244,7 +289,6 @@ func apply_pause(enabled: bool) -> void:
 	elif not enabled and owns_pause:
 		get_tree().paused = false
 		owns_pause = false
-	# 暂停时把配乐压低并闷掉高频：时间凝固是听得见的，不是简单静音。
 	var music := get_node_or_null("/root/GameMusic")
 	if music != null:
 		music.set_paused(enabled)
@@ -383,7 +427,7 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 		var title := str(flow.levels[index].get("title", tr_copy("chapter") % (to_chapter + 1)))
 		var overlay := TransitionOverlay.new()
 		add_child(overlay)
-		var lock_secs := 0.36 if settings.reduced_motion else 0.92
+		var lock_secs := TransitionOverlay.clock_arrival_time(settings.reduced_motion)
 		overlay.play_clock_turn(
 			from_uv,
 			func():
@@ -404,7 +448,7 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 		mask.size = get_viewport().get_visible_rect().size
 		mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(mask)
-		var fade := create_tween()
+		var fade := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		fade.tween_property(mask, "color:a", 1.0, CUT_FADE)
 		fade.tween_callback(swap_room.bind(room, index, clear_first, previous_page))
 		fade.tween_property(mask, "color:a", 0.0, CUT_FADE)
@@ -412,7 +456,7 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 		return
 	var iris := TransitionOverlay.new()
 	add_child(iris)
-	var iris_lock := 0.14 if settings.reduced_motion else 0.28
+	var iris_lock := TransitionOverlay.iris_reveal_time(settings.reduced_motion)
 	iris.play_iris(
 		from_uv,
 		func():
@@ -443,6 +487,39 @@ func _room_hour(index: int) -> float:
 	var slot := index % flow.ROOMS_PER_CHAPTER
 	var base: float = CHAPTER_HOURS[clampi(ch, 0, CHAPTER_HOURS.size() - 1)]
 	return base + float(slot) * (0.75 if ch == 3 else 0.5)
+
+## 计算设置页右侧时钟应显示的时刻：前 3 章按章节记时，第 4 章按关卡记时。
+func settings_clock_info() -> Dictionary:
+	var idx: int = flow.current
+	if idx < 0:
+		var cont: int = flow.continue_index()
+		var max_done: int = -1
+		for i in flow.levels.size():
+			if flow.completed.has(str(flow.levels[i].id)):
+				max_done = i
+		var reached: int = mini(max_done + 1, flow.levels.size() - 1) if max_done >= 0 else 0
+		idx = maxi(cont, reached)
+	if not flow.exists_at(idx):
+		idx = 0
+	var ch: int = flow.chapter_of(idx)
+	var slot: int = idx % flow.ROOMS_PER_CHAPTER
+	var base_hour: float = float(CHAPTER_HOURS[clampi(ch, 0, CHAPTER_HOURS.size() - 1)])
+	var hours: float = base_hour + float(slot) * 0.75 if ch == 3 else base_hour
+	var total_minutes: int = int(round(fposmod(hours, 24.0) * 60.0)) % 1440
+	@warning_ignore("integer_division")
+	var hh: int = total_minutes / 60
+	var mm: int = total_minutes % 60
+	var time_text: String = "%02d:%02d" % [hh, mm]
+	var chapter_text: String = tr_copy("chapter") % (ch + 1)
+	var caption: String = "%s · %d/%d" % [chapter_text, slot + 1, flow.ROOMS_PER_CHAPTER] if ch == 3 else chapter_text
+	return {
+		"hours": hours,
+		"time_text": time_text,
+		"caption": caption,
+		"chapter": ch,
+		"slot": slot,
+		"tint": _chapter_tint(ch),
+	}
 
 func _player_screen_uv() -> Vector2:
 	if not is_inside_tree():
@@ -528,7 +605,7 @@ func slide_into_room() -> void:
 	previous.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(previous)
 	var camera := get_viewport().get_camera_2d()
-	var slide := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var slide := create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var travel := previous.size * slide_direction
 	slide.tween_property(previous, "position", -travel, SLIDE_TIME)
 	if camera != null:
@@ -549,8 +626,6 @@ func show_notice(key: String) -> void:
 	if is_instance_valid(view):
 		view.set_notice(notice)
 
-## 配乐跟着「是否还在关卡里」走，而不是跟着页面名走：
-## 从暂停打开设置仍是关卡配乐，从主菜单打开设置才是菜单曲。
 func _sync_music() -> void:
 	var music := get_node_or_null("/root/GameMusic")
 	if music == null:
@@ -641,8 +716,10 @@ func page_model() -> Dictionary:
 			buttons.append_array([button("resume", "resume"), button("retry", "retry"), button("settings", "open_settings"), button("level_select", "pause_chapter"), button("menu", "home")])
 		"settings":
 			model.overlay = flow.settings_parent == "pause"
-			# CC BY 4.0 要求署名；直接从曲库读，换曲时不会漏改。
 			model.settings = settings.merged({"volume_label": tr_copy("volume"), "mute_label": tr_copy("mute"), "fullscreen_label": tr_copy("fullscreen"), "keys": tr_copy("controls") + "\n" + tr_copy("keys"), "music_credits": MUSIC_BANK.short_credit})
+			model.clock = settings_clock_info()
+			if model.overlay and flow.current >= 0:
+				model.settings.recover_button = button("recover_components", "recover_components")
 			buttons.append(button("clear", "clear"))
 			footer.append(button("back", "go_back"))
 		"result":

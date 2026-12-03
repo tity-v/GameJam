@@ -79,7 +79,7 @@ var _walk_time := 0.0
 var _airborne := false
 var _show_landing := false
 var _landing_time := 0.0
-var _body_size := Vector2(32, 44)
+var _body_size := Vector2(22, 44)
 var _custom_art := false
 
 func _ready() -> void:

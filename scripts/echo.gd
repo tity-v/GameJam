@@ -18,9 +18,16 @@ class Lamp extends Node2D:
 		return LightData.Strength.FULL if can_power else LightData.Strength.HALF
 
 
-@export var body_size := Vector2(30,44):
+@export var body_size := Vector2(22, 44):
 	set(value):
 		body_size = value.max(Vector2.ONE)
+		if is_node_ready():
+			fit_visuals()
+## 头顶可踩平台在身体宽度两侧各外扩的宽容像素（总宽 = body_size.x + top_width_padding）。
+## 保持身宽 22px 便于进 32px 一格坑，同时头顶维持 30px（贴合 32px 视觉肩宽）确保踩头手感稳健。
+@export var top_width_padding := 8.0:
+	set(value):
+		top_width_padding = maxf(0.0, value)
 		if is_node_ready():
 			fit_visuals()
 @export var hold_duration: float = 0.0
@@ -58,6 +65,7 @@ var _holding := false
 var _hold_time := 0.0
 var _fading := false
 var _fade_time := 0.0
+var _stasis := false
 var _supporting_actor := false
 
 func _ready() -> void:
@@ -66,6 +74,7 @@ func _ready() -> void:
 	_motor.collision_mask = 5
 	add_child(_motor)
 	_motor.add_collision_exception_with(self)
+	_hit.name = "Collision"
 	_hit.shape = RectangleShape2D.new()
 	_motor.add_child(_hit)
 	_lamp = Lamp.new()
@@ -85,19 +94,19 @@ func setup_actions(actions: PackedVector2Array, origin: Vector2, initial_velocit
 	_recorded_flashlight = recorded_flashlight
 	has_flashlight = flashlight
 	_apply_light()
-	for key in ["max_speed","accel","air_accel","friction","air_friction","air_turn_stop","curve_power","air_curve_power","gravity","jump_velocity","fall_gravity_mult","jump_cut","coyote_time","jump_buffer","max_fall_speed","kill_y"]:
+	for key in ["max_speed","accel","air_accel","friction","air_friction","air_turn_stop","curve_power","air_curve_power","gravity","jump_velocity","fall_gravity_mult","jump_cut","coyote_time","jump_buffer","max_fall_speed","kill_y","climb_speed"]:
 		_motor.set(key, player.get(key))
 
 ## 光的大小与供能资格都由「手里有没有手电」决定，一处改全处生效。
 ## 淡出中的虚影不算供能：它正在消失，不该还压着机关。
 func _apply_light() -> void:
 	var illuminated := has_flashlight or is_instance_valid(carried_flashlight)
-	can_power = illuminated and _active and not _fading
+	can_power = illuminated and _active and not _fading and not _stasis
 	radii = lit_radii if illuminated else dim_radii
 	if _lamp != null:
 		_lamp.can_power = can_power
-		_lamp.sensing = _active and not _fading
-		_sync_lamp(1.0)
+		_lamp.sensing = _active and not _fading and not _stasis
+		_sync_lamp(0.28 if _stasis else 1.0)
 
 ## 淡出时按剩余比例收光圈，直到 0——否则虚影已经不显示了，
 ## 它那圈光还留在原地。
@@ -105,6 +114,19 @@ func _sync_lamp(fade: float) -> void:
 	if _lamp == null:
 		return
 	_lamp.radii = radii * fade if _active else Vector2.ZERO
+
+func set_stasis(on: bool) -> void:
+	if _fading:
+		on = false
+	if _stasis == on:
+		return
+	_stasis = on
+	if _body != null:
+		_body.modulate = Color(1.0, 0.86, 0.62, _body.modulate.a) if on else Color(1.0, 1.0, 1.0, _body.modulate.a)
+	_apply_light()
+
+func is_stasis() -> bool:
+	return _stasis
 
 func reset() -> void:
 	if is_instance_valid(carried_flashlight):
@@ -118,10 +140,11 @@ func reset() -> void:
 	has_flashlight = _starting_flashlight
 	_fading = false
 	_fade_time = 0
+	_stasis = false
 	_supporting_actor = false
 	input_axis = 0
 	last_delta = Vector2.ZERO
-	_body.modulate.a = 1
+	_body.modulate = Color.WHITE
 	_cross.hide()
 	_set_active(not frames.is_empty())
 
@@ -134,6 +157,10 @@ func _set_active(on: bool) -> void:
 
 func advance(dt: float) -> void:
 	if not _active: return
+	if _stasis and not _fading:
+		input_axis = 0.0
+		last_delta = Vector2.ZERO
+		return
 	var before := global_position
 	if _fading:
 		input_axis = 0
@@ -176,9 +203,12 @@ func die() -> void:
 	if _fading:
 		return
 	_fading = true
+	_stasis = false
 	_supporting_actor = false
+	if _body != null:
+		_body.modulate = Color(1.0, 1.0, 1.0, _body.modulate.a)
 	if is_instance_valid(carried_flashlight):
-		carried_flashlight.call("reset_mechanism")
+		carried_flashlight.call("_drop")
 	input_axis = 0
 	_cross.hide()
 	_apply_light()
@@ -213,6 +243,8 @@ func animation_motor() -> CharacterBody2D:
 func fit_visuals() -> void:
 	(_hit.shape as RectangleShape2D).size = body_size
 	_hit.position = body_size / 2
+	if _lamp != null:
+		_lamp.position = body_size * 0.5
 	for s: Sprite2D in [_body, _cross]:
 		if s == null or s.texture == null:
 			continue
@@ -223,9 +255,9 @@ func fit_visuals() -> void:
 		if ts.x <= 0.0 or ts.y <= 0.0:
 			continue
 		s.scale = Vector2(body_size.x / ts.x, body_size.y / ts.y)
-	# 可踩薄片跟着身体宽度走：身体变宽而薄片不变，边缘就会踩空
+	# 可踩薄片在身体宽度基础上保留适度托举余量（不超出视觉肩宽），兼顾窄坑通行与踩头手感
 	if _top != null and _top.shape is RectangleShape2D:
 		var shape := _top.shape.duplicate() as RectangleShape2D
-		shape.size = Vector2(body_size.x, TOP_HEIGHT)
+		shape.size = Vector2(body_size.x + top_width_padding, TOP_HEIGHT)
 		_top.shape = shape
 		_top.position = Vector2(body_size.x * 0.5, TOP_HEIGHT * 0.5)

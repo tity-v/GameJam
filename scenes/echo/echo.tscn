@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://scripts/character_portrait.gd" id="5_portrait"]
 
 [sub_resource type="RectangleShape2D" id="1_top"]
-size = Vector2(32, 8)
+size = Vector2(30, 8)
 
 [node name="Echo" type="StaticBody2D" groups=["echo"]]
 collision_layer = 4
@@ -29,7 +29,7 @@ texture = ExtResource("3_cross")
 centered = false
 
 [node name="Top" type="CollisionShape2D" parent="."]
-position = Vector2(16, 4)
+position = Vector2(11, 4)
 one_way_collision = true
 shape = SubResource("1_top")
 

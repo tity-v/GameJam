@@ -111,7 +111,7 @@ func run() -> void:
 	await frames(2)
 	check(Bounds.rect(e).size.is_equal_approx(Vector2(40, 50)), "body rect follows body_size")
 	var top_shape := (e.get_node("Top") as CollisionShape2D).shape as RectangleShape2D
-	check(is_equal_approx(top_shape.size.x, 40.0), "standable strip width follows body_size")
+	check(is_equal_approx(top_shape.size.x, 40.0 + e.top_width_padding), "standable strip width follows body_size + padding")
 	var drawn2 := body.texture.get_size() * body.scale
 	check(is_equal_approx(drawn2.y, 50.0 * ratio), "art height scales with body_size too")
 	check(is_equal_approx(drawn2.x / drawn2.y, 56.0 / 76.0), "art keeps aspect after body_size change")

@@ -1,6 +1,8 @@
 shader_type canvas_item;
 
 uniform bool night = false;
+uniform float sunset : hint_range(0.0, 1.0) = 0.0;
+uniform float trim_depth : hint_range(0.0, 1.0) = 0.0;
 varying vec2 world_px;
 
 void vertex() {
@@ -50,6 +52,15 @@ void fragment() {
 				}
 			}
 		}
+	}
+	if (sunset > 0.001) {
+		float hi = smoothstep(0.46, 0.78, tile.r);
+		color = mix(color, color * vec3(0.92, 0.86, 0.96) + vec3(0.01, 0.005, 0.02), sunset * (1.0 - hi) * 0.55);
+		color = mix(color, color * vec3(1.14, 1.01, 0.88) + vec3(0.06, 0.032, 0.012), sunset * hi * 0.65);
+	}
+	if (trim_depth > 0.001) {
+		vec3 recess = mix(color * vec3(0.56, 0.55, 0.68), vec3(0.17, 0.16, 0.24), 0.30);
+		color = mix(color, recess, trim_depth);
 	}
 	COLOR = vec4(color,tile.a);
 }

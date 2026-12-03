@@ -5,6 +5,10 @@ func _ready() -> void:
 	platform_on_leave = CharacterBody2D.PLATFORM_ON_LEAVE_DO_NOTHING
 
 func rewind_motion(start_velocity: Vector2, motion: PackedFloat32Array) -> void:
+	if is_instance_valid(_drop_support):
+		remove_collision_exception_with(_drop_support)
+		_drop_support = null
+	_ladder_dropping = motion.size() > 11 and bool(motion[11])
 	_ladder_regrab_cooldown = motion[10] if motion.size() > 10 else 0.0
 	climbing = motion.size() > 9 and bool(motion[9])
 	velocity = start_velocity

@@ -144,27 +144,43 @@ func _draw() -> void:
 		for ry: float in [frame_w * 0.5, h - frame_w * 0.5]:
 			draw_circle(Vector2(rx, ry), 1.1, f_hi)
 
-	# 4. 直接嵌在门本体上的关联符文凹槽
 	var badges := ThemeUtil.get_badges(parent, "switch")
+	var inv_flag: bool = (parent.get("initially_open") == true) and _is_ch4_v5(parent)
+	var border_col: Color = Color("#ff8f70", 0.90) if inv_flag else Color(f_hi.r, f_hi.g, f_hi.b, 0.48)
 	if not badges.is_empty():
 		var strip_r := 3.6 if minf(w, h) < 28.0 else 4.2
 		var spacing := strip_r * 2.55
 		if horizontal or w >= badges.size() * spacing + 10.0:
-			# 嵌在门顶楣正中（若太薄则嵌在中央）
 			var badge_y := h * 0.5 if h <= 28.0 else maxf(10.0, frame_w + 6.5)
 			var panel_w := badges.size() * spacing + 6.0
 			var plate := Rect2(w * 0.5 - panel_w * 0.5, badge_y - strip_r - 2.5, panel_w, strip_r * 2.0 + 5.0)
 			draw_rect(plate, Color(f_dark.r, f_dark.g, f_dark.b, 0.88))
-			draw_rect(plate, Color(f_hi.r, f_hi.g, f_hi.b, 0.48), false, 1.0)
+			draw_rect(plate, border_col, false, 1.2 if inv_flag else 1.0)
 			ThemeUtil.draw_badge_strip(self, Vector2(w * 0.5, badge_y), badges, strip_r, spacing, false, _t)
+			if inv_flag:
+				var nx := plate.end.x - 5.0
+				var ny := plate.position.y - 3.0
+				draw_polyline(PackedVector2Array([Vector2(nx - 4.0, ny), Vector2(nx + 2.0, ny), Vector2(nx + 2.0, ny + 3.2)]), Color("#ff9c7a", 0.95), 1.3, true)
 		else:
-			# 窄竖门且挂了多个开关时，竖排嵌在门楣下方中轴线上
 			var panel_h := badges.size() * spacing + 6.0
 			var cy := minf(h * 0.5, maxf(panel_h * 0.5 + 6.0, 22.0))
 			var plate := Rect2(w * 0.5 - strip_r - 2.5, cy - panel_h * 0.5, strip_r * 2.0 + 5.0, panel_h)
 			draw_rect(plate, Color(f_dark.r, f_dark.g, f_dark.b, 0.88))
-			draw_rect(plate, Color(f_hi.r, f_hi.g, f_hi.b, 0.48), false, 1.0)
+			draw_rect(plate, border_col, false, 1.2 if inv_flag else 1.0)
 			ThemeUtil.draw_badge_strip(self, Vector2(w * 0.5, cy), badges, strip_r, spacing, true, _t)
+			if inv_flag:
+				var nx := plate.position.x + plate.size.x * 0.5
+				var ny := plate.position.y - 3.2
+				draw_polyline(PackedVector2Array([Vector2(nx - 3.5, ny), Vector2(nx + 2.5, ny), Vector2(nx + 2.5, ny + 3.2)]), Color("#ff9c7a", 0.95), 1.3, true)
+
+
+func _is_ch4_v5(node: Node) -> bool:
+	var cur := node
+	while cur != null:
+		if cur.get_meta(&"ch4_visual_links_v5", false) == true:
+			return true
+		cur = cur.get_parent()
+	return false
 
 
 func _draw_leaf(rect: Rect2, base: Color, hi: Color, dark: Color, is_right: bool) -> void:

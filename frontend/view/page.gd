@@ -16,8 +16,10 @@ const ILLUSTRATION_EFFECT = preload("res://frontend/view/ui_illustration.gdshade
 @export_enum("Echo", "Scan", "Door opening") var illustration_motion := 0
 @export var opened_illustration: Texture2D
 var first_button: Control
+var _page_motion := true
 
 func present(model: Dictionary) -> void:
+	_page_motion = not model.get("reduced_motion", false)
 	panel.custom_minimum_size.x = panel_width
 	$Center.anchor_right = 0.0
 	$Center.offset_left = 68.0
@@ -60,13 +62,15 @@ func present(model: Dictionary) -> void:
 
 func _animate_panel_entry() -> void:
 	var center: Control = $Center
-	center.offset_left += 8.0
-	center.offset_right += 8.0
+	if not _page_motion:
+		return
+	center.offset_left += 4.0
+	center.offset_right += 4.0
 	panel.modulate.a = 0.56
 	var entry := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	entry.tween_property(center, "offset_left", 68.0, 0.22)
-	entry.tween_property(center, "offset_right", 68.0 + panel_width, 0.22)
-	entry.tween_property(panel, "modulate:a", 1.0, 0.23)
+	entry.tween_property(center, "offset_left", 68.0, 0.105)
+	entry.tween_property(center, "offset_right", 68.0 + panel_width, 0.105)
+	entry.tween_property(panel, "modulate:a", 1.0, 0.10)
 
 func _animate_button_focus(button: Button) -> void:
 	var normal := button.get_theme_stylebox("normal") as StyleBoxTexture
@@ -82,7 +86,7 @@ func _animate_button_focus(button: Button) -> void:
 			previous.kill()
 		var fade := button.create_tween()
 		button.set_meta("focus_fade", fade)
-		fade.tween_property(surface, "modulate_color", tint, 0.15)
+		fade.tween_property(surface, "modulate_color", tint, 0.055)
 	button.focus_entered.connect(func(): update.call(focused))
 	button.focus_exited.connect(func(): update.call(rest))
 
@@ -108,15 +112,15 @@ func _present_illustration() -> void:
 		var opened := _new_illustration()
 		opened.texture = opened_illustration
 		opened.modulate = Color(0.88, 0.97, 0.97, 0.0)
-		var opening := create_tween()
+		var opening := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		opening.tween_property(art, "modulate:a", 0.84, 0.15)
 		opening.tween_interval(0.16)
 		opening.tween_property(opened, "modulate:a", 0.96, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		opening.parallel().tween_property(art, "modulate:a", 0.0, 0.20).set_delay(0.12)
 		opening.tween_callback(art.queue_free)
 		return
-	var reveal := create_tween().set_parallel()
-	reveal.tween_property(art, "modulate:a", 0.32 if illustration_motion == 0 else 0.77, 0.32)
+	var reveal := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel()
+	reveal.tween_property(art, "modulate:a", 0.30 if illustration_motion == 0 else 0.44, 0.30)
 	if illustration_motion == 0:
 		var echo := _new_illustration()
 		echo.modulate = Color(0.57, 0.78, 0.78, 0.20)
@@ -141,13 +145,11 @@ func set_notice(message: String) -> void:
 func _draw_panel_edges() -> void:
 	var width := panel.size.x
 	var height := panel.size.y
-	var border := Color("#617b83")
-	panel.draw_rect(Rect2(0, 0, 29, 2), border)
-	panel.draw_rect(Rect2(0, 0, 2, 23), border)
-	panel.draw_rect(Rect2(36, 0, width - 62, 1), Color(border, 0.48))
-	panel.draw_rect(Rect2(width - 2, height - 23, 2, 23), border)
-	panel.draw_rect(Rect2(width - 29, height - 2, 29, 2), border)
-	panel.draw_rect(Rect2(23, height - 1, width - 62, 1), Color(border, 0.48))
+	var border := Color("#6b8c91")
+	panel.draw_rect(Rect2(0, 0, 18, 1.5), border)
+	panel.draw_rect(Rect2(0, 0, 1.5, 16), border)
+	panel.draw_rect(Rect2(width - 1.5, height - 16, 1.5, 16), border)
+	panel.draw_rect(Rect2(width - 18, height - 1.5, 18, 1.5), border)
 
 func add_button(parent: Container, item: Dictionary) -> void:
 	var button := Button.new()

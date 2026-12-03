@@ -13,7 +13,10 @@ static func transfer(portal: Node2D, usable: bool, target: Vector2, destination:
 			continue
 		if not usable or occupied.has(id): continue
 		var displacement := target - body.get_center()
-		actor.global_position += displacement
+		if actor.has_method("teleport_to"):
+			actor.teleport_to(actor.global_position + displacement)
+		else:
+			actor.global_position += displacement
 		occupied[id] = true
 		if is_instance_valid(destination) and destination.has_method("mark_arrival"):
 			destination.mark_arrival(id)

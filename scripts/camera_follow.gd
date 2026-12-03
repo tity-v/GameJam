@@ -7,14 +7,16 @@ extends Camera2D
 @export var target_path: NodePath
 ## 玩家中心在屏幕上的固定横坐标。原游戏取 400。
 @export var anchor_x: float = 400.0
-## 玩家节点原点是包围盒左上角，取中心需要补半径（宽 28 → 14）
-@export var target_center_offset_x: float = 14.0
+## 玩家节点原点是包围盒左上角，取中心需要补半径（宽 22 → 11）
+@export var target_center_offset_x: float = 11.0
 ## 相机中心。1280x704 视口 → (640, 352)；垂直锁定用它
 @export var center: Vector2 = Vector2(640, 352)
 
 ## 竖塔固定横向构图，用偏移留出回望下一层的空间。
 @export var vertical_only := false
 @export var vertical_offset := 0.0
+@export var follow_y := false
+@export var anchor_y := 416.0
 
 var _target: Node2D
 
@@ -31,6 +33,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _target == null:
 		return
+	var obs := get_node_or_null("/root/ObservationPause")
+	if get_tree().paused or (obs != null and obs.has_method("is_controlling_camera") and obs.is_controlling_camera(self)):
+		return
 	global_position = _desired_position()
 
 
@@ -39,9 +44,10 @@ func _process(_delta: float) -> void:
 func _desired_position() -> Vector2:
 	if vertical_only:
 		return Vector2(center.x, _target.global_position.y + vertical_offset)
+	var desired_y := (_target.global_position.y + 22.0 - anchor_y + center.y) if follow_y else center.y
 	return Vector2(
 		_target.global_position.x + target_center_offset_x - anchor_x + center.x,
-		center.y
+		desired_y
 	)
 
 

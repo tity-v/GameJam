@@ -26,6 +26,7 @@ uniform vec3 ray_color = vec3(1.0, 0.94, 0.82);
 uniform float ray_strength = 0.0;
 uniform float ray_angle = 0.55;
 uniform float ray_density = 5.5;
+uniform vec2 parallax_shift = vec2(0.0);
 
 // 柔光泛光
 uniform vec3 glow_color = vec3(1.0);
@@ -93,9 +94,9 @@ void fragment() {
 	float wash = light_strength * breath * radial * radial;
 	c += light_color * wash * (0.35 + 0.65 * l2) * lit_mask;
 
-	// 4. 斜向体积光束（柔和漂移的丁达尔光柱）。
 	if (ray_strength > 0.0) {
-		float coord = uv.x * cos(ray_angle) + uv.y * sin(ray_angle);
+		vec2 ray_uv = uv + parallax_shift * vec2(0.24, 0.14);
+		float coord = ray_uv.x * cos(ray_angle) + ray_uv.y * sin(ray_angle);
 		float wave1 = 0.5 + 0.5 * sin(coord * ray_density * 6.28318 + TIME * 0.16);
 		float wave2 = 0.5 + 0.5 * sin(coord * (ray_density * 1.63) * 6.28318 - TIME * 0.11 + 1.4);
 		float beam = pow(wave1 * 0.65 + wave2 * 0.35, 2.4);

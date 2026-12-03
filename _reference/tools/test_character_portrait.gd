@@ -12,7 +12,7 @@ func run() -> void:
 	var player = scene.get_node("Player")
 	var sprite: Sprite2D = player.get_node("Sprite")
 	var collision := player.get_node("Collision") as CollisionShape2D
-	assert(collision.shape.size == Vector2(30, 44))
+	assert(collision.shape.size == Vector2(22, 44))
 	assert(player.is_on_floor())
 	assert(absf(player.position.y + 44 - 576) < 0.2)
 	assert(absf(sprite.scale.y * 420.0 - 48) < 0.01)
@@ -34,7 +34,7 @@ func run() -> void:
 	var manager = scene.get_node("EchoManager")
 	assert(manager.echo_count() == 1)
 	var echo = manager.get_child(0)
-	assert(echo.body_size == Vector2(30, 44))
+	assert(echo.body_size == Vector2(22, 44))
 	assert(echo.get_node("Top").shape.size == Vector2(30, 8))
 	var body: Sprite2D = echo.get_node("Body")
 	assert(absf(body.scale.y * 420.0 - 48) < 0.01)

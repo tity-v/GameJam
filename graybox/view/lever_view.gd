@@ -51,50 +51,54 @@ func _draw() -> void:
 
 	var breath := 0.88 + 0.12 * sin(_t * 3.1)
 
-	# 1. 背景弧形行程导槽
-	draw_arc(Vector2(0, -1), 16.0, -PI * 0.82, -PI * 0.18, 16, Color(pal.frame_light.r, pal.frame_light.g, pal.frame_light.b, 0.32), 1.4, true)
+	draw_arc(Vector2(0, -1), 16.0, -PI * 0.82, -PI * 0.18, 12, Color(pal.frame_light.r, pal.frame_light.g, pal.frame_light.b, 0.34), 1.0, false)
 	for side: float in [-1.0, 1.0]:
-		var stop_pt := Vector2(sin(side * PI * 0.25), -cos(side * PI * 0.25)) * 16.0 + Vector2(0, -1)
-		draw_circle(stop_pt, 1.6, pal.frame_light)
+		var stop_pt := ThemeUtil.snap(Vector2(sin(side * PI * 0.25), -cos(side * PI * 0.25)) * 16.0 + Vector2(0, -1))
+		ThemeUtil.draw_px_rect(self, stop_pt.x - 1.0, stop_pt.y - 1.0, 3.0, 3.0, pal.frame_light)
+	if parent.get("latch_active") == false:
+		var arrow_col := Color(knob_col.r, knob_col.g, knob_col.b, 0.78)
+		for side: float in [-1.0, 1.0]:
+			var tip_a := Vector2(side * 15.5, -15.5)
+			draw_line(tip_a, tip_a + Vector2(-side * 3.0, -2.0), arrow_col, 1.0, false)
+			draw_line(tip_a, tip_a + Vector2(-side * 3.0, 2.0), arrow_col, 1.0, false)
 
-	# 2. 锥形金属拉杆 + 顶端球形把手（完全同步 Arm.rotation）
 	var dir := Vector2(sin(angle), -cos(angle))
 	var perp := Vector2(cos(angle), sin(angle))
-	var tip := dir * 25.0
+	var tip := ThemeUtil.snap(dir * 25.0)
 	var shaft := PackedVector2Array([
-		-perp * 2.4, perp * 2.4,
-		tip + perp * 1.3, tip - perp * 1.3,
+		-perp * 2.2, perp * 2.2,
+		tip + perp * 1.2, tip - perp * 1.2,
 	])
 	draw_colored_polygon(shaft, pal.frame_mid)
-	draw_line(-perp * 0.8, tip - perp * 0.4, pal.panel_hi, 1.0, true)
+	draw_line(-perp * 0.8, tip - perp * 0.4, pal.panel_hi, 1.0, false)
 
-	# 顶端球头 + 激活微光晕
-	if is_on:
-		draw_circle(tip, 9.5 * breath, Color(knob_col.r, knob_col.g, knob_col.b, 0.18))
-		draw_circle(tip, 5.8, Color(knob_col.r, knob_col.g, knob_col.b, 0.32))
-	draw_circle(tip, 4.0, pal.frame_dark)
-	draw_circle(tip, 3.0, knob_col)
-	draw_circle(tip + Vector2(-0.9, -0.9), 1.1, Color(1.0, 0.98, 0.94, 0.85 if is_on else 0.45))
+	ThemeUtil.draw_px_rect(self, tip.x - 3.0, tip.y - 4.0, 6.0, 8.0, pal.frame_dark)
+	ThemeUtil.draw_px_rect(self, tip.x - 4.0, tip.y - 3.0, 8.0, 6.0, pal.frame_dark)
+	ThemeUtil.draw_px_rect(self, tip.x - 2.0, tip.y - 3.0, 4.0, 6.0, knob_col)
+	ThemeUtil.draw_px_rect(self, tip.x - 3.0, tip.y - 2.0, 6.0, 4.0, knob_col)
+	ThemeUtil.draw_px_rect(self, tip.x - 2.0, tip.y - 2.0, 2.0, 2.0, Color(1.0, 0.98, 0.94, 0.88 if is_on else 0.45))
 
-	# 拨动瞬间的微光环
 	if _spark > 0.0:
 		var prog := 1.0 - _spark
-		draw_arc(tip, lerpf(4.0, 16.0, prog), 0.0, TAU, 18, Color(1.0, 0.97, 0.90, _spark * 0.8), 1.4 * _spark, true)
+		var spark_arm := int(roundf(lerpf(2.0, 6.0, _spark)))
+		ThemeUtil.draw_px_sparkle(self, tip, spark_arm, Color(knob_col.r, knob_col.g, knob_col.b, _spark * 0.85), Color(1.0, 0.98, 0.92, _spark))
+		for k in 3:
+			var sa := -PI * 0.5 + (float(k) - 1.0) * 0.9
+			var sp := ThemeUtil.snap(tip + Vector2(cos(sa), sin(sa)) * lerpf(3.0, 11.0, prog))
+			ThemeUtil.draw_px_rect(self, sp.x, sp.y, 2.0, 2.0, Color(1.0, 0.97, 0.90, _spark))
 
-	# 3. 铸铁半圆底座（稳贴地面）
 	var base_pts := PackedVector2Array([
 		Vector2(-12.0, 4.0), Vector2(-10.0, -3.0), Vector2(-5.5, -6.5),
 		Vector2(5.5, -6.5), Vector2(10.0, -3.0), Vector2(12.0, 4.0),
 	])
 	draw_colored_polygon(base_pts, pal.frame_mid)
-	draw_polyline(base_pts, pal.frame_dark, 1.1, true)
-	draw_line(Vector2(-5.0, -5.8), Vector2(5.0, -5.8), pal.frame_light, 1.0, true)
-	draw_rect(Rect2(-13.0, 3.0, 26.0, 2.5), pal.frame_dark)
+	draw_polyline(base_pts, pal.frame_dark, 1.0, false)
+	ThemeUtil.draw_px_rect(self, -5.0, -6.0, 10.0, 1.0, pal.frame_light)
+	ThemeUtil.draw_px_rect(self, -13.0, 3.0, 26.0, 3.0, pal.frame_dark)
 
-	# 4. 底座正面嵌入关联符文凹槽
 	if not badges.is_empty():
 		var r := 3.2
 		ThemeUtil.draw_badge_strip(self, Vector2(0.0, -1.0), badges, r, 8.8, false, _t)
 	else:
-		draw_circle(Vector2(0.0, -1.2), 2.2, pal.frame_dark)
-		draw_circle(Vector2(0.0, -1.2), 1.2, pal.frame_light)
+		ThemeUtil.draw_px_rect(self, -2.0, -3.0, 4.0, 4.0, pal.frame_dark)
+		ThemeUtil.draw_px_rect(self, -1.0, -2.0, 2.0, 2.0, pal.frame_light)

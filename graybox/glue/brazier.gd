@@ -62,6 +62,12 @@ func _physics_process(delta: float) -> void:
 			if value <= 0.0:
 				phase = Phase.IDLE
 
+## 火盆开始衰减时已停止供能，读条以这个时刻为终点。
+func burn_time_fraction() -> float:
+	if force != 0 or phase != Phase.BURN or burn_time <= 0.0:
+		return 0.0
+	return clampf(1.0 - _phase_time / burn_time, 0.0, 1.0)
+
 func _set_flame(value: float, burning: bool) -> void:
 	flame = value
 	radii = full_radii * flame

@@ -1,7 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://dsn71lofl2dd8"]
 
 [ext_resource type="FontVariation" path="res://frontend/db/ui_font.tres" id="1"]
-[ext_resource type="FontFile" uid="uid://dtxkkkp0wye3s" path="res://frontend/assets/NotoSansSC-Medium.otf" id="2"]
 [ext_resource type="Texture2D" uid="uid://daic3kayymxdx" path="res://frontend/assets/floor_directory_background.png" id="3"]
 [ext_resource type="Texture2D" uid="uid://cpwo7qaa73wd1" path="res://frontend/assets/ui_enamel.png" id="4"]
 [ext_resource type="Texture2D" uid="uid://utohhx7s7gcm" path="res://frontend/assets/ui_fader_cap.png" id="5"]
@@ -81,8 +80,8 @@ Button/styles/normal = SubResource("Normal")
 Button/styles/pressed = SubResource("Pressed")
 Detail/base_type = &"Label"
 Detail/colors/font_color = Color(0.71, 0.81, 0.87, 1)
-Detail/font_sizes/font_size = 18
-Detail/fonts/font = ExtResource("2")
+Detail/font_sizes/font_size = 16
+Detail/fonts/font = ExtResource("1")
 GridContainer/constants/h_separation = 10
 GridContainer/constants/v_separation = 10
 HBoxContainer/constants/separation = 12
