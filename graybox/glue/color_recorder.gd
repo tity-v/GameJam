@@ -77,7 +77,8 @@ func remove_latest_track() -> void:
 	if is_instance_valid(track.ghost): track.ghost.queue_free()
 
 func restart_capture() -> void:
-	samples = Track.new(frame_limit)
+	if frame_limit > 0:
+		samples = Track.new(frame_limit)
 
 func rewind() -> void:
 	if source.has_method("reset_mechanism"): source.reset_mechanism()

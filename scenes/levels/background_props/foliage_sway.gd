@@ -41,22 +41,22 @@ const Bounds = preload("res://scripts/actor_bounds.gd")
 			_rebuild()
 
 const PALETTES := [
-	[Color("#475d59"), Color("#566e69"), Color("#69837c"), Color("#7d968e")],
-	[Color("#27364c"), Color("#364a64"), Color("#4c627c"), Color("#657c96")],
-	[Color("#152521"), Color("#203630"), Color("#2e4b41"), Color("#3e5e51")],
-	[Color("#293942"), Color("#384d54"), Color("#4e6668"), Color("#707770")],
+	[Color("#4b635e"), Color("#5c7670"), Color("#6f8b84"), Color("#869f97")],
+	[Color("#2c3c54"), Color("#394d68"), Color("#4a607a"), Color("#5d707e")],
+	[Color("#1a2d28"), Color("#264038"), Color("#345449"), Color("#446055")],
+	[Color("#30434d"), Color("#425861"), Color("#587073"), Color("#78827a")],
 ]
 
 const PART_COLORS := {
-	"wire_dark": Color("#465864"),
-	"wire_mid": Color("#5c707c"),
-	"wire_lit": Color("#758994"),
-	"scrap_mid": Color("#6e828c"),
-	"scrap_lit": Color("#879aa3"),
-	"shim_dark": Color("#4f616d"),
-	"shim_rust": Color("#696566"),
-	"paper_ch2": Color("#585478"),
-	"paper_ch3": Color("#4a574d"),
+	"wire_dark": Color("#485b67"),
+	"wire_mid": Color("#5e7380"),
+	"wire_lit": Color("#7c909c"),
+	"scrap_mid": Color("#6e838e"),
+	"scrap_lit": Color("#899da6"),
+	"shim_dark": Color("#506370"),
+	"shim_rust": Color("#6e686a"),
+	"paper_ch2": Color("#5b587c"),
+	"paper_ch3": Color("#48594d"),
 }
 
 const COVER_RATE := [0.42, 0.50, 0.34, 0.64]
@@ -446,6 +446,7 @@ func _draw() -> void:
 		var base_col := w_dark if is_wb else c_dark
 		var edge_col := w_mid if is_wb else c_mid
 		draw_rect(Rect2(sx, sy - 2.0, sw, 2.0), base_col)
+		draw_rect(Rect2(sx, sy - 2.0, sw, 1.0), edge_col)
 		if not is_wb:
 			draw_rect(Rect2(sx + 2.0, sy, maxf(2.0, sw - 4.0), 2.0), base_col)
 		if bool(strip["lip"]) and sw >= 12.0:

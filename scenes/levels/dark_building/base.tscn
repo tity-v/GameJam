@@ -8,9 +8,13 @@
 [ext_resource type="TileSet" path="res://scenes/levels/night_station/wall_tiles.tres" id="back_tiles"]
 
 [ext_resource type="Shader" path="res://scenes/levels/dark_building/floor.gdshader" id="surface"]
+[ext_resource type="Shader" path="res://scenes/levels/dark_building/temple_factory.gdshader" id="temple_bg"]
 
 [sub_resource type="ShaderMaterial" id="slabs"]
 shader = ExtResource("surface")
+
+[sub_resource type="ShaderMaterial" id="temple_bg_mat"]
+shader = ExtResource("temple_bg")
 
 
 [sub_resource type="Shader" id="patina"]
@@ -31,6 +35,7 @@ shader = SubResource("patina")
 [node name="Background" parent="." index="0"]
 z_index = -5
 color = Color(0.031, 0.055, 0.059, 1)
+material = SubResource("temple_bg_mat")
 
 [node name="Map_Placeholder" parent="." index="1"]
 visible = false

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scenes/levels/old_building/interior.gd" id="interior"]
 [ext_resource type="Script" path="res://scenes/levels/old_building/dressing.gd" id="dressing"]
 [ext_resource type="Shader" path="res://scenes/levels/building_tiles/concrete.gdshader" id="concrete"]
+[ext_resource type="Shader" path="res://scenes/levels/old_building/city_sky.gdshader" id="city_sky"]
 
 [ext_resource type="TileSet" path="res://scenes/levels/building_tiles/world_tiles.tres" id="world_tiles"]
 [ext_resource type="TileSet" path="res://scenes/levels/old_building/wall_tiles.tres" id="back_tiles"]
@@ -11,10 +12,14 @@
 [sub_resource type="ShaderMaterial" id="slabs"]
 shader = ExtResource("concrete")
 
+[sub_resource type="ShaderMaterial" id="city_sky_mat"]
+shader = ExtResource("city_sky")
+
 [node name="OldBuilding" instance=ExtResource("base")]
 
 [node name="Background" parent="." index="0"]
 z_index = -5
+material = SubResource("city_sky_mat")
 
 [node name="Map_Placeholder" parent="." index="1"]
 visible = false

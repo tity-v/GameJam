@@ -19,6 +19,8 @@ const HOLD_TIME := 0.34
 const SHATTER_TIME := 0.92
 const SHATTER_HIT := 0.24
 const RETURN_TIME := 0.62
+const HOLD_SHAKE_DEADZONE := 0.14
+const REMOVE_FALL_TIME := SHATTER_TIME - SHATTER_HIT
 const CENTER_SCALE := 1.18
 
 const ECHO_ICON = preload("res://assets/actors/office_character/idle.png")
@@ -66,6 +68,10 @@ var _shards: Array[Dictionary] = []
 var _obs_resume := false
 var _scrim: ColorRect
 var _scrim_tween: Tween
+var _hold_shake_idx := -1
+var _hold_shake_t := 0.0
+var _remove_fx: Array[Dictionary] = []
+var _remove_shards: Array[Dictionary] = []
 
 @onready var _count: Label = $Count
 @onready var _flash: Label = $Flash
@@ -171,6 +177,11 @@ func _process(delta: float) -> void:
 	if total != _echo_total:
 		_echo_total = total
 		update_icons(total)
+	_update_q_hold_and_remove_fx(delta)
+
+
+func _exit_tree() -> void:
+	_clear_remove_fx()
 
 
 func _sync_room_echo_manager() -> void:
@@ -179,7 +190,11 @@ func _sync_room_echo_manager() -> void:
 	if em == current_bound:
 		return
 
+	if current_bound != null and current_bound.has_signal("echo_removed_by_hold") and current_bound.is_connected("echo_removed_by_hold", _on_echo_removed_by_hold):
+		current_bound.disconnect("echo_removed_by_hold", _on_echo_removed_by_hold)
+
 	_abort_intro()
+	_clear_remove_fx()
 	_bound_em = weakref(em) if em != null else null
 
 	if em == null:
@@ -187,6 +202,9 @@ func _sync_room_echo_manager() -> void:
 		_echo_total = -1
 		update_icons(0)
 		return
+
+	if em.has_signal("echo_removed_by_hold") and not em.is_connected("echo_removed_by_hold", _on_echo_removed_by_hold):
+		em.connect("echo_removed_by_hold", _on_echo_removed_by_hold)
 
 	var limit := MAX_SLOTS
 	if em.has_method("max_echoes"):
@@ -280,6 +298,7 @@ func _set_intro_lock(enabled: bool) -> void:
 # ---------------------------------------------------------------- 开场序列
 
 func _begin_intro() -> void:
+	_clear_remove_fx()
 	_intro_pending = false
 	_intro_manual_waiting = false
 	_phase = Phase.LIFT
@@ -567,6 +586,7 @@ func _finish_intro() -> void:
 
 ## 开场中被迫换房或调用 skip_intro() 时把暂停和 UI 都收干净。
 func _abort_intro() -> void:
+	_clear_remove_fx()
 	if _phase == Phase.NONE and not _intro_pending and not _intro_manual_waiting and not _headless_fast_finish:
 		return
 	_release_intro_pause_if_owned()
@@ -607,28 +627,32 @@ func _reset_slot_transforms() -> void:
 		_icons[i].scale = Vector2.ONE
 
 
+func _append_shards_for_slot(target: Array[Dictionary], slot_idx: int) -> void:
+	var cx := float(slot_idx) * SLOT_STEP + SLOT_W * 0.5
+	var cy := SLOT_H * 0.5
+	var count := 8
+	for k in count:
+		var ang := -PI * 0.5 + (float(k) / float(count) - 0.5) * 2.8 + float(slot_idx) * 0.17
+		var speed := 24.0 + float((k * 29 + slot_idx * 17) % 5) * 11.0
+		target.append({
+			"pos": Vector2(cx + cos(ang) * 4.0, cy + sin(ang) * 4.0),
+			"vel": Vector2(cos(ang) * speed, sin(ang) * speed - 18.0),
+			"size": 1.3 + float((k + slot_idx) % 3) * 0.65,
+			"life": 0.62 + 0.09 * float(k % 4),
+			"max_life": 0.62 + 0.09 * float(k % 4),
+			"col": COL_CORE if k % 3 == 0 else COL_DISSOLVE,
+		})
+
+
 func _spawn_shards() -> void:
 	_shards.clear()
 	for i in range(_intro_limit, MAX_SLOTS):
-		var cx := i * SLOT_STEP + SLOT_W * 0.5
-		var cy := SLOT_H * 0.5
-		var count := 8
-		for k in count:
-			var ang := -PI * 0.5 + (float(k) / float(count) - 0.5) * 2.8 + float(i) * 0.17
-			var speed := 24.0 + float((k * 29 + i * 17) % 5) * 11.0
-			_shards.append({
-				"pos": Vector2(cx + cos(ang) * 4.0, cy + sin(ang) * 4.0),
-				"vel": Vector2(cos(ang) * speed, sin(ang) * speed - 18.0),
-				"size": 1.3 + float((k + i) % 3) * 0.65,
-				"life": 0.62 + 0.09 * float(k % 4),
-				"max_life": 0.62 + 0.09 * float(k % 4),
-				"col": COL_CORE if k % 3 == 0 else COL_DISSOLVE,
-			})
+		_append_shards_for_slot(_shards, i)
 
 
-func _update_shards(delta: float) -> void:
+func _step_shards_array(target: Array[Dictionary], delta: float) -> Array[Dictionary]:
 	var alive: Array[Dictionary] = []
-	for shard in _shards:
+	for shard in target:
 		var life: float = float(shard["life"]) - delta
 		if life <= 0.0:
 			continue
@@ -639,19 +663,15 @@ func _update_shards(delta: float) -> void:
 		shard["pos"] = (shard["pos"] as Vector2) + vel * delta
 		shard["life"] = life
 		alive.append(shard)
-	_shards = alive
+	return alive
 
 
-func _draw_intro_fx() -> void:
-	if _glow_alpha > 0.01:
-		for i in range(_intro_limit, MAX_SLOTS):
-			var center := Vector2(i * SLOT_STEP + SLOT_W * 0.5, SLOT_H * 0.5)
-			var base_r := 18.0 + (1.0 - _glow_alpha) * 10.0
-			_fx_layer.draw_circle(center, base_r * 1.15, Color(COL_DISSOLVE.r, COL_DISSOLVE.g, COL_DISSOLVE.b, 0.08 * _glow_alpha))
-			_fx_layer.draw_circle(center, base_r * 0.72, Color(COL_CORE.r, COL_CORE.g, COL_CORE.b, 0.14 * _glow_alpha))
-			_fx_layer.draw_circle(center, base_r * 0.36, Color(1.0, 0.96, 0.88, 0.16 * _glow_alpha))
+func _update_shards(delta: float) -> void:
+	_shards = _step_shards_array(_shards, delta)
 
-	for shard in _shards:
+
+func _draw_shards_list(target: Array[Dictionary]) -> void:
+	for shard in target:
 		var life: float = float(shard["life"])
 		if life <= 0.0:
 			continue
@@ -661,6 +681,181 @@ func _draw_intro_fx() -> void:
 		var pos: Vector2 = shard["pos"]
 		var radius: float = float(shard["size"])
 		_fx_layer.draw_circle(pos, radius, Color(c.r, c.g, c.b, ratio * 0.78))
+
+
+func _draw_glow_for_slot(slot_idx: int, glow_alpha: float) -> void:
+	var center := Vector2(float(slot_idx) * SLOT_STEP + SLOT_W * 0.5, SLOT_H * 0.5)
+	var base_r := 18.0 + (1.0 - glow_alpha) * 10.0
+	_fx_layer.draw_circle(center, base_r * 1.15, Color(COL_DISSOLVE.r, COL_DISSOLVE.g, COL_DISSOLVE.b, 0.08 * glow_alpha))
+	_fx_layer.draw_circle(center, base_r * 0.72, Color(COL_CORE.r, COL_CORE.g, COL_CORE.b, 0.14 * glow_alpha))
+	_fx_layer.draw_circle(center, base_r * 0.36, Color(1.0, 0.96, 0.88, 0.16 * glow_alpha))
+
+
+func _draw_intro_fx() -> void:
+	if _glow_alpha > 0.01:
+		for i in range(_intro_limit, MAX_SLOTS):
+			_draw_glow_for_slot(i, _glow_alpha)
+
+	for fx in _remove_fx:
+		var ga: float = float(fx.get("glow", 0.0))
+		if ga > 0.01:
+			_draw_glow_for_slot(int(fx["slot"]), ga)
+
+	_draw_shards_list(_shards)
+	_draw_shards_list(_remove_shards)
+
+
+func _clear_remove_fx() -> void:
+	if _hold_shake_idx >= 0 and _hold_shake_idx < _icons.size():
+		_icons[_hold_shake_idx].position = Vector2(_hold_shake_idx * SLOT_STEP, 0.0)
+		_icons[_hold_shake_idx].rotation = 0.0
+		_icons[_hold_shake_idx].scale = Vector2.ONE
+		if _phase == Phase.NONE:
+			_icons[_hold_shake_idx].modulate = _slot_color(_hold_shake_idx)
+	_hold_shake_idx = -1
+	_hold_shake_t = 0.0
+	for fx in _remove_fx:
+		var spr: TextureRect = fx.get("sprite") as TextureRect
+		if is_instance_valid(spr):
+			spr.queue_free()
+	_remove_fx.clear()
+	_remove_shards.clear()
+	if _fx_layer != null:
+		_fx_layer.queue_redraw()
+
+
+func _on_echo_removed_by_hold(slot_index: int) -> void:
+	if _phase != Phase.NONE or slot_index < 0 or slot_index >= MAX_SLOTS:
+		return
+	if _hold_shake_idx >= 0 and _hold_shake_idx < _icons.size():
+		_icons[_hold_shake_idx].position = Vector2(_hold_shake_idx * SLOT_STEP, 0.0)
+		_icons[_hold_shake_idx].rotation = 0.0
+		_icons[_hold_shake_idx].scale = Vector2.ONE
+	_hold_shake_idx = -1
+	_hold_shake_t = 0.0
+
+	_echo_total = _count_echoes()
+	update_icons(_echo_total)
+
+	var ghost := TextureRect.new()
+	ghost.texture = ECHO_ICON
+	ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ghost.size = Vector2(SLOT_W, SLOT_H)
+	ghost.position = Vector2(float(slot_index) * SLOT_STEP, 0.0)
+	ghost.pivot_offset = Vector2(SLOT_W * 0.5, SLOT_H * 0.5)
+	ghost.modulate = COL_DISSOLVE
+	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slot_root.add_child(ghost)
+	if is_instance_valid(_fx_layer):
+		_slot_root.move_child(ghost, _fx_layer.get_index())
+
+	_remove_fx.append({
+		"sprite": ghost,
+		"slot": slot_index,
+		"t": 0.0,
+		"dur": REMOVE_FALL_TIME * _phase_scale(),
+		"glow": 1.0,
+	})
+	if not _is_reduced_motion():
+		_append_shards_for_slot(_remove_shards, slot_index)
+
+	var sfx := get_node_or_null("/root/GameSfx")
+	if sfx != null and sfx.has_method("play"):
+		sfx.call("play", "ghost_wall")
+	if _fx_layer != null:
+		_fx_layer.queue_redraw()
+
+
+func _update_q_hold_and_remove_fx(delta: float) -> void:
+	var reduced := _is_reduced_motion()
+	var em: Node = _bound_em.get_ref() if _bound_em != null else null
+	var progress := 0.0
+	if em != null and em.has_method("q_hold_progress"):
+		progress = float(em.call("q_hold_progress"))
+
+	if progress > HOLD_SHAKE_DEADZONE and _echo_total > 0:
+		var target_idx := clampi(_echo_total - 1, 0, _echo_max - 1)
+		if _hold_shake_idx != target_idx:
+			if _hold_shake_idx >= 0 and _hold_shake_idx < _icons.size():
+				_icons[_hold_shake_idx].position = Vector2(_hold_shake_idx * SLOT_STEP, 0.0)
+				_icons[_hold_shake_idx].rotation = 0.0
+				_icons[_hold_shake_idx].scale = Vector2.ONE
+				_icons[_hold_shake_idx].modulate = _slot_color(_hold_shake_idx)
+			_hold_shake_idx = target_idx
+		_hold_shake_t += delta
+		var crack := clampf((progress - HOLD_SHAKE_DEADZONE) / (1.0 - HOLD_SHAKE_DEADZONE), 0.0, 1.0)
+		var ce := _smoothstep(crack)
+		var tremble := Vector2.ZERO if reduced else Vector2(
+			sin(_hold_shake_t * 44.0 + float(target_idx) * 1.7) * 1.1 * crack,
+			cos(_hold_shake_t * 37.0 + float(target_idx) * 1.3) * 0.85 * crack
+		)
+		_icons[target_idx].position = Vector2(target_idx * SLOT_STEP, 0.0) + tremble
+		_icons[target_idx].rotation = 0.0
+		_icons[target_idx].scale = Vector2.ONE
+		_icons[target_idx].modulate = COL_ACTIVE.lerp(COL_DISSOLVE, ce)
+	elif _hold_shake_idx >= 0:
+		if _hold_shake_idx < _icons.size():
+			_icons[_hold_shake_idx].position = Vector2(_hold_shake_idx * SLOT_STEP, 0.0)
+			_icons[_hold_shake_idx].rotation = 0.0
+			_icons[_hold_shake_idx].scale = Vector2.ONE
+			_icons[_hold_shake_idx].modulate = _slot_color(_hold_shake_idx)
+		_hold_shake_idx = -1
+		_hold_shake_t = 0.0
+
+	var had_fx := not _remove_fx.is_empty() or not _remove_shards.is_empty()
+	if not _remove_fx.is_empty():
+		var active_fx: Array[Dictionary] = []
+		var max_bump := 0.0
+		var max_slot := -1
+		for fx in _remove_fx:
+			var t: float = float(fx["t"]) + delta
+			var dur: float = maxf(0.01, float(fx["dur"]))
+			var glow: float = maxf(0.0, float(fx["glow"]) - delta * 2.8)
+			fx["t"] = t
+			fx["glow"] = glow
+			var sp := clampf(t / dur, 0.0, 1.0)
+			var fall := pow(sp, 1.35)
+			var fade := pow(1.0 - _smoothstep(sp), 1.3)
+			var slot: int = int(fx["slot"])
+			var spr: TextureRect = fx.get("sprite") as TextureRect
+			if is_instance_valid(spr):
+				var drift_x := 0.0 if reduced else fall * 8.0
+				var drift_y := fall * 16.0 if reduced else fall * 34.0
+				var tilt := 0.0 if reduced else fall * 0.24 * (1.0 if slot % 2 == 0 else -1.0)
+				spr.position = Vector2(float(slot) * SLOT_STEP + drift_x, drift_y)
+				spr.rotation = tilt
+				spr.scale = Vector2.ONE * lerpf(1.0, 0.72, fall)
+				spr.modulate = Color(COL_DISSOLVE.r, COL_DISSOLVE.g, COL_DISSOLVE.b, COL_DISSOLVE.a * fade)
+				spr.visible = fade > 0.02
+			if not reduced and sp < 1.0:
+				var bump := sin(clampf(sp * 2.1, 0.0, 1.0) * PI)
+				if bump > max_bump:
+					max_bump = bump
+				if slot > max_slot:
+					max_slot = slot
+			if sp >= 1.0:
+				if is_instance_valid(spr):
+					spr.queue_free()
+			else:
+				active_fx.append(fx)
+		_remove_fx = active_fx
+
+		for i in _echo_max:
+			if i == _hold_shake_idx:
+				continue
+			if max_bump > 0.0 and i < mini(_echo_total, max_slot):
+				_icons[i].position = Vector2(i * SLOT_STEP, -2.2 * max_bump)
+				_icons[i].scale = Vector2.ONE * (1.0 + 0.05 * max_bump)
+			else:
+				_icons[i].position = Vector2(i * SLOT_STEP, 0.0)
+				_icons[i].scale = Vector2.ONE
+
+	if not _remove_shards.is_empty():
+		_remove_shards = _step_shards_array(_remove_shards, delta)
+
+	if had_fx and _fx_layer != null:
+		_fx_layer.queue_redraw()
 
 
 # ---------------------------------------------------------------- 对外接口
