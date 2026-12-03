@@ -1,14 +1,18 @@
 [gd_scene format=4 uid="uid://b7h1j4dr1rvef"]
 
 [ext_resource type="Script" uid="uid://csreoa7l5tsib" path="res://scenes/levels/dark_building/factory.gd" id="art"]
+[ext_resource type="Texture2D" uid="uid://bppm4f7xwddbq" path="res://scenes/levels/background_props/building_props.png" id="background_props"]
 [ext_resource type="PackedScene" path="res://scenes/levels/dark_building/base.tscn" id="base"]
+[ext_resource type="Texture2D" uid="uid://c44v8r4ekhuj4" path="res://scenes/levels/background_props/ch3_manor_dark_props.png" id="ch_props_atlas"]
 [ext_resource type="PackedScene" path="res://graybox/brazier.tscn" id="component_brazier"]
 [ext_resource type="PackedScene" path="res://graybox/flashlight.tscn" id="component_flashlight"]
 [ext_resource type="PackedScene" path="res://graybox/lift.tscn" id="component_lift"]
 [ext_resource type="PackedScene" path="res://graybox/light_sensor.tscn" id="component_light_sensor"]
 [ext_resource type="PackedScene" path="res://graybox/open_exit.tscn" id="exit"]
 [ext_resource type="Shader" uid="uid://5vg6wrcjp6df" path="res://scenes/levels/dark_building/blackout.gdshader" id="fog"]
+[ext_resource type="Script" uid="uid://dapga63vswjuh" path="res://scenes/levels/background_props/foliage_sway.gd" id="foliage_sway"]
 [ext_resource type="TileSet" uid="uid://bkn24i5gh2dd7" path="res://assets/tiles/tileset_32.tres" id="kit"]
+[ext_resource type="Script" uid="uid://btyuihlwc4mbn" path="res://scenes/levels/background_props/masonry_details.gd" id="masonry_details"]
 [ext_resource type="Script" uid="uid://cnrpu43ltwf3v" path="res://scenes/levels/dark_building/blackout.gd" id="view"]
 
 [sub_resource type="ShaderMaterial" id="mist"]
@@ -17,16 +21,26 @@ shader = ExtResource("fog")
 shader_parameter/sources = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 shader_parameter/count = 0
 shader_parameter/primary_count = 32
-shader_parameter/faint_reveal_cap = 0.12
+shader_parameter/faint_reveal_cap = 0.34
 shader_parameter/drift = 0.0
 shader_parameter/falloff = 1.0
+shader_parameter/mask_rect = Vector4(0, 0, 1, 1)
+shader_parameter/has_edge_mask = false
 
 [node name="Chapter03Room02" unique_id=324684837 instance=ExtResource("base")]
 
-[node name="EchoManager" parent="." index="7"]
-
 [node name="World" parent="." index="2"]
 tile_map_data = PackedByteArray("AAAAABIABQADAAAAAAABABIABQACAAEAAAACABIABQACAAEAAAADABIABQACAAEAAAAEABIABQACAAEAAAAFABIABQACAAEAAAAGABIABQACAAEAAAAHABIABQACAAEAAAAIABIABQAAAAEAAAAMABIABQACAAAAAAANABIABQACAAEAAAAOABIABQACAAEAAAAPABIABQACAAEAAAAQABIABQACAAEAAAARABIABQACAAEAAAASABIABQACAAEAAAATABIABQACAAEAAAAUABIABQACAAEAAAAVABIABQACAAEAAAAWABIABQACAAEAAAAXABIABQAAAAEAAAAaABIABQACAAAAAAAbABIABQACAAEAAAAcABIABQACAAEAAAAdABIABQAAAAEAAAAgABIABQACAAAAAAAhABIABQACAAEAAAAiABIABQACAAEAAAAjABIABQACAAEAAAAkABIABQACAAEAAAAlABIABQACAAEAAAAmABIABQACAAEAAAAnABIABQABAAEAAAAJABMABQACAAAAAAAKABMABQACAAEAAAALABMABQAAAAEAAAATAAQABQAAAAEAAAASAAQABQACAAEAAAARAAQABQACAAEAAAAQAAQABQACAAEAAAAPAAQABQACAAEAAAAOAAQABQACAAEAAAANAAQABQACAAEAAAAMAAQABQACAAEAAAALAAQABQACAAEAAAAKAAQABQACAAEAAAAJAAQABQACAAEAAAAIAAQABQACAAEAAAAHAAQABQACAAEAAAAGAAQABQACAAEAAAAFAAQABQACAAEAAAAEAAQABQACAAEAAAADAAQABQACAAEAAAACAAQABQACAAEAAAABAAQABQACAAEAAAAcAAsABQAAAAEAAAAbAAsABQACAAEAAAAaAAsABQACAAEAAAAZAAsABQACAAEAAAAYAAsABQACAAEAAAAXAAsABQACAAAAAAATAAsABQAAAAEAAAASAAsABQACAAEAAAARAAsABQACAAEAAAAQAAsABQACAAEAAAAPAAsABQACAAEAAAAOAAsABQACAAEAAAANAAsABQACAAAAAAAnABEABQAFAAAAAAAnABAABQAFAAAAAAAnAA8ABQAFAAAAAAAnAA4ABQAFAAAAAAAnAA0ABQAFAAAAAAAnAAwABQAFAAAAAAAnAAsABQAFAAAAAAAnAAoABQAFAAAAAAAnAAkABQAFAAAAAAAnAAgABQAFAAAAAAAnAAcABQAFAAAAAAAnAAYABQAFAAAAAAAnAAUABQAFAAAAAAAnAAQABQAFAAAAAAAnAAMABQAFAAAAAAAnAAIABQAFAAAAAAAnAAEABQAFAAAAAAAnAAAABQAEAAAAAAAAABEABQAFAAAAAAAAABAABQAFAAAAAAAAAA8ABQAFAAAAAAAAAA4ABQAFAAAAAAAAAA0ABQAFAAAAAAAAAAwABQAFAAAAAAAAAAsABQAFAAAAAAAAAAoABQAFAAAAAAAAAAkABQAFAAAAAAAAAAgABQAFAAAAAAAAAAcABQAFAAAAAAAAAAYABQAFAAAAAAAAAAUABQAFAAAAAAAAAAQABQAHAAAAAAAAAAMABQAFAAAAAAAAAAIABQAFAAAAAAAAAAEABQAFAAAAAAAAAAAABQAEAAAAAAAjABEAWgABAAAAAAAjABAAWgABAAAAAAAjAA8AWgABAAAAAAAiAA4ABQABAAYAAAAhAA4ABQADAAYAAAAgAA4ABQADAAYAAAAfAA4ABQADAAYAAAAeAA4ABQADAAYAAAAdAA4ABQADAAYAAAAcAA4ABQADAAYAAAAbAA4ABQADAAYAAAAaAA4ABQADAAYAAAAZAA4ABQADAAYAAAAYAA4ABQADAAYAAAAXAA4ABQADAAYAAAAWAA4ABQADAAYAAAAVAA4ABQADAAYAAAAUAA4ABQADAAYAAAATAA4ABQACAAYAAAAkAA4ABQACAAYAAAAlAA4ABQADAAYAAAAmAA4ABQABAAYAAAAjAA4AWgABAAAAAAAUAA0AAwAAAAAAAgA=")
+
+[node name="MasonryDetails" type="Node2D" parent="World" index="0" unique_id=1810906934]
+script = ExtResource("masonry_details")
+chapter = 2
+
+[node name="FoliageSway" type="Node2D" parent="World" index="1" unique_id=324616746]
+z_index = 1
+texture_filter = 1
+script = ExtResource("foliage_sway")
+chapter = 2
 
 [node name="Decor" parent="." index="3"]
 tile_map_data = PackedByteArray("AAACAAMAWgAAAAIAAAATAAoAWgAAAAIAAAA=")
@@ -42,14 +56,21 @@ position = Vector2(1050, 576)
 [node name="Exit" parent="Mechanisms" index="1" unique_id=957730506 instance=ExtResource("exit")]
 process_physics_priority = 30
 position = Vector2(140, 63)
+metadata/renders_own_badges = true
 
 [node name="光感应器A" parent="Mechanisms" index="2" unique_id=1788827979 instance=ExtResource("component_light_sensor")]
 position = Vector2(400, 576)
 detection_offset = Vector2(92, -11)
+metadata/renders_own_badges = true
 
 [node name="升降台A" parent="Mechanisms" index="3" unique_id=596012036 instance=ExtResource("component_lift")]
 position = Vector2(336, 576)
 trigger_paths = Array[NodePath]([NodePath("../光感应器A")])
+auto_cycle = true
+metadata/renders_own_badges = true
+
+[node name="Collision" parent="Mechanisms/升降台A" index="0"]
+one_way_collision = true
 
 [node name="光感应器B" parent="Mechanisms" index="4" unique_id=1392149861 instance=ExtResource("component_light_sensor")]
 position = Vector2(788, 352)
@@ -57,10 +78,13 @@ detection_offset = Vector2(92, -11)
 zone = Vector2(96, 70)
 hint_fire = "用火盆的光点亮它"
 hint_lit = "光敏板 B · 光要一直照着"
+metadata/renders_own_badges = true
 
 [node name="升降台B" parent="Mechanisms" index="5" unique_id=1159699 instance=ExtResource("component_lift")]
 position = Vector2(688, 352)
 trigger_paths = Array[NodePath]([NodePath("../光感应器B")])
+auto_cycle = true
+metadata/renders_own_badges = true
 
 [node name="Face" parent="Mechanisms/升降台B" index="1"]
 rail_x = -48.0
@@ -90,4 +114,60 @@ tile_set = ExtResource("kit")
 collision_enabled = false
 navigation_enabled = false
 
+[node name="EdgeDressing" type="TileMapLayer" parent="." index="13" unique_id=928403032]
+z_index = 1
+texture_filter = 1
+tile_map_data = PackedByteArray("AAABAAMADQAAAAIAAAABABEADQAAAAIAAAAmABEADQABAAIAAAASABIADQAIAAIAAAAcABIADQAIAAIAAAAQAAQADQAIAAIAAAAOAAQADQAIAAIAAAAIAAQADQAIAAIAAAAEAAQADQAJAAIAAAACAAQADQAIAAIAAAAOAAsADQAIAAIAAAAnABEADQAKAAIAAAAnABAADQAKAAIAAAAnAA8ADQAKAAIAAAAnAA0ADQAKAAIAAAAnAAkADQAKAAIAAAAnAAQADQAKAAIAAAAnAAMADQAKAAIAAAAnAAEADQAKAAIAAAAAAA0ADQAKAAIAAAAAAAsADQAKAAIAAAAAAAcADQAKAAIAAAAAAAUADQAKAAIAAAAAAAQADQAKAAIAAAAAAAMADQAKAAIAAAA=")
+tile_set = ExtResource("kit")
+collision_enabled = false
+
+[node name="BackgroundProps" type="Node2D" parent="." index="14" unique_id=1031401393]
+z_index = -1
+texture_filter = 1
+
+[node name="DeadSwitchCabinet" type="Sprite2D" parent="BackgroundProps" index="0" unique_id=577302190]
+position = Vector2(546, 558)
+texture = ExtResource("background_props")
+offset = Vector2(0, -32)
+region_enabled = true
+region_rect = Rect2(192, 128, 96, 64)
+
+[node name="BgProp_01_bookshelf_mossy" type="Sprite2D" parent="BackgroundProps" index="1" unique_id=1046933786]
+modulate = Color(0.96, 0.98, 0.96, 0.95)
+position = Vector2(480, 128)
+texture = ExtResource("ch_props_atlas")
+offset = Vector2(0, -48)
+flip_h = true
+region_enabled = true
+region_rect = Rect2(192, 0, 96, 96)
+metadata/celeste_prop = true
+
+[node name="BgProp_02_standing_lamp" type="Sprite2D" parent="BackgroundProps" index="2" unique_id=1911836326]
+modulate = Color(0.96, 0.98, 0.96, 0.95)
+position = Vector2(480, 352)
+texture = ExtResource("ch_props_atlas")
+offset = Vector2(0, -64)
+region_enabled = true
+region_rect = Rect2(288, 0, 64, 128)
+metadata/celeste_prop = true
+
+[node name="BgProp_04_velvet_armchair_torn" type="Sprite2D" parent="BackgroundProps" index="3" unique_id=258271030]
+modulate = Color(0.96, 0.98, 0.96, 0.95)
+position = Vector2(896, 576)
+texture = ExtResource("ch_props_atlas")
+offset = Vector2(0, -32)
+region_enabled = true
+region_rect = Rect2(352, 224, 64, 64)
+metadata/celeste_prop = true
+
+[node name="BgProp_05_clock_grandfather" type="Sprite2D" parent="BackgroundProps" index="4" unique_id=523664561]
+modulate = Color(0.96, 0.98, 0.96, 0.95)
+position = Vector2(1200, 576)
+texture = ExtResource("ch_props_atlas")
+offset = Vector2(0, -48)
+region_enabled = true
+region_rect = Rect2(192, 224, 64, 96)
+metadata/celeste_prop = true
+
+[editable path="Mechanisms/升降台A"]
 [editable path="Mechanisms/升降台B"]
