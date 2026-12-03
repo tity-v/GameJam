@@ -15,6 +15,8 @@ enum Phase { PARKED, RISING, TOP_WAIT, FALLING, BOTTOM_WAIT }
 @export var top_dwell := 1.8
 @export var departure_delay := 0.0
 @export var bottom_dwell := 1.2
+## 默认持续供电时停留在顶部，断开链接才下降；需要自动往返循环的关卡（如 3-2）可显式开启。
+@export var auto_cycle := false
 
 var travel_speed := 0.0
 var powered := false
@@ -72,9 +74,12 @@ func _physics_process(delta: float) -> void:
 				phase = Phase.TOP_WAIT
 				_wait = 0.0
 		Phase.TOP_WAIT:
-			_wait += delta
-			if _wait >= top_dwell or not powered:
+			if not powered:
 				phase = Phase.FALLING
+			elif auto_cycle:
+				_wait += delta
+				if _wait >= top_dwell:
+					phase = Phase.FALLING
 		Phase.FALLING:
 			travel_speed = maxf(travel_speed - fall_accel * delta, -fall_speed)
 			distance = clampf(distance + travel_speed * delta, 0.0, length)
@@ -114,15 +119,17 @@ func _rider_motion_limit(motion: Vector2) -> float:
 		var underneath := not collision.one_way_collision and motion.y > 0.0 and absf(body.position.y - platform_rect.end.y) < 6.0
 		if not riding and not underneath:
 			continue
+		var probe := RectangleShape2D.new()
+		probe.size = Vector2(maxf(4.0, hit.shape.size.x - 2.0), maxf(4.0, hit.shape.size.y - 2.0))
+		var probe_xform := hit.global_transform
+		probe_xform.origin.y += -0.5 if riding else 0.5
 		var query := PhysicsShapeQueryParameters2D.new()
-		query.shape = hit.shape
-		query.transform = hit.global_transform
+		query.shape = probe
+		query.transform = probe_xform
 		query.motion = motion
 		query.collision_mask = 1
 		query.exclude = [get_rid(), actor.get_rid()]
-		query.margin = 1.0
-		if not get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
-			return 0.0
+		query.margin = 0.0
 		var fraction := get_world_2d().direct_space_state.cast_motion(query)
 		limit = minf(limit, fraction[0])
 	return limit

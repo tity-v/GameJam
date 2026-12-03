@@ -174,12 +174,18 @@ func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_release
 	if climbing and jump_pressed:
 		_ladder_regrab_cooldown = 0.18
 		climbing = false
+		_ladder_dropping = true
 		jump_pressed = false
 		_buffer = 0.0
 		_coyote = 0.0
-		velocity.y = 0.0
+		_ramp_on = false
+		velocity = Vector2.ZERO
 		climb_flags = 0
 	if climb_step(delta,axis,climb_flags): return
+	if _ladder_dropping:
+		axis = 0.0
+		velocity.x = 0.0
+		_ramp_on = false
 	# 先补上脚下虚影本帧的位移，否则站在移动的虚影头上会被"抽走"地面
 	if not jump_pressed:
 		_carry()
@@ -227,6 +233,8 @@ func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_release
 
 	velocity.y = minf(velocity.y + _gravity_now() * delta, max_fall_speed)
 	move_and_slide()
+	if is_on_floor():
+		_ladder_dropping = false
 	if not on_ground and is_on_floor() and is_in_group("player"):
 		var drop := global_position.y - fall_apex
 		if drop > 1.0:
@@ -244,12 +252,13 @@ func _after_move(_axis: float) -> void:
 ## 录制起点可能在空中或加速途中，保留当时的短时运动状态。
 var ladder_flags := 0
 var climbing := false
+var _ladder_dropping := false
 var _ladder_regrab_cooldown := 0.0
 @export var climb_speed := 112.0
 var _drop_support: StaticBody2D
 
 func climb_step(dt: float, axis: float, flags: int) -> bool:
-	if is_instance_valid(_drop_support) and (global_position.y + 44 > _drop_support.global_position.y + 10 or not climbing and not (flags & 8)):
+	if is_instance_valid(_drop_support) and (global_position.y + 44 > _drop_support.global_position.y + 10 or (not climbing and not _ladder_dropping and not (flags & 8))):
 		remove_collision_exception_with(_drop_support)
 		_drop_support = null
 	if not climbing and (_ladder_regrab_cooldown > 0.0 or not (flags & (4 | 8 | 16))): return false
@@ -301,11 +310,15 @@ func climb_step(dt: float, axis: float, flags: int) -> bool:
 			move_and_collide(Vector2(0,rise))
 			if absf(feet.y + rise - edge)<1.0:
 				climbing = false
+				_ladder_dropping = false
 				_ladder_regrab_cooldown = 0.18
+				_ramp_on = false
 				velocity = Vector2(axis*max_speed,0)
 				move_and_slide()
 			return true
 	climbing = true
+	_ladder_dropping = false
+	_ramp_on = false
 	_buffer = 0
 	_coyote = 0
 	_set_support(null)
@@ -317,10 +330,15 @@ func climb_step(dt: float, axis: float, flags: int) -> bool:
 	# 脚底要真正到达梯顶的单向碰撞面，提前松开攀爬会滑回去。
 	if dir < 0 and not _is_ladder_cell(map, cell + Vector2i.UP) and global_position.y + 44 <= center.y - 16.0 + 0.05:
 		climbing = false
+		_ladder_dropping = false
 		_ladder_regrab_cooldown = 0.18
-		velocity.y = 0
+		_ramp_on = false
+		velocity = Vector2.ZERO
 	if down and is_on_floor() and not _is_ladder_cell(map, cell + Vector2i.DOWN):
 		climbing = false
+		_ladder_dropping = false
+		_ramp_on = false
+		velocity.x = 0.0
 	return true
 
 func _build_ladder_tops() -> void:
@@ -353,7 +371,7 @@ func _is_ladder_cell(map: TileMapLayer, cell: Vector2i) -> bool:
 
 func capture_motion() -> PackedFloat32Array:
 	return PackedFloat32Array([coyote_time if is_on_floor() else _coyote, _buffer, _ramp_from, _ramp_to,
-		_ramp_rate, _ramp_power, _ramp_dur, _ramp_time, float(_ramp_on), float(climbing), _ladder_regrab_cooldown])
+		_ramp_rate, _ramp_power, _ramp_dur, _ramp_time, float(_ramp_on), float(climbing), _ladder_regrab_cooldown, float(_ladder_dropping)])
 
 func _gravity_now() -> float:
 	return gravity * (fall_gravity_mult if velocity.y > 0.0 else 1.0)
@@ -402,7 +420,6 @@ func _carry() -> void:
 		move_and_collide(_support.get_frame_delta())
 
 
-## 支撑关系变化时通知虚影切换托举姿态；其它组件不需要知道动画细节。
 func _set_support(next: Node2D) -> void:
 	if _support == next:
 		return
@@ -438,6 +455,12 @@ func die() -> void:
 	_coyote = 0.0
 	_set_support(null)
 	_ramp_on = false
+	climbing = false
+	_ladder_dropping = false
+	_ladder_regrab_cooldown = 0.0
+	if is_instance_valid(_drop_support):
+		remove_collision_exception_with(_drop_support)
+		_drop_support = null
 	if _mark != null:
 		_mark.visible = false
 	died.emit()
@@ -478,7 +501,11 @@ func reset_to_spawn() -> void:
 ## respawn() 与 reset_to_spawn() 共用的落点逻辑：位置、速度、各种计时器、贴图状态、相机。
 func _place_at_spawn() -> void:
 	_ladder_regrab_cooldown = 0.0
+	_ladder_dropping = false
 	climbing = false
+	if is_instance_valid(_drop_support):
+		remove_collision_exception_with(_drop_support)
+		_drop_support = null
 	fall_apex = INF
 	is_dead = false
 	_death_time = 0.0

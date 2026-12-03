@@ -16,7 +16,15 @@ static func strongest_dynamic_at(tree: SceneTree, point: Vector2, except: Node =
 		space: PhysicsDirectSpaceState2D = null) -> int:
 	var strongest: int = Data.Strength.NONE
 	for light in tree.get_nodes_in_group("torch_light"):
-		if light == except or (replay_only and not light.get_parent().is_in_group("echo")):
+		var from_echo: bool = (light.get_parent() != null and light.get_parent().is_in_group("echo")) or (light.get("carrier") is Node and light.get("carrier").is_in_group("echo"))
+		if light == except or (replay_only and not from_echo):
+			continue
+		var level := charge_from(light, point, space)
+		if level == Data.Strength.FULL:
+			return level
+		strongest = maxi(strongest, level)
+	for light in tree.get_nodes_in_group("sunbeam"):
+		if light == except or replay_only:
 			continue
 		var level := charge_from(light, point, space)
 		if level == Data.Strength.FULL:
@@ -25,6 +33,8 @@ static func strongest_dynamic_at(tree: SceneTree, point: Vector2, except: Node =
 	return strongest
 
 static func charge_from(light: Node2D, point: Vector2, space: PhysicsDirectSpaceState2D = null) -> int:
+	if light.has_method("light_at"):
+		return int(light.call("light_at", point))
 	var level := strength(light)
 	if level == Data.Strength.NONE:
 		return level

@@ -19,8 +19,14 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	var pressed := false
 	var area := global_transform * Rect2(Vector2.ZERO, block_size)
+	var pressed := _is_pressed(area)
+	if pressed != active:
+		active = pressed
+		$Patch.texture = load("res://assets/mechanisms/pressure_on.png" if active else "res://assets/mechanisms/pressure_off.png")
+		activation_changed.emit(active)
+
+func _is_pressed(area: Rect2) -> bool:
 	for actor in Bounds.actors(get_tree()):
 		if actor.is_in_group("player") and not accepts_player:
 			continue
@@ -28,15 +34,13 @@ func _physics_process(_delta: float) -> void:
 			continue
 		if not Bounds.available(actor):
 			continue
-		var body := Bounds.rect(actor)
-		var feet := body.end.y
-		if body.end.x > area.position.x and body.position.x < area.end.x and feet >= area.position.y - 8 and feet <= area.end.y + 4:
-			pressed = true
-			break
-	if pressed != active:
-		active = pressed
-		$Patch.texture = load("res://assets/mechanisms/pressure_on.png" if active else "res://assets/mechanisms/pressure_off.png")
-		activation_changed.emit(active)
+		if _base_touches_plate(Bounds.rect(actor), area):
+			return true
+	return false
+
+func _base_touches_plate(body: Rect2, area: Rect2) -> bool:
+	return (body.end.x > area.position.x and body.position.x < area.end.x
+		and body.end.y >= area.position.y - 8 and body.end.y <= area.end.y + 4)
 
 
 ## R 用：回到「从未被踩下」的初始状态。

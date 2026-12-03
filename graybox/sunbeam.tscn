@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://graybox/glue/sunbeam.gd" id="logic"]
+[ext_resource type="Script" path="res://graybox/view/sunbeam.gd" id="view"]
+
+[node name="Sunbeam" type="Node2D"]
+script = ExtResource("logic")
+metadata/renders_own_badges = true
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("view")

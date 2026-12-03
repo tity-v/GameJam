@@ -4,10 +4,13 @@ extends Node2D
 ## 站位：本节点在关卡里，process_physics_priority = -10，保证每一帧先推虚影、
 ## 再跑玩家，玩家才能拿到虚影本帧的位移（被带着走）。
 
+signal echo_recorded
+
 const LightData = preload("res://graybox/db/light_components.gd")
 const ECHO_SCENE := preload("res://scenes/echo/echo.tscn")
 ## 上限：场上最多 5 条虚影。满了之后新死的一条顶掉最旧的一条（先进先出）。
 const MAX_ECHOES := 5
+const Q_HOLD_SECONDS := 0.5
 @export_range(1, 5) var room_echo_limit := MAX_ECHOES
 ## 单条轨迹最长帧数（60fps 下 100 秒），防止一直不死把内存吃满。
 ## 做成导出而不是 const：测试要把它调小才能验证（`test_echo_recording_cap.gd`），
@@ -21,6 +24,11 @@ var _player: Node2D
 var _trail := PackedVector2Array()
 var _echoes: Array[Node2D] = []
 var _recording := false
+var recording_paused := false
+var _pause_position := Vector2.ZERO
+var _pause_velocity := Vector2.ZERO
+var _pause_climbing := false
+var _q_hold := -1.0
 var _origin := Vector2.ZERO
 var _velocity := Vector2.ZERO
 var _mid_origin := Vector2.ZERO
@@ -44,15 +52,46 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _q_hold >= 0.0:
+		if not Input.is_action_pressed("remove_latest_echo"):
+			# 暂停菜单可能先收到松键，回到关卡后取消这次按键。
+			_q_hold = -1.0
+		else:
+			_q_hold += _delta
+			if _q_hold >= Q_HOLD_SECONDS:
+				_q_hold = -1.0
+				clear_latest_echo()
+	# 两遍同步：推进前按上一帧/开关状态冻结；推进后立即复测，让当帧步入光束的虚影
+	# 在 brazier(8) / light_sensor(10) 执行前立刻停止供能并消除单帧抖动。
+	_sync_sunbeam_stasis()
 	# 虚影始终在播（玩家死亡动画期间也播，不然会像卡住的雕像）
 	# 播完淡出后**不能**从 `_echoes` 摘掉：玩家每次复活时 `_on_player_respawned()`
 	# 会把场上所有虚影 reset 重播，摘掉就等于少一条能用的人。
 	for e in _echoes:
 		if is_instance_valid(e):
 			e.advance(_delta)
+	_sync_sunbeam_stasis()
+
+func _sync_sunbeam_stasis() -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var frozen := {}
+	for sb in tree.get_nodes_in_group("sunbeam"):
+		if not is_instance_valid(sb):
+			continue
+		if sb.has_method("sync_for_echoes"):
+			sb.sync_for_echoes()
+		if bool(sb.get("opened")) and bool(sb.get("freeze_echoes")):
+			var he: Variant = sb.get("hit_echo")
+			if is_instance_valid(he):
+				frozen[he] = true
+	for e in _echoes:
+		if is_instance_valid(e) and e.has_method("set_stasis"):
+			e.set_stasis(frozen.has(e))
 
 func _record_input(axis: float, pressed: bool, released: bool) -> void:
-	if not _recording: return
+	if not is_recording(): return
 	var limit := maxi(2, max_frames)
 	var cut := ceili(limit * 0.5)
 	if _trail.size() >= limit:
@@ -75,28 +114,64 @@ func _record_input(axis: float, pressed: bool, released: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# 本节点是 PAUSABLE，暂停时这里不会被调用，所以暂停中按 R 不会偷偷清场
 	var reset := event.is_action_pressed("reset_echoes")
-	var remove_latest := event.is_action_pressed("remove_latest_echo") and not event.is_echo()
-	if not reset and not remove_latest:
+	var q_pressed := event.is_action_pressed("remove_latest_echo") and not event.is_echo()
+	var q_released := event.is_action_released("remove_latest_echo")
+	if not reset and not q_pressed and not q_released:
 		return
 	get_viewport().set_input_as_handled()
 	# 通关后按 R 不做事：整关重来是 Win 面板上 Replay 的职责（见 room_controller.reset_room）
 	var level := get_tree().current_scene
 	if level != null and level.get("won") == true:
 		return
-	if remove_latest:
-		clear_latest_echo()
+	if q_pressed:
+		_q_hold = 0.0
+		return
+	if q_released:
+		if _q_hold >= 0.0:
+			_q_hold = -1.0
+			toggle_recording_pause()
 		return
 	get_node("/root/GameSfx").play("reset_room")
 	reset_all()
+
+func is_recording() -> bool:
+	return _recording and not recording_paused
+
+func toggle_recording_pause() -> void:
+	if not is_instance_valid(_player) or _player.is_dead:
+		return
+	recording_paused = not recording_paused
+	if recording_paused:
+		_pause_position = _player.global_position
+		_pause_velocity = _player.velocity
+		_pause_climbing = _player.climbing
+		_flash_hud("已停止记录，短按 Q 继续")
+		return
+	if not _trail.is_empty() and (_player.global_position.distance_to(_pause_position) > 0.5
+		or _player.velocity.distance_to(_pause_velocity) > 1.0
+		or _player.climbing != _pause_climbing):
+		# 停录期间的移动不在录像中，续录从真实位置开始，避免回放时走错路。
+		_trail.clear()
+		get_tree().call_group("color_recorder", "restart_capture")
+		_flash_hud("已从当前位置重新记录")
+	else:
+		_flash_hud("已继续记录")
 
 func clear_latest_echo() -> void:
 	if _echoes.is_empty():
 		return
 	get_tree().call_group("color_recorder", "remove_latest_track")
 	var latest: Node2D = _echoes.pop_back()
-	if is_instance_valid(latest):
-		latest.queue_free()
+	_dispose_echo(latest)
 	_flash_hud("已清除最新虚影")
+
+
+func _dispose_echo(e: Node2D) -> void:
+	if not is_instance_valid(e):
+		return
+	if e.has_method("_set_active"):
+		e.call("_set_active", false)
+	e.queue_free()
 
 
 ## R：把这一关恢复到初始状态——清掉所有虚影、玩家回出生点、机关复位
@@ -110,12 +185,14 @@ func clear_latest_echo() -> void:
 ##   - 人没回出生点就复位机关：下一物理帧压力板会重新检测到人还踩在上面，门立刻又开
 ##   - 复位机关前清录制：不影响正确性，但先放人可以让 HUD 的「虚影已重置」后置，读起来顺
 func reset_all() -> void:
+	_q_hold = -1.0
+	recording_paused = false
 	if _player != null and _player.has_method("reset_to_spawn"):
 		_player.reset_to_spawn()
+	clear_all()
 	var level := get_tree().current_scene
 	if level != null and level.has_method("reset_mechanisms"):
 		level.reset_mechanisms()
-	clear_all()
 
 
 ## R 的"虚影部分"：清掉此前留下的所有虚影，并让这一轮从当下重新开始录。
@@ -125,8 +202,7 @@ func reset_all() -> void:
 func clear_all() -> void:
 	var removed := _echoes.size()
 	for e in _echoes:
-		if is_instance_valid(e):
-			e.queue_free()
+		_dispose_echo(e)
 	_echoes.clear()
 	_trail = PackedVector2Array()
 	# 死亡动画中按 R：录制本来就停着，别把它打开
@@ -150,6 +226,8 @@ func _flash_hud(text: String) -> void:
 func _on_player_died() -> void:
 	_recording = false
 	_add_echo(_trail)
+	if _trail.size() >= 2:
+		echo_recorded.emit()
 
 
 func _on_player_respawned() -> void:
@@ -158,6 +236,7 @@ func _on_player_respawned() -> void:
 	for e in _echoes:
 		if is_instance_valid(e):
 			e.reset()
+	_sync_sunbeam_stasis()
 
 
 func _add_echo(trail: PackedVector2Array) -> void:
@@ -173,7 +252,7 @@ func _add_echo(trail: PackedVector2Array) -> void:
 	while _echoes.size() >= room_echo_limit:
 		var oldest: Node2D = _echoes.pop_front()
 		if is_instance_valid(oldest):
-			oldest.queue_free()
+			_dispose_echo(oldest)
 			replaced = true
 
 	var echo := ECHO_SCENE.instantiate()

@@ -58,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(carrier):
 		if carrier.is_in_group("echo"):
 			if not Bounds.available(carrier) or carrier.get("_fading") == true:
-				reset_mechanism()
+				_drop()
 				return
 			for player in get_tree().get_nodes_in_group("player"):
 				if Bounds.available(player) and not is_instance_valid(player.carried_flashlight) and Bounds.rect(player).intersects(Bounds.rect(carrier).grow(6)):
@@ -95,11 +95,10 @@ func _touches_spike(area: Rect2) -> bool:
 	return false
 
 func _drop() -> void:
-	global_position = Bounds.rect(carrier).get_center()
+	if is_instance_valid(carrier):
+		global_position = Bounds.rect(carrier).get_center()
 	_release()
 	velocity = Vector2.ZERO
-	if is_instance_valid(high_drop_return) and global_position.y < high_drop_ceiling:
-		global_position = high_drop_return.global_position
 	if global_position.y >= return_y or _touches_spike(_body_rect()):
 		reset_mechanism()
 
@@ -111,12 +110,18 @@ func _release() -> void:
 		elif carrier.has_method("_apply_light"):
 			carrier._apply_light()
 	carrier = null
-	$Collision.set_deferred("disabled", false)
+	$Collision.disabled = false
 
 func reset_mechanism() -> void:
 	_release()
 	position = _spawn
 	velocity = Vector2.ZERO
+
+func visual_light_position() -> Vector2:
+	var face := get_node_or_null("Face") as Node2D
+	if face != null:
+		return face.global_position
+	return global_position
 
 func _exit_tree() -> void:
 	if is_instance_valid(carrier) and carrier.carried_flashlight == self:

@@ -14,6 +14,7 @@ var samples: Track
 var tracks: Array = []
 var frame := 0
 var recording := true
+var manager: Node
 var frame_limit := 0
 var track_limit := 0
 func _ready() -> void:
@@ -40,7 +41,7 @@ func _ready() -> void:
 	connect_room.call_deferred()
 
 func connect_room() -> void:
-	var manager := get_tree().get_first_node_in_group("echo_manager")
+	manager = get_tree().get_first_node_in_group("echo_manager")
 	var player := get_tree().get_first_node_in_group("player")
 	if not visual or not manager or not player:
 		set_physics_process(false)
@@ -48,7 +49,7 @@ func connect_room() -> void:
 	frame_limit = maxi(2, manager.max_frames)
 	samples = Track.new(frame_limit)
 	track_limit = manager.max_echoes()
-	player.died.connect(finish_track)
+	manager.echo_recorded.connect(finish_track)
 	player.respawned.connect(rewind)
 	add_to_group("mechanism")
 	add_to_group("color_recorder")
@@ -75,6 +76,9 @@ func remove_latest_track() -> void:
 	var track = tracks.pop_back()
 	if is_instance_valid(track.ghost): track.ghost.queue_free()
 
+func restart_capture() -> void:
+	samples = Track.new(frame_limit)
+
 func rewind() -> void:
 	if source.has_method("reset_mechanism"): source.reset_mechanism()
 	frame = 0
@@ -87,7 +91,7 @@ func reset_mechanism() -> void:
 	rewind()
 func _physics_process(_dt: float) -> void:
 	if not visual or frame_limit == 0: return
-	if recording:
+	if recording and is_instance_valid(manager) and manager.is_recording():
 		var texture = visual.texture if visual is NinePatchRect else null
 		var color := visual.modulate * original_color * tint
 		var shape := source.get_node_or_null("Collision") as CollisionShape2D
