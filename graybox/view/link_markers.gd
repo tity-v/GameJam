@@ -21,7 +21,10 @@ var _t := 0.0
 func _ready() -> void:
 	var raw := FileAccess.get_file_as_string("res://graybox/db/link_markers.json")
 	style = JSON.parse_string(raw) if not raw.is_empty() else {}
-	var palette: Array = style.get("colors", ["#f6c667", "#7de4ec", "#f08fc0", "#7be5a8", "#b69bff", "#ff9a6c", "#7aa8ff", "#ffe399"])
+	var palette: Array = style.get("colors", [
+		"#f6c667", "#6ce3ed", "#f288bc", "#76e6a1", "#b896ff", "#ff9662",
+		"#6ea6ff", "#d8f06a", "#ff6f7d", "#4ad9b8", "#e49cf5", "#f4ebe1",
+	])
 
 	var switch_index := 0
 	var portal_index := 0

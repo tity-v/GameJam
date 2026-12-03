@@ -97,7 +97,6 @@ collision_enabled = false
 
 [node name="Flag_Z1" parent="Mechanisms" unique_id=683702629 instance=ExtResource("6_sro0u")]
 position = Vector2(336, 624)
-accepts_echo = false
 
 [node name="P1" parent="Mechanisms" unique_id=1630851126 instance=ExtResource("8_3dp0p")]
 process_physics_priority = 10
@@ -127,7 +126,6 @@ metadata/renders_own_badges = true
 
 [node name="Flag_Z2" parent="Mechanisms" unique_id=1870257012 instance=ExtResource("6_sro0u")]
 position = Vector2(1248, 464)
-accepts_echo = false
 
 [node name="B2" parent="Mechanisms" unique_id=1048915136 instance=ExtResource("13_ivcw2")]
 position = Vector2(1484, 468)
@@ -172,7 +170,6 @@ metadata/renders_own_badges = true
 
 [node name="Flag_Z3" parent="Mechanisms" unique_id=256607555 instance=ExtResource("6_sro0u")]
 position = Vector2(2360, 304)
-accepts_echo = false
 
 [node name="M3_alcove" type="Marker2D" parent="Mechanisms" unique_id=1424691309]
 position = Vector2(2560, -22)
@@ -211,7 +208,6 @@ cells = Vector2i(1, 11)
 
 [node name="Flag_Z4" parent="Mechanisms" unique_id=1899259398 instance=ExtResource("6_sro0u")]
 position = Vector2(3530, 144)
-accepts_echo = false
 
 [node name="P4_west" parent="Mechanisms" unique_id=1438989103 instance=ExtResource("8_3dp0p")]
 process_physics_priority = 10
@@ -246,7 +242,6 @@ cells = Vector2i(1, 7)
 
 [node name="Flag_Z5" parent="Mechanisms" unique_id=1760228044 instance=ExtResource("6_sro0u")]
 position = Vector2(4376, -16)
-accepts_echo = false
 
 [node name="B5" parent="Mechanisms" unique_id=100607962 instance=ExtResource("13_ivcw2")]
 position = Vector2(4784, -140)
@@ -955,7 +950,7 @@ region_enabled = true
 region_rect = Rect2(64, 128, 64, 96)
 metadata/celeste_prop = true
 
-[connection signal="body_entered" from="Mechanisms/Flag_Z4" to="Mechanisms/F4_far" method="set_physics_process" unbinds=1 binds= [true]]
-[connection signal="body_entered" from="Mechanisms/Flag_Z5" to="Mechanisms/F4_far" method="set_physics_process" unbinds=1 binds= [false]]
+[connection signal="activated" from="Mechanisms/Flag_Z4" to="Mechanisms/F4_far" method="set_physics_process" binds= [true]]
+[connection signal="activated" from="Mechanisms/Flag_Z5" to="Mechanisms/F4_far" method="set_physics_process" binds= [false]]
 [connection signal="body_entered" from="B2_return" to="Mechanisms/B2" method="reset_mechanism" unbinds=1]
 [connection signal="body_entered" from="B5_return" to="Mechanisms/B5" method="reset_mechanism" unbinds=1]

@@ -48,7 +48,6 @@ metadata/renders_own_badges = true
 [node name="B" parent="Mechanisms" index="2" unique_id=106501756 instance=ExtResource("plate")]
 process_physics_priority = 10
 position = Vector2(704, 512)
-accepts_boxes = false
 block_size = Vector2(96, 4)
 metadata/renders_own_badges = true
 

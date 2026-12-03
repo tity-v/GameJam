@@ -153,7 +153,7 @@ func _run() -> void:
 	# ---- 6. 走到平台 B，手电引着火盆 ----
 	print("F2 出发前 liftB=%.0f litB=%s 火盆=%.0f" % [
 		lift_b.position.y, room.get_node("Mechanisms/光感应器B").call("is_lit"), room.get_node("Mechanisms/火盆").get("radii").x])
-	await _walk_to(p, 688.0, 500)
+	await _walk_to(p, 696.0, 500)
 	print("F3 走路中 liftB=%.0f litB=%s 火盆=%.0f" % [
 		lift_b.position.y, room.get_node("Mechanisms/光感应器B").call("is_lit"), room.get_node("Mechanisms/火盆").get("radii").x])
 	await _frames(20)

@@ -71,7 +71,6 @@ metadata/renders_own_badges = true
 
 [node name="Flag" parent="Mechanisms" index="1" unique_id=110889591 instance=ExtResource("flag")]
 position = Vector2(304, 176)
-accepts_echo = false
 
 [node name="Lamp" parent="Mechanisms" index="2" unique_id=1063414340 node_paths=PackedStringArray("high_drop_return") instance=ExtResource("lamp")]
 position = Vector2(235, 191)
@@ -99,8 +98,6 @@ position = Vector2(350, -150)
 [node name="D" parent="Mechanisms" index="7" unique_id=865597220 instance=ExtResource("plate")]
 process_physics_priority = 10
 position = Vector2(320, -32)
-accepts_boxes = false
-accepts_player = false
 block_size = Vector2(80, 4)
 metadata/renders_own_badges = true
 
@@ -205,7 +202,6 @@ script = ExtResource("view")
 
 [node name="Checkpoint" parent="." index="14" unique_id=1049604944 instance=ExtResource("flag")]
 position = Vector2(497, 305)
-accepts_echo = false
 
 [node name="EdgeDressing" type="TileMapLayer" parent="." index="15" unique_id=1064305189]
 z_index = 1

@@ -18,9 +18,16 @@ class Lamp extends Node2D:
 		return LightData.Strength.FULL if can_power else LightData.Strength.HALF
 
 
-@export var body_size := Vector2(30,44):
+@export var body_size := Vector2(22, 44):
 	set(value):
 		body_size = value.max(Vector2.ONE)
+		if is_node_ready():
+			fit_visuals()
+## 头顶可踩平台在身体宽度两侧各外扩的宽容像素（总宽 = body_size.x + top_width_padding）。
+## 保持身宽 22px 便于进 32px 一格坑，同时头顶维持 30px（贴合 32px 视觉肩宽）确保踩头手感稳健。
+@export var top_width_padding := 8.0:
+	set(value):
+		top_width_padding = maxf(0.0, value)
 		if is_node_ready():
 			fit_visuals()
 @export var hold_duration: float = 0.0
@@ -67,6 +74,7 @@ func _ready() -> void:
 	_motor.collision_mask = 5
 	add_child(_motor)
 	_motor.add_collision_exception_with(self)
+	_hit.name = "Collision"
 	_hit.shape = RectangleShape2D.new()
 	_motor.add_child(_hit)
 	_lamp = Lamp.new()
@@ -235,6 +243,8 @@ func animation_motor() -> CharacterBody2D:
 func fit_visuals() -> void:
 	(_hit.shape as RectangleShape2D).size = body_size
 	_hit.position = body_size / 2
+	if _lamp != null:
+		_lamp.position = body_size * 0.5
 	for s: Sprite2D in [_body, _cross]:
 		if s == null or s.texture == null:
 			continue
@@ -245,9 +255,9 @@ func fit_visuals() -> void:
 		if ts.x <= 0.0 or ts.y <= 0.0:
 			continue
 		s.scale = Vector2(body_size.x / ts.x, body_size.y / ts.y)
-	# 可踩薄片跟着身体宽度走：身体变宽而薄片不变，边缘就会踩空
+	# 可踩薄片在身体宽度基础上保留适度托举余量（不超出视觉肩宽），兼顾窄坑通行与踩头手感
 	if _top != null and _top.shape is RectangleShape2D:
 		var shape := _top.shape.duplicate() as RectangleShape2D
-		shape.size = Vector2(body_size.x, TOP_HEIGHT)
+		shape.size = Vector2(body_size.x + top_width_padding, TOP_HEIGHT)
 		_top.shape = shape
 		_top.position = Vector2(body_size.x * 0.5, TOP_HEIGHT * 0.5)

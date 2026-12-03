@@ -25,6 +25,9 @@ shader_parameter/primary_count = 32
 shader_parameter/faint_reveal_cap = 0.46
 shader_parameter/drift = 0.0
 shader_parameter/falloff = 1.0
+shader_parameter/beam_starts = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/beam_ends = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/beam_count = 0
 shader_parameter/mask_rect = Vector4(0, 0, 1, 1)
 shader_parameter/has_edge_mask = false
 

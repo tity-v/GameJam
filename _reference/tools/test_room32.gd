@@ -101,7 +101,7 @@ func _case_flashlight() -> void:
 	expect(_lamp.carrier == _p, "碰到就捡起来（不需要按键）")
 	expect(_lamp.get("radii") == Vector2(120, 180), "捡到后照明 120/180")
 	expect(_lamp.light_strength() == 2, "捡到后才能供能")
-	expect(_pickup.global_position.distance_to(_p.global_position + Vector2(16,22)) < 3.0, "手电跟着人物移动")
+	expect(_pickup.global_position.distance_to(_p.global_position + Vector2(11,22)) < 3.0, "手电跟着人物移动")
 	expect(_p.carried_flashlight == _pickup, "玩家携带实体手电")
 
 
@@ -188,7 +188,7 @@ func _case_brazier() -> void:
 	expect(not _sensor_b.call("is_lit"), "板 B 跟着灭")
 
 	# 站到平台 B 上（手电到火盆 64px）
-	_p.position = Vector2(688, 308)
+	_p.position = Vector2(696, 308)
 	await _frames(20)
 	expect(_brazier.get("phase") == 1 or _brazier.get("lit"), "手电照到火盆 → 引燃")
 	await _frames(70)

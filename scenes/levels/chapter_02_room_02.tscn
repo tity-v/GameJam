@@ -87,10 +87,8 @@ cells = Vector2i(1, 7)
 
 [node name="K" parent="Mechanisms" index="9" unique_id=445726321 instance=ExtResource("plate")]
 process_physics_priority = 10
-position = Vector2(1088, 538)
+position = Vector2(1088, 542)
 accepts_boxes = true
-accepts_player = false
-accepts_echo = false
 block_size = Vector2(64, 4)
 metadata/renders_own_badges = true
 

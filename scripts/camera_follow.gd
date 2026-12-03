@@ -7,8 +7,8 @@ extends Camera2D
 @export var target_path: NodePath
 ## 玩家中心在屏幕上的固定横坐标。原游戏取 400。
 @export var anchor_x: float = 400.0
-## 玩家节点原点是包围盒左上角，取中心需要补半径（宽 28 → 14）
-@export var target_center_offset_x: float = 14.0
+## 玩家节点原点是包围盒左上角，取中心需要补半径（宽 22 → 11）
+@export var target_center_offset_x: float = 11.0
 ## 相机中心。1280x704 视口 → (640, 352)；垂直锁定用它
 @export var center: Vector2 = Vector2(640, 352)
 

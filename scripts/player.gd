@@ -257,8 +257,15 @@ var _ladder_regrab_cooldown := 0.0
 @export var climb_speed := 112.0
 var _drop_support: StaticBody2D
 
+func _body_size() -> Vector2:
+	var col := get_node_or_null("Collision") as CollisionShape2D
+	if col != null and col.shape is RectangleShape2D:
+		return (col.shape as RectangleShape2D).size
+	return Vector2(22.0, 44.0)
+
 func climb_step(dt: float, axis: float, flags: int) -> bool:
-	if is_instance_valid(_drop_support) and (global_position.y + 44 > _drop_support.global_position.y + 10 or (not climbing and not _ladder_dropping and not (flags & 8))):
+	var body := _body_size()
+	if is_instance_valid(_drop_support) and (global_position.y + body.y > _drop_support.global_position.y + 10 or (not climbing and not _ladder_dropping and not (flags & 8))):
 		remove_collision_exception_with(_drop_support)
 		_drop_support = null
 	if not climbing and (_ladder_regrab_cooldown > 0.0 or not (flags & (4 | 8 | 16))): return false
@@ -274,7 +281,7 @@ func climb_step(dt: float, axis: float, flags: int) -> bool:
 	if map == null:
 		climbing = false
 		return false
-	var feet := global_position + Vector2(15,44)
+	var feet := global_position + Vector2(body.x * 0.5, body.y)
 	var cell := map.local_to_map(map.to_local(feet-Vector2(0,2)))
 	var down := bool(flags & 8)
 	if not _is_ladder_cell(map, cell) and (down or climbing): cell.y += 1

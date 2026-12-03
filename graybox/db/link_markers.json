@@ -1,5 +1,18 @@
 {
-  "colors": ["#f6c667", "#7de4ec", "#f08fc0", "#7be5a8", "#b69bff", "#ff9a6c", "#7aa8ff", "#ffe399"],
+  "colors": [
+    "#f6c667",
+    "#6ce3ed",
+    "#f288bc",
+    "#76e6a1",
+    "#b896ff",
+    "#ff9662",
+    "#6ea6ff",
+    "#d8f06a",
+    "#ff6f7d",
+    "#4ad9b8",
+    "#e49cf5",
+    "#f4ebe1"
+  ],
   "size": 7,
   "gap": 4,
   "offset": 5,

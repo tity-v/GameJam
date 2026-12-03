@@ -60,8 +60,6 @@ metadata/renders_own_badges = true
 [node name="C" parent="Mechanisms" index="3" unique_id=573730221 instance=ExtResource("plate")]
 process_physics_priority = 10
 position = Vector2(204, 352)
-accepts_boxes = false
-accepts_echo = false
 block_size = Vector2(72, 4)
 metadata/renders_own_badges = true
 
@@ -92,8 +90,6 @@ metadata/renders_own_badges = true
 [node name="J" parent="Mechanisms" index="8" unique_id=1710854137 instance=ExtResource("plate")]
 process_physics_priority = 10
 position = Vector2(768, 570)
-accepts_boxes = false
-accepts_player = false
 block_size = Vector2(96, 4)
 metadata/renders_own_badges = true
 
@@ -111,9 +107,7 @@ metadata/renders_own_badges = true
 
 [node name="B" parent="Mechanisms" index="12" unique_id=1615626582 instance=ExtResource("plate")]
 process_physics_priority = 10
-position = Vector2(736, 346)
-accepts_boxes = false
-accepts_player = false
+position = Vector2(736, 350)
 block_size = Vector2(128, 4)
 metadata/renders_own_badges = true
 
