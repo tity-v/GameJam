@@ -24,6 +24,13 @@ const STEEL := Color("#657a87")
 const REVEAL := Color("#6f8390")
 const GLAZE := Color("#b4c4cb")
 const LIGHT := Color("#d1dbdd")
+var _t := 0.0
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_t += delta
+	queue_redraw()
 
 func panel(x: float, y: float, w: float, h: float, color: Color) -> void:
 	draw_rect(Rect2(x,y,w,h), color)
@@ -50,6 +57,16 @@ func draw_window() -> void:
 	panel(x-4,y-2,w+8,h+8,Color("#718793"))
 	panel(x,y,w,h,GLAZE)
 	panel(x,y,w, h*0.36,Color("#becdd2"))
+	for ci in 2:
+		var cw := 78.0 + ci * 28.0
+		var ch := 6.0 if ci == 0 else 4.0
+		var speed := 2.4 + ci * 1.1
+		var cx := x + fposmod(_t * speed + ci * (w * 0.52), w + cw) - cw
+		var cy := y + 14.0 + ci * 18.0
+		var lx := maxf(float(x), cx)
+		var rx := minf(float(x + w), cx + cw)
+		if rx > lx:
+			panel(lx, cy, rx - lx, ch, Color(0.84, 0.89, 0.91, 0.22 - ci * 0.05))
 	var horizon := y+h-18
 	for i in range(count*2):
 		var left := x+floori(i*w/float(count*2))
@@ -84,7 +101,7 @@ func draw_window() -> void:
 	panel(x-7,y+h+8,w+18,4,REVEAL)
 	var start := Vector2(torn+4,y+h+12)
 	var ray := PackedVector2Array([start,start+Vector2(step-11,0),start+Vector2(step+118,220),start+Vector2(128,220)])
-	var lit := Color(0.84,0.89,0.89,0.18)
+	var lit := Color(0.84,0.89,0.89,0.18 + 0.018 * sin(_t * 0.55))
 	var faded := Color(lit,0)
 	draw_polygon(ray,PackedColorArray([lit,lit,faded,faded]))
 

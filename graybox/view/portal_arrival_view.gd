@@ -49,56 +49,77 @@ func _draw() -> void:
 			any_open = true
 			break
 
-	var pulse := 0.88 + 0.12 * sin(_t * 2.8)
-	var alpha := 1.0 if any_open else 0.42
+	var step_f := floorf(_t * 12.0)
+	var step_t := step_f / 12.0
+	var pulse_px := 1.0 if (any_open and sin(step_t * 2.8) > 0.0) else 0.0
+	var alpha := 1.0 if any_open else 0.45
 	var glow := col.lightened(0.22)
+	var dark_rim := Color(0.07, 0.09, 0.14, 0.88)
 
-	# 1. 柔和外光晕
 	if any_open:
-		draw_circle(Vector2.ZERO, 22.0 * pulse, Color(col.r, col.g, col.b, 0.08))
-		draw_circle(Vector2.ZERO, 13.0 * pulse, Color(col.r, col.g, col.b, 0.14))
+		ThemeUtil.draw_px_glow_box(self, Vector2.ZERO, 19 + int(pulse_px), 19 + int(pulse_px), Color(col.r, col.g, col.b, 0.07))
+		ThemeUtil.draw_px_glow_box(self, Vector2.ZERO, 12, 12, Color(col.r, col.g, col.b, 0.13))
 
-	# 2. 旋转双层断点光环（表示「接收落点」，区别于传送门本体的竖向门框）
-	var rot := _t * (0.95 if any_open else 0.25)
-	for i in 3:
-		var a0 := rot + i * TAU / 3.0
-		draw_arc(Vector2.ZERO, 14.5, a0, a0 + 1.25, 14, Color(col.r, col.g, col.b, 0.58 * alpha), 1.4, true)
-	for i in 2:
-		var a1 := -rot * 1.4 + i * PI
-		draw_arc(Vector2.ZERO, 9.5, a1, a1 + 1.8, 12, Color(glow.r, glow.g, glow.b, 0.72 * alpha), 1.1, true)
-
-	# 3. 四角微小瞄准锚标（极细、克制）
-	var d := 17.5
-	var arm := 3.5
-	var tick_col := Color(glow.r, glow.g, glow.b, 0.55 * alpha)
+	var d := 14.0 + pulse_px
+	var arm := 5.0
+	var tick_col := Color(glow.r, glow.g, glow.b, 0.82 * alpha)
 	for sx: float in [-1.0, 1.0]:
 		for sy: float in [-1.0, 1.0]:
-			var corner := Vector2(sx * d, sy * d)
-			draw_line(corner, corner + Vector2(-sx * arm, 0), tick_col, 1.0, true)
-			draw_line(corner, corner + Vector2(0, -sy * arm), tick_col, 1.0, true)
+			var cx := sx * d
+			var cy := sy * d
+			var hx := cx - arm if sx > 0.0 else cx
+			var vx := cx - 2.0 if sx > 0.0 else cx
+			var hy := cy - 2.0 if sy > 0.0 else cy
+			var vy := cy - arm if sy > 0.0 else cy
+			ThemeUtil.draw_px_rect(self, hx - 1.0, hy - 1.0, arm + 2.0, 4.0, dark_rim)
+			ThemeUtil.draw_px_rect(self, vx - 1.0, vy - 1.0, 4.0, arm + 2.0, dark_rim)
+			ThemeUtil.draw_px_rect(self, hx, hy, arm, 2.0, tick_col)
+			ThemeUtil.draw_px_rect(self, vx, vy, 2.0, arm, tick_col)
 
-	# 4. 汇聚的微小浮尘（3 颗沿轨道向内收敛）
+	var rot := step_t * (1.1 if any_open else 0.3)
+	for i in 3:
+		var a0 := rot + float(i) * TAU / 3.0
+		ThemeUtil.draw_px_arc_dots(self, Vector2.ZERO, 11.0, 11.0, a0, a0 + 1.15, Color(col.r, col.g, col.b, 0.54 * alpha), 2)
+
+	var active_dir := int(step_f / 1.5) % 4
+	var dirs := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
+	for i in 4:
+		var pt := ThemeUtil.snap(dirs[i] * 11.0)
+		var is_lead := any_open and i == active_dir
+		ThemeUtil.draw_px_rect(self, pt.x - 1.0, pt.y - 1.0, 4.0, 4.0, dark_rim)
+		ThemeUtil.draw_px_rect(
+			self,
+			pt.x,
+			pt.y,
+			2.0,
+			2.0,
+			Color(1.0, 0.99, 0.94, 0.95) if is_lead else Color(col.r, col.g, col.b, 0.55 * alpha)
+		)
+
 	if any_open:
 		for i in 3:
-			var ph := fmod(_t * 0.55 + i * 0.333, 1.0)
-			var ang := _t * 1.2 + i * TAU / 3.0
-			var dist := lerpf(21.0, 4.0, ph)
-			var mp := Vector2(cos(ang), sin(ang)) * dist
-			var ma := sin(ph * PI) * 0.75
-			draw_circle(mp, 1.4, Color(1.0, 0.98, 0.94, ma))
+			var ph := fmod(step_t * 0.55 + float(i) * 0.333, 1.0)
+			var ang := step_t * 1.1 + float(i) * TAU / 3.0
+			var dist := lerpf(18.0, 5.0, ph)
+			var mp := ThemeUtil.snap(Vector2(cos(ang), sin(ang)) * dist)
+			var ma := sin(ph * PI) * 0.85
+			if ma > 0.15:
+				ThemeUtil.draw_px_rect(self, mp.x, mp.y, 2.0, 2.0, Color(1.0, 0.98, 0.94, ma))
 
-	# 5. 中心嵌入对应传送门的几何符文（多入口共用一落点时横排展示）
 	if badges.size() == 1:
-		draw_circle(Vector2.ZERO, 6.2, Color(0.08, 0.10, 0.16, 0.72))
-		ThemeUtil.draw_rune_glyph(self, Vector2.ZERO, int(primary.shape), 4.6, glow * Color(1, 1, 1, alpha), any_open)
+		ThemeUtil.draw_px_rect(self, -5.0, -6.0, 10.0, 12.0, Color(0.08, 0.10, 0.16, 0.84))
+		ThemeUtil.draw_px_rect(self, -6.0, -5.0, 12.0, 10.0, Color(0.08, 0.10, 0.16, 0.84))
+		ThemeUtil.draw_rune_glyph(self, Vector2.ZERO, int(primary.shape), 4.4, glow * Color(1.0, 1.0, 1.0, alpha), any_open)
 		if any_open:
-			ThemeUtil.draw_rune_glyph(self, Vector2.ZERO, int(primary.shape), 2.3, Color(1.0, 0.98, 0.94, 0.85), true)
+			ThemeUtil.draw_px_rect(self, 0.0, 0.0, 1.0, 1.0, Color(1.0, 0.98, 0.94, 0.90))
 	else:
-		ThemeUtil.draw_badge_strip(self, Vector2.ZERO, badges, 4.0, 11.0, false, _t)
+		ThemeUtil.draw_badge_strip(self, Vector2.ZERO, badges, 3.8, 10.5, false, _t)
 
-	# 6. 到达瞬间的柔和扩散涟漪
 	if _ripple > 0.0:
 		var prog := 1.0 - _ripple
-		var rr := lerpf(10.0, 32.0, prog)
-		draw_arc(Vector2.ZERO, rr, 0.0, TAU, 24, Color(1.0, 0.97, 0.90, _ripple * 0.75), 1.8 * _ripple, true)
-		draw_circle(Vector2.ZERO, lerpf(16.0, 6.0, prog), Color(col.r, col.g, col.b, _ripple * 0.25))
+		var rr := int(lerpf(9.0, 26.0, prog))
+		ThemeUtil.draw_px_ring(self, Vector2.ZERO, rr, Color(1.0, 0.97, 0.90, _ripple * 0.80), 2)
+		if _ripple > 0.4:
+			for d_vec in dirs:
+				var sp: Vector2 = d_vec * float(rr)
+				ThemeUtil.draw_px_sparkle(self, sp, 1, Color(col.r, col.g, col.b, _ripple * 0.8), Color(1.0, 0.98, 0.92, _ripple))

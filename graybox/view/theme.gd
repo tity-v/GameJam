@@ -143,7 +143,149 @@ static func draw_badge_strip(
 		draw_rune_socket(canvas, pos, badges[i], radius, pulse_t)
 
 
-## 绘制单个嵌入式符文凹槽：深色金属嵌框 + 几何符文 + 激活时双层柔光。
+static func snap(v: Vector2, step := 1.0) -> Vector2:
+	return Vector2(floorf(v.x / step) * step, floorf(v.y / step) * step)
+
+
+static func draw_px_rect(canvas: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
+	canvas.draw_rect(Rect2(floorf(x), floorf(y), maxf(1.0, floorf(w)), maxf(1.0, floorf(h))), col)
+
+
+static func draw_px_sparkle(
+	canvas: CanvasItem,
+	center: Vector2,
+	arm: int,
+	col: Color,
+	core_col := Color(1.0, 0.99, 0.92, 0.95)
+) -> void:
+	var c := snap(center)
+	if arm >= 1:
+		canvas.draw_rect(Rect2(c.x - float(arm), c.y, float(arm * 2 + 1), 1.0), col)
+		canvas.draw_rect(Rect2(c.x, c.y - float(arm), 1.0, float(arm * 2 + 1)), col)
+	if arm >= 3:
+		canvas.draw_rect(Rect2(c.x, c.y, 2.0, 2.0), core_col)
+	else:
+		canvas.draw_rect(Rect2(c.x, c.y, 1.0, 1.0), core_col)
+
+
+static func draw_px_ring(
+	canvas: CanvasItem,
+	center: Vector2,
+	radius: int,
+	col: Color,
+	pixel_size := 2
+) -> void:
+	if radius <= 1:
+		return
+	var c := snap(center)
+	var pstep := float(maxi(1, pixel_size))
+	var steps := maxi(16, radius * 4)
+	var seen := {}
+	for i in steps:
+		var ang := float(i) * TAU / float(steps)
+		var px := floorf((c.x + cos(ang) * float(radius)) / pstep) * pstep
+		var py := floorf((c.y + sin(ang) * float(radius)) / pstep) * pstep
+		var key := Vector2i(int(px), int(py))
+		if seen.has(key):
+			continue
+		seen[key] = true
+		canvas.draw_rect(Rect2(px, py, pstep, pstep), col)
+
+
+static func draw_px_glow_box(
+	canvas: CanvasItem,
+	center: Vector2,
+	rx: int,
+	ry: int,
+	col: Color
+) -> void:
+	if rx <= 1 or ry <= 1:
+		return
+	var c := snap(center)
+	var cut := mini(2, mini(rx - 1, ry - 1))
+	if cut >= 2:
+		canvas.draw_rect(Rect2(c.x - float(rx - 2), c.y - float(ry), float((rx - 2) * 2), 1.0), col)
+		canvas.draw_rect(Rect2(c.x - float(rx - 1), c.y - float(ry - 1), float((rx - 1) * 2), 1.0), col)
+		canvas.draw_rect(Rect2(c.x - float(rx), c.y - float(ry - 2), float(rx * 2), float((ry - 2) * 2)), col)
+		canvas.draw_rect(Rect2(c.x - float(rx - 1), c.y + float(ry - 2), float((rx - 1) * 2), 1.0), col)
+		canvas.draw_rect(Rect2(c.x - float(rx - 2), c.y + float(ry - 1), float((rx - 2) * 2), 1.0), col)
+	else:
+		canvas.draw_rect(Rect2(c.x - float(rx - 1), c.y - float(ry), float((rx - 1) * 2), 1.0), col)
+		canvas.draw_rect(Rect2(c.x - float(rx), c.y - float(ry - 1), float(rx * 2), float((ry - 1) * 2)), col)
+		canvas.draw_rect(Rect2(c.x - float(rx - 1), c.y + float(ry - 1), float((rx - 1) * 2), 1.0), col)
+
+
+static func draw_px_arc_dots(
+	canvas: CanvasItem,
+	center: Vector2,
+	rx: float,
+	ry: float,
+	a0: float,
+	a1: float,
+	col: Color,
+	pixel_size := 2
+) -> void:
+	var c := snap(center)
+	var pstep := float(maxi(1, pixel_size))
+	var steps := maxi(6, int(ceilf(absf(a1 - a0) * maxf(rx, ry) / pstep)) + 2)
+	var seen := {}
+	for i in steps + 1:
+		var t := float(i) / float(steps)
+		var ang := lerpf(a0, a1, t)
+		var px := floorf((c.x + cos(ang) * rx) / pstep) * pstep
+		var py := floorf((c.y + sin(ang) * ry) / pstep) * pstep
+		var key := Vector2i(int(px), int(py))
+		if seen.has(key):
+			continue
+		seen[key] = true
+		canvas.draw_rect(Rect2(px, py, pstep, pstep), col)
+
+
+static func draw_wood_plaque(
+	canvas: CanvasItem,
+	center: Vector2,
+	badges: Array,
+	pal: Dictionary,
+	pulse_t := 0.0,
+	anchor_bottom_y := 0.0
+) -> void:
+	if badges.is_empty():
+		return
+	var spacing := 11.0
+	var inner_w := maxi(16, int(badges.size() * spacing) + 4)
+	var pw := float(inner_w + 4)
+	var ph := 14.0
+	var c := snap(center)
+	var x0 := floorf(c.x - pw * 0.5)
+	var y0 := floorf(c.y - ph * 0.5)
+
+	var f_dark: Color = pal.frame_dark
+	var f_light: Color = pal.frame_light
+	var w_dark: Color = pal.wood_dark
+	var w_mid: Color = pal.wood_mid
+	var w_hi: Color = pal.wood_hi
+
+	var strap_top := y0 + ph - 1.0
+	var strap_bot := anchor_bottom_y + 1.0
+	if strap_bot > strap_top:
+		var strap_h := strap_bot - strap_top
+		for sx in [x0 + 3.0, x0 + pw - 5.0]:
+			draw_px_rect(canvas, sx, strap_top, 2.0, strap_h, f_dark)
+			draw_px_rect(canvas, sx, strap_top, 1.0, strap_h, Color(f_light.r, f_light.g, f_light.b, 0.72))
+
+	var body_col := w_mid.lerp(w_hi, 0.28)
+	draw_px_rect(canvas, x0 + 1.0, y0, pw - 2.0, ph, w_dark)
+	draw_px_rect(canvas, x0, y0 + 1.0, pw, ph - 2.0, w_dark)
+	draw_px_rect(canvas, x0 + 1.0, y0 + 1.0, pw - 2.0, ph - 2.0, body_col)
+	draw_px_rect(canvas, x0 + 1.0, y0 + 1.0, pw - 2.0, 1.0, w_hi.lightened(0.12))
+	draw_px_rect(canvas, x0 + 1.0, y0 + ph - 2.0, pw - 2.0, 1.0, w_dark.darkened(0.22))
+	draw_px_rect(canvas, x0 + 2.0, y0 + floorf(ph * 0.5), pw - 4.0, 1.0, Color(w_dark.r, w_dark.g, w_dark.b, 0.24))
+	draw_px_rect(canvas, x0 + 2.0, y0 + 2.0, 1.0, 1.0, f_light)
+	draw_px_rect(canvas, x0 + pw - 3.0, y0 + 2.0, 1.0, 1.0, f_light)
+
+	draw_badge_strip(canvas, Vector2(c.x, c.y), badges, 3.2, spacing, false, pulse_t)
+
+
 static func draw_rune_socket(
 	canvas: CanvasItem,
 	pos: Vector2,
@@ -152,30 +294,39 @@ static func draw_rune_socket(
 	pulse_t := 0.0,
 	draw_bezel := true
 ) -> void:
+	var p := snap(pos)
 	var col: Color = badge.get("color", Color("#f6c667"))
 	var shape: int = int(badge.get("shape", 0)) % 6
 	var lit := is_badge_lit(badge)
-	var breath := 0.88 + 0.12 * sin(pulse_t * 3.2 + float(shape) * 1.1)
+	var step_t := floorf(pulse_t * 10.0) / 10.0
+	var breath_hi := sin(step_t * 3.2 + float(shape) * 1.1) > 0.0
 
 	if draw_bezel:
-		# 凹槽外圈（金属框）+ 内底
-		canvas.draw_circle(pos, radius + 1.6, Color(0.07, 0.09, 0.13, 0.92))
-		canvas.draw_arc(pos, radius + 1.4, 0.0, TAU, 16, col.lerp(Color(0.55, 0.62, 0.68), 0.55) * Color(1, 1, 1, 0.55 if not lit else 0.9), 1.0, true)
+		var hr := floorf(radius + 1.5)
+		var rim_col := col.lerp(Color(0.55, 0.62, 0.68), 0.50) * Color(1.0, 1.0, 1.0, 0.92 if lit else 0.55)
+		var bg_col := Color(0.07, 0.09, 0.13, 0.94)
+		canvas.draw_rect(Rect2(p.x - hr + 1.0, p.y - hr, hr * 2.0 - 2.0, hr * 2.0), bg_col)
+		canvas.draw_rect(Rect2(p.x - hr, p.y - hr + 1.0, hr * 2.0, hr * 2.0 - 2.0), bg_col)
+		canvas.draw_rect(Rect2(p.x - hr + 1.0, p.y - hr, hr * 2.0 - 2.0, 1.0), rim_col)
+		canvas.draw_rect(Rect2(p.x - hr + 1.0, p.y + hr - 1.0, hr * 2.0 - 2.0, 1.0), rim_col)
+		canvas.draw_rect(Rect2(p.x - hr, p.y - hr + 1.0, 1.0, hr * 2.0 - 2.0), rim_col)
+		canvas.draw_rect(Rect2(p.x + hr - 1.0, p.y - hr + 1.0, 1.0, hr * 2.0 - 2.0), rim_col)
 
 	if lit:
-		# 点亮态：双层柔和外晕 + 明亮主色 + 奶白高光芯
-		canvas.draw_circle(pos, radius * 2.15 * breath, Color(col.r, col.g, col.b, 0.14))
-		canvas.draw_circle(pos, radius * 1.35, Color(col.r, col.g, col.b, 0.28))
-		draw_rune_glyph(canvas, pos, shape, radius * 0.86, col.lightened(0.22), true)
-		draw_rune_glyph(canvas, pos, shape, radius * 0.45, Color(1.0, 0.98, 0.92, 0.85), true)
+		var halo_r := floorf(radius + (2.0 if breath_hi else 1.0))
+		var halo_c := Color(col.r, col.g, col.b, 0.28)
+		canvas.draw_rect(Rect2(p.x - halo_r, p.y - halo_r, halo_r * 2.0, 1.0), halo_c)
+		canvas.draw_rect(Rect2(p.x - halo_r, p.y + halo_r - 1.0, halo_r * 2.0, 1.0), halo_c)
+		canvas.draw_rect(Rect2(p.x - halo_r, p.y - halo_r, 1.0, halo_r * 2.0), halo_c)
+		canvas.draw_rect(Rect2(p.x + halo_r - 1.0, p.y - halo_r, 1.0, halo_r * 2.0), halo_c)
+		draw_rune_glyph(canvas, p, shape, radius * 0.85, col.lightened(0.24), true)
+		canvas.draw_rect(Rect2(p.x, p.y, 1.0, 1.0), Color(1.0, 0.98, 0.92, 0.92))
 	else:
-		# 待机态：柔和半暗符文线框，清晰可辨配对关系但不刺眼
 		var dim := col.lerp(Color(0.30, 0.35, 0.42), 0.25)
-		draw_rune_glyph(canvas, pos, shape, radius * 0.84, Color(dim.r, dim.g, dim.b, 0.88), false)
-		canvas.draw_circle(pos, radius * 0.24, Color(col.r, col.g, col.b, 0.55))
+		draw_rune_glyph(canvas, p, shape, radius * 0.82, Color(dim.r, dim.g, dim.b, 0.90), false)
+		canvas.draw_rect(Rect2(p.x, p.y, 1.0, 1.0), Color(col.r, col.g, col.b, 0.65))
 
 
-## 纯几何符文绘制（无底托，可用于传送门冠饰、落点光阵等）。
 static func draw_rune_glyph(
 	canvas: CanvasItem,
 	pos: Vector2,
@@ -184,61 +335,62 @@ static func draw_rune_glyph(
 	col: Color,
 	filled := false
 ) -> void:
-	var w := maxf(1.2, r * 0.34)
+	var p := snap(pos)
+	var w := maxf(1.0, floorf(r * 0.34))
 	match shape % 6:
 		RuneShape.DIAMOND:
 			var pts := PackedVector2Array([
-				pos + Vector2(0, -r), pos + Vector2(r * 0.82, 0),
-				pos + Vector2(0, r), pos + Vector2(-r * 0.82, 0),
+				p + Vector2(0, -r), p + Vector2(r * 0.82, 0),
+				p + Vector2(0, r), p + Vector2(-r * 0.82, 0),
 			])
 			if filled:
 				canvas.draw_colored_polygon(pts, col)
 			else:
 				pts.append(pts[0])
-				canvas.draw_polyline(pts, col, w, true)
+				canvas.draw_polyline(pts, col, w, false)
 		RuneShape.RING:
-			canvas.draw_arc(pos, r * 0.82, 0.0, TAU, 18, col, w, true)
+			canvas.draw_arc(p, r * 0.82, 0.0, TAU, 12, col, w, false)
 			if filled:
-				canvas.draw_circle(pos, r * 0.38, col)
+				canvas.draw_rect(Rect2(p.x - 1.0, p.y - 1.0, 2.0, 2.0), col)
 		RuneShape.CHEVRON:
 			var pts := PackedVector2Array([
-				pos + Vector2(0, -r * 0.92),
-				pos + Vector2(r * 0.88, r * 0.72),
-				pos + Vector2(-r * 0.88, r * 0.72),
+				p + Vector2(0, -r * 0.92),
+				p + Vector2(r * 0.88, r * 0.72),
+				p + Vector2(-r * 0.88, r * 0.72),
 			])
 			if filled:
 				canvas.draw_colored_polygon(pts, col)
 			else:
 				pts.append(pts[0])
-				canvas.draw_polyline(pts, col, w, true)
+				canvas.draw_polyline(pts, col, w, false)
 		RuneShape.STAR:
 			var pts := PackedVector2Array([
-				pos + Vector2(0, -r),
-				pos + Vector2(r * 0.28, -r * 0.28),
-				pos + Vector2(r, 0),
-				pos + Vector2(r * 0.28, r * 0.28),
-				pos + Vector2(0, r),
-				pos + Vector2(-r * 0.28, r * 0.28),
-				pos + Vector2(-r, 0),
-				pos + Vector2(-r * 0.28, -r * 0.28),
+				p + Vector2(0, -r),
+				p + Vector2(r * 0.28, -r * 0.28),
+				p + Vector2(r, 0),
+				p + Vector2(r * 0.28, r * 0.28),
+				p + Vector2(0, r),
+				p + Vector2(-r * 0.28, r * 0.28),
+				p + Vector2(-r, 0),
+				p + Vector2(-r * 0.28, -r * 0.28),
 			])
 			if filled:
 				canvas.draw_colored_polygon(pts, col)
 			else:
 				pts.append(pts[0])
-				canvas.draw_polyline(pts, col, w * 0.85, true)
+				canvas.draw_polyline(pts, col, w * 0.9, false)
 		RuneShape.HEX:
 			var pts := PackedVector2Array()
 			for k in 6:
 				var a := -PI * 0.5 + k * TAU / 6.0
-				pts.append(pos + Vector2(cos(a), sin(a)) * r * 0.9)
+				pts.append(p + Vector2(cos(a), sin(a)) * r * 0.9)
 			if filled:
 				canvas.draw_colored_polygon(pts, col)
 			else:
 				pts.append(pts[0])
-				canvas.draw_polyline(pts, col, w, true)
+				canvas.draw_polyline(pts, col, w, false)
 		RuneShape.BAR:
-			var rect := Rect2(pos - Vector2(r * 0.42, r * 0.88), Vector2(r * 0.84, r * 1.76))
+			var rect := Rect2(floorf(p.x - r * 0.42), floorf(p.y - r * 0.88), maxf(2.0, floorf(r * 0.84)), maxf(3.0, floorf(r * 1.76)))
 			if filled:
 				canvas.draw_rect(rect, col)
 			else:

@@ -44,58 +44,78 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var pal := ThemeUtil.palette(get_parent())
-	var col := UNLIT_COLOR.lerp(LIT_COLOR, _lit_blend)
+	var parent := get_parent()
+	var pal := ThemeUtil.palette(parent)
+	var badges := ThemeUtil.get_badges(parent, "switch")
+	var powered := true
+	if not badges.is_empty():
+		if parent != null and not parent.get_meta(&"renders_own_badges", false):
+			parent.set_meta(&"renders_own_badges", true)
+		for b in badges:
+			if not ThemeUtil.is_badge_lit(b):
+				powered = false
+				break
+	var base_unlit := UNLIT_COLOR if powered else Color("#7d8594")
+	var col := base_unlit.lerp(LIT_COLOR, _lit_blend)
 	var hi := col.lightened(0.32)
 	var breath := 0.88 + 0.12 * sin(_t * 3.0)
 
-	# 1. 柔光光晕（点亮后显著增强，像黑暗中的小风灯）
-	var halo_r := lerpf(11.0, 22.0, _lit_blend) * breath
-	var halo_a := lerpf(0.08, 0.18, _lit_blend)
-	draw_circle(Vector2(-4.5, -16.0), halo_r, Color(col.r, col.g, col.b, halo_a))
-	draw_circle(Vector2(-4.5, -16.0), halo_r * 0.52, Color(hi.r, hi.g, hi.b, halo_a * 1.4))
+	var step_t := floorf(_t * 12.0) / 12.0
+	var f_dark: Color = pal.frame_dark
 
-	# 2. 底座与细铁柱
-	draw_rect(Rect2(-9.5, 12.5, 10.0, 3.0), pal.frame_dark)
-	draw_rect(Rect2(-8.0, 11.0, 7.0, 2.0), pal.frame_mid)
-	draw_rect(Rect2(-5.8, -16.0, 2.6, 28.0), pal.frame_mid)
-	draw_line(Vector2(-5.2, -16.0), Vector2(-5.2, 12.0), pal.frame_light, 1.0)
+	ThemeUtil.draw_px_rect(self, -10.0, 12.0, 11.0, 3.0, f_dark)
+	ThemeUtil.draw_px_rect(self, -8.0, 10.0, 7.0, 2.0, pal.frame_mid)
+	ThemeUtil.draw_px_rect(self, -6.0, -16.0, 3.0, 28.0, pal.frame_mid)
+	ThemeUtil.draw_px_rect(self, -6.0, -16.0, 1.0, 28.0, pal.frame_light)
 
-	# 3. 随微风轻摆的燕尾旗布（分段正弦波动）
-	var w1 := sin(_t * 3.4) * 1.1
-	var w2 := sin(_t * 3.4 - 1.1) * 1.9
-	var flag_pts := PackedVector2Array([
-		Vector2(-3.2, -14.5),
-		Vector2(4.0, -14.2 + w1 * 0.7),
-		Vector2(13.5, -13.5 + w2),
-		Vector2(9.2, -9.5 + w2 * 0.75),
-		Vector2(13.0, -5.2 + w2),
-		Vector2(4.0, -5.4 + w1 * 0.7),
-		Vector2(-3.2, -5.0),
-	])
-	draw_colored_polygon(flag_pts, col)
-	# 旗面上沿柔和亮边
-	draw_polyline(PackedVector2Array([
-		Vector2(-3.2, -14.2), Vector2(4.0, -13.9 + w1 * 0.7), Vector2(13.2, -13.3 + w2),
-	]), Color(hi.r, hi.g, hi.b, 0.8), 1.1, true)
-	draw_polyline(PackedVector2Array([
-		Vector2(-3.2, -14.5), Vector2(13.5, -13.5 + w2), Vector2(9.2, -9.5 + w2 * 0.75),
-		Vector2(13.0, -5.2 + w2), Vector2(-3.2, -5.0),
-	]), Color(pal.frame_dark.r, pal.frame_dark.g, pal.frame_dark.b, 0.55), 1.0, true)
+	var rim_col := Color(f_dark.r, f_dark.g, f_dark.b, 0.78)
+	var hi_col := Color(hi.r, hi.g, hi.b, 0.90)
+	for c_idx in 17:
+		var px := -3.0 + float(c_idx)
+		var frac := float(c_idx) / 16.0
+		var dy := roundf(sin(step_t * 4.4 - frac * 2.4) * (1.8 * frac))
+		var ty := -15.0 + dy
+		if c_idx < 12:
+			ThemeUtil.draw_px_rect(self, px, ty, 1.0, 11.0, rim_col)
+			ThemeUtil.draw_px_rect(self, px, ty + 1.0, 1.0, 9.0, col)
+			ThemeUtil.draw_px_rect(self, px, ty + 1.0, 1.0, 1.0, hi_col)
+		else:
+			var notch := 1.0 if c_idx <= 13 else (2.0 if c_idx <= 15 else 3.0)
+			var up_h := 5.0 - notch
+			var dn_top := ty + 5.0 + notch + 1.0
+			var dn_h := (ty + 11.0) - dn_top
+			if up_h >= 2.0:
+				ThemeUtil.draw_px_rect(self, px, ty, 1.0, up_h + 1.0, rim_col)
+				if up_h >= 3.0:
+					ThemeUtil.draw_px_rect(self, px, ty + 1.0, 1.0, up_h - 1.0, col)
+					ThemeUtil.draw_px_rect(self, px, ty + 1.0, 1.0, 1.0, hi_col)
+			if dn_h >= 2.0:
+				ThemeUtil.draw_px_rect(self, px, dn_top - 1.0, 1.0, dn_h + 1.0, rim_col)
+				if dn_h >= 3.0:
+					ThemeUtil.draw_px_rect(self, px, dn_top, 1.0, dn_h - 1.0, col)
 
-	# 4. 柱顶玻璃微光灯头
-	var finial := Vector2(-4.5, -17.5)
-	draw_circle(finial, 3.4, pal.frame_dark)
-	draw_circle(finial, 2.3, col)
-	draw_circle(finial + Vector2(-0.6, -0.6), 1.0, Color(1.0, 0.99, 0.94, 0.9))
+	var finial := Vector2(-5.0, -18.0)
+	ThemeUtil.draw_px_glow_box(self, finial, 7, 7, Color(col.r, col.g, col.b, lerpf(0.07, 0.16, _lit_blend)))
+	ThemeUtil.draw_px_rect(self, finial.x - 3.0, finial.y - 3.0, 7.0, 7.0, f_dark)
+	ThemeUtil.draw_px_rect(self, finial.x - 2.0, finial.y - 2.0, 5.0, 5.0, col)
+	ThemeUtil.draw_px_rect(self, finial.x - 1.0, finial.y - 1.0, 2.0, 2.0, Color(1.0, 0.99, 0.94, 0.92))
+	if _lit_blend > 0.35 and int(floorf(_t * 12.0)) % 6 < 2:
+		ThemeUtil.draw_px_sparkle(self, finial, 4, Color(hi.r, hi.g, hi.b, 0.55 * _lit_blend))
 
-	# 5. 点亮后的缓升小光点 + 激活瞬间扩散环
 	if _lit_blend > 0.2:
 		for i in 3:
-			var ph := fmod(_t * 0.45 + i * 0.33, 1.0)
-			var mp := Vector2(-4.5 + sin(ph * 7.0 + i) * 6.0, -16.0 - ph * 18.0)
-			draw_circle(mp, 1.25 * (1.0 - ph * 0.5), Color(hi.r, hi.g, hi.b, sin(ph * PI) * 0.8 * _lit_blend))
+			var ph := fmod(step_t * 0.45 + float(i) * 0.33, 1.0)
+			var mp := ThemeUtil.snap(Vector2(-5.0 + sin(ph * 7.0 + float(i)) * 5.0, -19.0 - ph * 16.0))
+			var ma := sin(ph * PI) * 0.85 * _lit_blend
+			if ma > 0.15:
+				ThemeUtil.draw_px_rect(self, mp.x, mp.y, 2.0, 2.0, Color(hi.r, hi.g, hi.b, ma))
 
 	if _burst > 0.0:
 		var prog := 1.0 - _burst
-		draw_arc(finial, lerpf(4.0, 24.0, prog), 0.0, TAU, 22, Color(1.0, 0.99, 0.94, _burst * 0.85), 1.8 * _burst, true)
+		ThemeUtil.draw_px_ring(self, finial, int(lerpf(5.0, 20.0, prog)), Color(1.0, 0.99, 0.94, _burst * 0.88), 2)
+
+	if not badges.is_empty():
+		var spacing := 8.8
+		var bw := badges.size() * spacing + 4.5
+		draw_rect(Rect2(-4.0 - bw * 0.5, 2.0, bw, 10.0), Color(pal.frame_dark.r, pal.frame_dark.g, pal.frame_dark.b, 0.92))
+		ThemeUtil.draw_badge_strip(self, Vector2(-4.0, 7.0), badges, 3.0, spacing, false, _t)
