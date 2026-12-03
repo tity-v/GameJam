@@ -15,13 +15,9 @@ func visual_glow() -> Vector4:
 	return Vector4(dock.x, dock.y, 12.0 * flame, 68.0 * flame)
 
 func _draw() -> void:
-	plate(-224,-1312,1280,1568,Color("#142022"))
-	for i in 16:
-		var x := -224 + i * 83
-		var roof := -810 + (i * 107) % 551
-		plate(x,roof,71,704-roof,Color("#0d1719"))
-		plate(x+10,roof-11,44,12,Color("#0e191b"))
-	plate(0,-1312,832,1568,BLACK)
+	# 塔井外左右越界留边保持纯黑，中央 [0..832] 通透显露 BackWall 与神庙工厂立柱远景。
+	plate(-224,-1312,224,1568,Color.BLACK)
+	plate(832,-1312,224,1568,Color.BLACK)
 	for x in [52, 185, 287, 473, 616, 755]:
 		bar(x,-1312,x,224,IRON,4)
 	for i in rod_levels.size():

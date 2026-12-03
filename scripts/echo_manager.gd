@@ -5,6 +5,8 @@ extends Node2D
 ## 再跑玩家，玩家才能拿到虚影本帧的位移（被带着走）。
 
 signal echo_recorded
+signal echo_removed_by_hold(slot_index: int)
+signal recording_pause_changed(paused: bool)
 
 const LightData = preload("res://graybox/db/light_components.gd")
 const ECHO_SCENE := preload("res://scenes/echo/echo.tscn")
@@ -25,9 +27,6 @@ var _trail := PackedVector2Array()
 var _echoes: Array[Node2D] = []
 var _recording := false
 var recording_paused := false
-var _pause_position := Vector2.ZERO
-var _pause_velocity := Vector2.ZERO
-var _pause_climbing := false
 var _q_hold := -1.0
 var _origin := Vector2.ZERO
 var _velocity := Vector2.ZERO
@@ -53,8 +52,8 @@ func _ready() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if _q_hold >= 0.0:
-		if not Input.is_action_pressed("remove_latest_echo"):
-			# 暂停菜单可能先收到松键，回到关卡后取消这次按键。
+		if not is_instance_valid(_player) or _player.is_dead or bool(_player.get("input_locked")) or not Input.is_action_pressed("remove_latest_echo"):
+			# 暂停菜单、死亡或转场锁输入时取消本次长按，避免死后或切场后误删虚影。
 			_q_hold = -1.0
 		else:
 			_q_hold += _delta
@@ -124,12 +123,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if level != null and level.get("won") == true:
 		return
 	if q_pressed:
-		_q_hold = 0.0
+		if is_instance_valid(_player) and not _player.is_dead and not bool(_player.get("input_locked")):
+			_q_hold = 0.0
 		return
 	if q_released:
 		if _q_hold >= 0.0:
 			_q_hold = -1.0
-			toggle_recording_pause()
+			pause_recording()
 		return
 	get_node("/root/GameSfx").play("reset_room")
 	reset_all()
@@ -137,32 +137,43 @@ func _unhandled_input(event: InputEvent) -> void:
 func is_recording() -> bool:
 	return _recording and not recording_paused
 
-func toggle_recording_pause() -> void:
-	if not is_instance_valid(_player) or _player.is_dead:
+func _clear_current_trail() -> void:
+	_trail = PackedVector2Array()
+	_origin = Vector2.ZERO
+	_velocity = Vector2.ZERO
+	_motion = PackedFloat32Array()
+	_mid_origin = Vector2.ZERO
+	_mid_velocity = Vector2.ZERO
+	_mid_motion = PackedFloat32Array()
+
+func _set_recording_paused(paused: bool) -> void:
+	if recording_paused == paused:
 		return
-	recording_paused = not recording_paused
+	recording_paused = paused
+	recording_pause_changed.emit(recording_paused)
+
+func pause_recording() -> void:
+	if not is_instance_valid(_player) or _player.is_dead or bool(_player.get("input_locked")) or not _recording:
+		return
 	if recording_paused:
-		_pause_position = _player.global_position
-		_pause_velocity = _player.velocity
-		_pause_climbing = _player.climbing
-		_flash_hud("已停止记录，短按 Q 继续")
+		_flash_hud("本次记录已暂停，下次死亡后自动恢复")
 		return
-	if not _trail.is_empty() and (_player.global_position.distance_to(_pause_position) > 0.5
-		or _player.velocity.distance_to(_pause_velocity) > 1.0
-		or _player.climbing != _pause_climbing):
-		# 停录期间的移动不在录像中，续录从真实位置开始，避免回放时走错路。
-		_trail.clear()
-		get_tree().call_group("color_recorder", "restart_capture")
-		_flash_hud("已从当前位置重新记录")
-	else:
-		_flash_hud("已继续记录")
+	_set_recording_paused(true)
+	_clear_current_trail()
+	get_tree().call_group("color_recorder", "restart_capture")
+	_flash_hud("已暂停本次记录，下次死亡不生成虚影")
+
+func toggle_recording_pause() -> void:
+	pause_recording()
 
 func clear_latest_echo() -> void:
 	if _echoes.is_empty():
 		return
+	var removed_index := _echoes.size() - 1
 	get_tree().call_group("color_recorder", "remove_latest_track")
 	var latest: Node2D = _echoes.pop_back()
 	_dispose_echo(latest)
+	echo_removed_by_hold.emit(removed_index)
 	_flash_hud("已清除最新虚影")
 
 
@@ -186,7 +197,7 @@ func _dispose_echo(e: Node2D) -> void:
 ##   - 复位机关前清录制：不影响正确性，但先放人可以让 HUD 的「虚影已重置」后置，读起来顺
 func reset_all() -> void:
 	_q_hold = -1.0
-	recording_paused = false
+	_set_recording_paused(false)
 	if _player != null and _player.has_method("reset_to_spawn"):
 		_player.reset_to_spawn()
 	clear_all()
@@ -204,7 +215,7 @@ func clear_all() -> void:
 	for e in _echoes:
 		_dispose_echo(e)
 	_echoes.clear()
-	_trail = PackedVector2Array()
+	_clear_current_trail()
 	# 死亡动画中按 R：录制本来就停着，别把它打开
 	if _player != null and not _player.is_dead:
 		_recording = true
@@ -224,14 +235,21 @@ func _flash_hud(text: String) -> void:
 
 
 func _on_player_died() -> void:
+	var skip_echo := recording_paused
 	_recording = false
-	_add_echo(_trail)
-	if _trail.size() >= 2:
+	_q_hold = -1.0
+	if skip_echo:
+		_clear_current_trail()
+		get_tree().call_group("color_recorder", "restart_capture")
+		_set_recording_paused(false)
+		return
+	if _add_echo(_trail):
 		echo_recorded.emit()
 
 
 func _on_player_respawned() -> void:
-	_trail = PackedVector2Array()
+	_clear_current_trail()
+	_set_recording_paused(false)
 	_recording = true
 	for e in _echoes:
 		if is_instance_valid(e):
@@ -239,11 +257,11 @@ func _on_player_respawned() -> void:
 	_sync_sunbeam_stasis()
 
 
-func _add_echo(trail: PackedVector2Array) -> void:
-	get_node("/root/GameSfx").play("echo_created")
+func _add_echo(trail: PackedVector2Array) -> bool:
 	# 一出生就死（轨迹太短）不留虚影，没有意义
 	if trail.size() < 2:
-		return
+		return false
+	get_node("/root/GameSfx").play("echo_created")
 
 	# 满员：先清掉**最早生成**的那一条再放新的（_echoes 是 FIFO 队列，
 	# pop_front 拿到的就是最早；正在"死亡淡出"尚未消失的也算在内，
@@ -270,11 +288,24 @@ func _add_echo(trail: PackedVector2Array) -> void:
 	# 满员替换要让玩家知道，否则会以为"新死的这次没留下虚影"
 	if replaced:
 		_flash_hud("虚影已满 %d 条，替换最早的一条" % room_echo_limit)
+	return true
 
 
 ## 调试/后续关卡会用到
 func echo_count() -> int:
 	return _echoes.size()
+
+
+func q_hold_progress() -> float:
+	if _q_hold < 0.0 or _echoes.is_empty():
+		return 0.0
+	if not is_instance_valid(_player) or _player.is_dead:
+		return 0.0
+	return clampf(_q_hold / Q_HOLD_SECONDS, 0.0, 1.0)
+
+
+func is_recording_paused() -> bool:
+	return recording_paused
 
 
 ## HUD 右端「回声 n / max」用

@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://bj4wjs1olvodg" path="res://assets/actors/player_death_cross.png" id="3_cross"]
 [ext_resource type="Script" uid="uid://bmgqunxedhigt" path="res://scripts/hitbox_debug.gd" id="4_debug"]
 [ext_resource type="Script" uid="uid://bbmnuo4jrtv8j" path="res://scripts/character_portrait.gd" id="5_portrait"]
+[ext_resource type="Script" path="res://scripts/record_pause_clock.gd" id="6_pause_clock"]
 
 [sub_resource type="RectangleShape2D" id="1_shape"]
 size = Vector2(22, 44)
@@ -34,3 +35,10 @@ shape = SubResource("1_shape")
 [node name="HitboxDebug" type="Node2D" parent="." unique_id=427385533]
 script = ExtResource("4_debug")
 feet_line = true
+
+[node name="RecordPauseClock" type="Node2D" parent="."]
+visible = false
+z_index = 22
+texture_filter = 1
+position = Vector2(11, -18)
+script = ExtResource("6_pause_clock")
