@@ -207,6 +207,22 @@ func run() -> void:
 	session.dialog.hide()
 	await command("clear_confirmed")
 	expect(session.flow.completed.is_empty() and store.read_record("settings").data.volume == 42.0, "清进度保留设置")
+
+	var clk_init: Dictionary = session.settings_clock_info()
+	expect(clk_init.time_text == "09:00" and clk_init.caption == "第 1 章", "初始设置挂钟指向 09:00 第 1 章")
+	session.flow.current = 7
+	var clk_ch2: Dictionary = session.settings_clock_info()
+	expect(clk_ch2.time_text == "22:00" and clk_ch2.caption == "第 2 章", "第 2 章设置挂钟指向 22:00")
+	session.flow.current = 12
+	var clk_ch3: Dictionary = session.settings_clock_info()
+	expect(clk_ch3.time_text == "02:00" and clk_ch3.caption == "第 3 章", "第 3 章设置挂钟指向 02:00")
+	var ch4_expected := ["04:30", "05:15", "06:00", "06:45", "07:30"]
+	for slot in range(5):
+		session.flow.current = 15 + slot
+		var clk4: Dictionary = session.settings_clock_info()
+		expect(clk4.time_text == ch4_expected[slot] and clk4.caption == "第 4 章 · %d/5" % (slot + 1), "第 4 章第 %d 关时间标注准确" % (slot + 1))
+	session.flow.current = -1
+
 	var path := store.directory.path_join("progress.cfg")
 	var bad := FileAccess.open(path, FileAccess.WRITE)
 	bad.store_string("[record]\nversion=99\n")

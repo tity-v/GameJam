@@ -2,13 +2,14 @@ extends "res://frontend/view/page.gd"
 
 const BACKGROUND = preload("res://frontend/assets/home_background.jpg")
 const FLASH_BACKGROUND = preload("res://frontend/assets/home_flash.jpg")
-const FONT = preload("res://frontend/assets/NotoSansSC-Medium.otf")
+const FONT = preload("res://frontend/db/ui_font.tres")
 const ATMOSPHERE = preload("res://scenes/levels/atmosphere/atmosphere.gd")
 const INK := Color("d9e0e3")
 const ACCENT := Color("a5c9c3")
 const PARALLAX_MARGIN := Vector2(28.0, 18.0)
 const PARALLAX_RANGE := Vector2(18.0, 11.0)
 const MENU_PARALLAX := Vector2(3.5, 2.2)
+var reduce_motion := false
 
 var canvas: Control
 var backdrop_clip: Control
@@ -23,12 +24,12 @@ var marker_tween: Tween
 var entry_tween: Tween
 var busy := false
 var selection_initialized := false
-var _entry_done := false
 var _parallax_offset := Vector2.ZERO
 var _mouse_norm := Vector2.ZERO
 var _breath_time := 0.0
 
 func present(model: Dictionary) -> void:
+	reduce_motion = model.get("reduced_motion", false)
 	$Center.hide()
 	$Scrim.hide()
 	canvas = Control.new()
@@ -65,7 +66,8 @@ func present(model: Dictionary) -> void:
 	flash_image.modulate.a = 0.0
 	backdrop_layer.add_child(flash_image)
 
-	_add_home_motes()
+	if not reduce_motion:
+		_add_home_motes()
 
 	var rule := ColorRect.new()
 	rule.position = Vector2(77, 354)
@@ -92,19 +94,20 @@ func present(model: Dictionary) -> void:
 	notice.position = Vector2(77, 625)
 	notice.size = Vector2(410, 48)
 	notice.add_theme_font_override("font", FONT)
-	notice.add_theme_font_size_override("font_size", 15)
+	notice.add_theme_font_size_override("font_size", 12)
+	notice.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_notice(model.get("notice", ""))
 	resized.connect(fit_canvas)
 	fit_canvas()
 	if first_button != null:
 		first_button.grab_focus()
+	if reduce_motion:
+		return
 	canvas.modulate.a = 0.0
 	menu.position.x = 62.0
-	_entry_done = false
 	entry_tween = create_tween().set_parallel(true)
 	entry_tween.tween_property(canvas, "modulate:a", 1.0, 0.55)
 	entry_tween.tween_property(menu, "position:x", 73.0, 0.48).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	entry_tween.chain().tween_callback(func(): _entry_done = true)
 
 func _add_home_motes() -> void:
 	var holder := Node2D.new()
@@ -146,26 +149,17 @@ func _input(event: InputEvent) -> void:
 			)
 
 func _process(delta: float) -> void:
-	if backdrop_layer == null or not is_visible_in_tree():
+	if reduce_motion or backdrop_layer == null or not is_visible_in_tree():
 		return
 	_breath_time += delta
-	var vp_size := get_viewport_rect().size
-	if vp_size.x > 1.0 and vp_size.y > 1.0:
-		var m := get_viewport().get_mouse_position()
-		if m.x > 0.5 or m.y > 0.5:
-			if m.x < vp_size.x - 0.5 and m.y < vp_size.y - 0.5:
-				_mouse_norm = Vector2(
-					clampf((m.x / vp_size.x) * 2.0 - 1.0, -1.0, 1.0),
-					clampf((m.y / vp_size.y) * 2.0 - 1.0, -1.0, 1.0)
-				)
-	var idle_drift := Vector2(sin(_breath_time * 0.42) * 2.8, cos(_breath_time * 0.33) * 1.8)
+	var idle_drift := Vector2(sin(_breath_time * 0.38) * 2.8, cos(_breath_time * 0.30) * 1.8)
 	var target := -_mouse_norm * PARALLAX_RANGE + idle_drift
-	var weight := 1.0 - exp(-delta * 5.2)
+	var weight := 1.0 - exp(-delta * 4.7)
 	_parallax_offset = _parallax_offset.lerp(target, weight)
 	backdrop_layer.position = -PARALLAX_MARGIN + _parallax_offset
-	if _entry_done and menu != null:
-		var menu_shift := _mouse_norm * MENU_PARALLAX
-		menu.position = Vector2(73.0, 374.0) + menu_shift
+	if entry_tween != null and not entry_tween.is_running() and not busy:
+		var menu_target := Vector2(73, 374) + _mouse_norm * MENU_PARALLAX
+		menu.position = menu.position.lerp(menu_target, weight)
 
 func fit_canvas() -> void:
 	var factor := minf(size.x / 1280.0, size.y / 704.0)
@@ -206,6 +200,8 @@ func make_row(item: Dictionary) -> void:
 	button.mouse_entered.connect(func():
 		if not busy and not button.disabled:
 			button.grab_focus())
+	button.button_down.connect(func(): text.position.y = 7)
+	button.button_up.connect(func(): text.position.y = 5)
 	button.pressed.connect(func(): activate(item))
 	if first_button == null and not button.disabled:
 		first_button = button
@@ -220,14 +216,14 @@ func select_row(selected: Button) -> void:
 		var caption: Label = button.get_node("Caption")
 		var active := button == selected
 		var tween := create_tween().set_parallel(true)
-		tween.tween_property(caption, "position:x", 25.0 if active else 19.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tween.tween_property(caption, "modulate:a", 1.0 if active else 0.68, 0.16)
+		tween.tween_property(caption, "position:x", 25.0 if active else 19.0, 0.065).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.tween_property(caption, "modulate:a", 1.0 if active else 0.68, 0.065)
 		row_tweens[button] = tween
 	if marker_tween != null:
 		marker_tween.kill()
 	marker_tween = create_tween().set_parallel(true)
-	marker_tween.tween_property(marker, "position:y", selected.position.y + 10, 0.17).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	marker_tween.tween_property(underline, "position:y", selected.position.y + 42, 0.17).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	marker_tween.tween_property(marker, "position:y", selected.position.y + 10, 0.07).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	marker_tween.tween_property(underline, "position:y", selected.position.y + 42, 0.07).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func activate(item: Dictionary) -> void:
 	if busy:
@@ -237,9 +233,9 @@ func activate(item: Dictionary) -> void:
 	if entry_tween != null:
 		entry_tween.kill()
 	flash_image.modulate.a = 1.0
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.045).timeout
 	var flash_out := create_tween()
-	flash_out.tween_property(flash_image, "modulate:a", 0.0, 0.19)
+	flash_out.tween_property(flash_image, "modulate:a", 0.0, 0.08)
 	await flash_out.finished
 	requested.emit(item.command, item.get("value"))
 	# A new-game confirmation may keep this page alive beneath its dialog.
