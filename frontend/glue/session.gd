@@ -648,6 +648,7 @@ func redraw() -> void:
 	view = PAGES[flow.page].instantiate()
 	view.requested.connect(request)
 	add_child(view)
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if is_instance_valid(dialog):
 		dialog.move_to_front()
 	view.present(page_model())
