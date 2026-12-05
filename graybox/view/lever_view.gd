@@ -64,7 +64,7 @@ func _draw() -> void:
 
 	var dir := Vector2(sin(angle), -cos(angle))
 	var perp := Vector2(cos(angle), sin(angle))
-	var tip := ThemeUtil.snap(dir * 25.0)
+	var tip := dir * 25.0
 	var shaft := PackedVector2Array([
 		-perp * 2.2, perp * 2.2,
 		tip + perp * 1.2, tip - perp * 1.2,
@@ -72,11 +72,14 @@ func _draw() -> void:
 	draw_colored_polygon(shaft, pal.frame_mid)
 	draw_line(-perp * 0.8, tip - perp * 0.4, pal.panel_hi, 1.0, false)
 
-	ThemeUtil.draw_px_rect(self, tip.x - 3.0, tip.y - 4.0, 6.0, 8.0, pal.frame_dark)
-	ThemeUtil.draw_px_rect(self, tip.x - 4.0, tip.y - 3.0, 8.0, 6.0, pal.frame_dark)
-	ThemeUtil.draw_px_rect(self, tip.x - 2.0, tip.y - 3.0, 4.0, 6.0, knob_col)
-	ThemeUtil.draw_px_rect(self, tip.x - 3.0, tip.y - 2.0, 6.0, 4.0, knob_col)
-	ThemeUtil.draw_px_rect(self, tip.x - 2.0, tip.y - 2.0, 2.0, 2.0, Color(1.0, 0.98, 0.94, 0.88 if is_on else 0.45))
+	# 保留球头的像素轮廓，让它作为整体跟随手柄旋转。
+	draw_set_transform(tip)
+	ThemeUtil.draw_px_rect(self, -3.0, -4.0, 6.0, 8.0, pal.frame_dark)
+	ThemeUtil.draw_px_rect(self, -4.0, -3.0, 8.0, 6.0, pal.frame_dark)
+	ThemeUtil.draw_px_rect(self, -2.0, -3.0, 4.0, 6.0, knob_col)
+	ThemeUtil.draw_px_rect(self, -3.0, -2.0, 6.0, 4.0, knob_col)
+	ThemeUtil.draw_px_rect(self, -2.0, -2.0, 2.0, 2.0, Color(1.0, 0.98, 0.94, 0.88 if is_on else 0.45))
+	draw_set_transform(Vector2.ZERO)
 
 	if _spark > 0.0:
 		var prog := 1.0 - _spark

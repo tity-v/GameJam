@@ -145,7 +145,7 @@ close_after_use = false
 metadata/renders_own_badges = true
 
 [node name="West_Landing" type="Marker2D" parent="Mechanisms" unique_id=284258179]
-position = Vector2(153, 620)
+position = Vector2(153, 617)
 
 [node name="G_Exit" parent="Mechanisms" unique_id=1256041924 instance=ExtResource("door")]
 process_physics_priority = 20

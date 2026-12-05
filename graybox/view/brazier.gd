@@ -10,11 +10,13 @@ const FLAME := Color("#ff9a3c")
 const ThemeUtil = preload("res://graybox/view/theme.gd")
 var _t := 0.0
 var _fade := 0.0
+var _can_power := false
 var _burn_remaining := 0.0
 
 func _process(delta: float) -> void:
 	_t += delta
 	_fade = get_parent().flame
+	_can_power = bool(get_parent().get("can_power"))
 	_burn_remaining = get_parent().burn_time_fraction()
 	queue_redraw()
 
@@ -48,7 +50,11 @@ func _draw() -> void:
 
 	var step_f := floorf(_t * 12.0)
 	var step_t := step_f / 12.0
-	ThemeUtil.draw_px_glow_box(self, Vector2(0.0, -21.0), int(14.0 * _fade), int(12.0 * _fade), Color(WARM.r, WARM.g, WARM.b, 0.11 * _fade))
+	if _can_power:
+		ThemeUtil.draw_px_glow_box(self, Vector2(0.0, -21.0), int(14.0 * _fade), int(12.0 * _fade), Color(WARM.r, WARM.g, WARM.b, 0.14 * _fade))
+		draw_arc(Vector2(0.0, -22.0), 13.0 + sin(_t * 6.0) * 1.0, 0.0, TAU, 16, Color(SPARK.r, SPARK.g, SPARK.b, 0.45), 1.5, false)
+	else:
+		ThemeUtil.draw_px_glow_box(self, Vector2(0.0, -21.0), int(10.0 * _fade), int(9.0 * _fade), Color(FLAME.r, FLAME.g, FLAME.b, 0.28 * _fade))
 	var fh := floorf(22.0 * _fade)
 	var fw := floorf(10.0 * _fade)
 	var sw0 := floorf(sin(step_t * 7.0) * 2.0)

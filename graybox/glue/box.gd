@@ -14,6 +14,7 @@ var pending_teleport := Vector2.ZERO
 var falling_speed := 0.0
 var push_action := 0.0
 var last_push_sound_ms := -1000
+var _spike_time := 0.0
 func resize() -> void:
 	$Collision.shape.size = box_size
 	var half := box_size / 2
@@ -27,11 +28,13 @@ func _ready() -> void:
 func reset_mechanism() -> void:
 	sleeping = false
 	has_pending_teleport = false
+	_spike_time = 0.0
 	resetting = true
 func teleport_to(target_pos: Vector2) -> void:
 	sleeping = false
 	has_pending_teleport = true
 	pending_teleport = target_pos
+	_spike_time = 0.0
 	var xform := global_transform
 	xform.origin = target_pos
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, xform)
@@ -43,6 +46,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.linear_velocity = Vector2.ZERO
 		state.angular_velocity = 0
 		push_action = 0
+		_spike_time = 0.0
 		resetting = false
 		return
 	if has_pending_teleport:
@@ -52,9 +56,22 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		state.linear_velocity = Vector2.ZERO
 		state.angular_velocity = 0
 		push_action = 0
+		_spike_time = 0.0
 		has_pending_teleport = false
 		return
 	var body := Rect2(state.transform.origin - box_size / 2, box_size)
+	var in_spikes := false
+	for spike in get_tree().get_nodes_in_group("spike_hazards"):
+		if is_instance_valid(spike) and spike.has_method("damage_rect") and body.intersects(spike.call("damage_rect")):
+			in_spikes = true
+			break
+	if in_spikes and not _on_moving_support(state) and state.linear_velocity.length() < 25.0:
+		_spike_time += state.step
+		if _spike_time >= 0.5:
+			reset_mechanism()
+			return
+	else:
+		_spike_time = 0.0
 	var push_dir := 0.0
 	# 主角与虚影共用侧面间隙、输入方向和目标速度判定。
 	for actor in Bounds.actors(get_tree()):

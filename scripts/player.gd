@@ -54,8 +54,10 @@ signal respawned
 @export var max_fall_speed: float = 850.0
 
 @export_group("死亡与重生")
-## 原 world.death_duration。死亡动画时长，结束后在重生点复活。
-@export var death_duration: float = 1.3
+## 原 world.death_duration。遇刺/摔落死亡动画时长，结束后在重生点复活。
+@export var death_duration: float = 0.60
+## 按 E 主动留影的快速重生时长，避免打断解谜心流。
+@export var voluntary_echo_duration: float = 0.25
 ## 原版死亡时的最低不透明度（maxf(0.18, 1 - t/duration)）。
 @export var death_min_alpha: float = 0.18
 ## 掉落超过这个 y 判定为摔死（原版同样在 y > 750 时 die）。
@@ -70,12 +72,20 @@ signal respawned
 ## 想把重生点挪到别处，改关卡里的标记即可，不用动这里。
 var respawn_position: Vector2 = Vector2.ZERO
 var is_dead := false
+var _active_death_duration: float = 0.60
+const RESPAWN_CAMERA_SECONDS := 0.18
+var _respawn_camera: Camera2D
+var _respawn_camera_tween: Tween
+var _respawn_camera_offset := Vector2.ZERO
+var _respawn_camera_smoothing := false
 
 var _death_time := 0.0
 var _sprite: Sprite2D
 var _mark: Sprite2D
 var _coyote := 0.0
 var _buffer := 0.0
+## 出生或重放切片第 0 帧的强制落地状态（-1 = 实时查询 is_on_floor，0/1 = 覆写本帧），避免传送前残留落地状态破坏回放同步。
+var _forced_on_floor := -1
 ## 脚下踩着的虚影（如果踩的是地面则为 null）
 var _support: Node2D
 
@@ -144,9 +154,9 @@ func _physics_process(delta: float) -> void:
 		_lock_left = maxf(0.0, _lock_left - delta)
 		if _lock_left <= 0.0:
 			input_locked = false
-	# E 键自杀：随时可用，死亡中按无效
+	# E 键主动留影：快速切换，死亡中按无效
 	if not input_locked and Input.is_action_just_pressed("die"):
-		die()
+		die(true)
 
 	if is_dead:
 		_tick_death(delta)
@@ -181,16 +191,18 @@ func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_release
 		_ramp_on = false
 		velocity = Vector2.ZERO
 		climb_flags = 0
-	if climb_step(delta,axis,climb_flags): return
+	if climb_step(delta,axis,climb_flags):
+		_forced_on_floor = -1
+		return
 	if _ladder_dropping:
 		axis = 0.0
 		velocity.x = 0.0
 		_ramp_on = false
 	# 先补上脚下虚影本帧的位移，否则站在移动的虚影头上会被"抽走"地面
-	if not jump_pressed:
-		_carry()
+	_carry()
 
-	var on_ground := is_on_floor()
+	var on_ground := _is_grounded_now()
+	_forced_on_floor = -1
 	if on_ground: fall_apex = global_position.y
 	fall_apex = minf(fall_apex,global_position.y)
 	var target := axis * max_speed
@@ -210,7 +222,7 @@ func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_release
 	velocity.x = _approach_speed(target, rate, power, delta)
 
 	# 土狼时间：刚踩空的那几帧仍允许起跳
-	if is_on_floor():
+	if on_ground:
 		_coyote = coyote_time
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
@@ -226,12 +238,27 @@ func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_release
 		if is_in_group("player"): get_node("/root/GameSfx").play("jump")
 		_buffer = 0.0
 		_coyote = 0.0
+		_set_support(null)
 
 	# 长按/短按的高度差：只在上升中生效，下落时松键不影响
 	if jump_released and velocity.y < 0.0:
 		velocity.y *= jump_cut
 
 	velocity.y = minf(velocity.y + _gravity_now() * delta, max_fall_speed)
+	if velocity.y < 0.0:
+		var step_up := Vector2(0.0, velocity.y * delta)
+		if test_move(global_transform, step_up):
+			var dirs := [signf(axis), -signf(axis)] if absf(axis) > 0.01 else [1.0, -1.0]
+			var nudged := false
+			for dist in [1.0, 2.0, 3.0, 4.0, 5.0]:
+				for d in dirs:
+					var dx: float = d * dist
+					if not test_move(global_transform, Vector2(dx, 0.0)) and not test_move(global_transform.translated(Vector2(dx, 0.0)), step_up):
+						global_position.x += dx
+						nudged = true
+						break
+				if nudged:
+					break
 	move_and_slide()
 	if is_on_floor():
 		_ladder_dropping = false
@@ -263,42 +290,62 @@ func _body_size() -> Vector2:
 		return (col.shape as RectangleShape2D).size
 	return Vector2(22.0, 44.0)
 
+func _ladder_maps() -> Array[TileMapLayer]:
+	var maps: Array[TileMapLayer] = []
+	var world := get_parent().get_node_or_null("World") as TileMapLayer
+	# 虚影电机位于 EchoManager/Echo 下，向上找到关卡的 World。
+	var ancestor := get_parent().get_parent()
+	while world == null and ancestor != null:
+		world = ancestor.get_node_or_null("World") as TileMapLayer
+		ancestor = ancestor.get_parent()
+	if world != null:
+		maps.append(world)
+	var night := get_tree().get_first_node_in_group("night_ladders") as TileMapLayer
+	if night != null and not maps.has(night):
+		maps.append(night)
+	return maps
+
+func _find_ladder_map_for_cell(cell: Vector2i, maps: Array[TileMapLayer]) -> TileMapLayer:
+	for m in maps:
+		if _is_ladder_cell(m, cell):
+			return m
+	return null
+
 func climb_step(dt: float, axis: float, flags: int) -> bool:
 	var body := _body_size()
 	if is_instance_valid(_drop_support) and (global_position.y + body.y > _drop_support.global_position.y + 10 or (not climbing and not _ladder_dropping and not (flags & 8))):
 		remove_collision_exception_with(_drop_support)
 		_drop_support = null
 	if not climbing and (_ladder_regrab_cooldown > 0.0 or not (flags & (4 | 8 | 16))): return false
-	var map := get_tree().get_first_node_in_group("night_ladders") as TileMapLayer
-	var world_ladders := get_parent().get_node_or_null("World") as TileMapLayer
-	# 虚影电机位于 EchoManager/Echo 下，向上找到关卡的 World。
-	var ancestor := get_parent().get_parent()
-	while world_ladders == null and ancestor != null:
-		world_ladders = ancestor.get_node_or_null("World") as TileMapLayer
-		ancestor = ancestor.get_parent()
-	if world_ladders != null and not world_ladders.get_used_cells_by_id(90, Vector2i(1, 0)).is_empty():
-		map = world_ladders
+	var maps := _ladder_maps()
+	if maps.is_empty():
+		climbing = false
+		return false
+	var ref_map := maps[0]
+	var feet := global_position + Vector2(body.x * 0.5, body.y)
+	var cell := ref_map.local_to_map(ref_map.to_local(feet - Vector2(0, 2)))
+	var down := bool(flags & 8)
+	var map := _find_ladder_map_for_cell(cell, maps)
+	if map == null and (down or climbing):
+		cell.y += 1
+		map = _find_ladder_map_for_cell(cell, maps)
+	if map == null and not climbing:
+		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var nearby: Vector2i = cell + offset
+			var near_map := _find_ladder_map_for_cell(nearby, maps)
+			if near_map != null:
+				var near_center := near_map.to_global(near_map.map_to_local(nearby))
+				if absf(near_center.x - feet.x) <= 20.0 and absf(near_center.y - feet.y) <= 22.0:
+					cell = nearby
+					map = near_map
+					break
 	if map == null:
 		climbing = false
 		return false
-	var feet := global_position + Vector2(body.x * 0.5, body.y)
-	var cell := map.local_to_map(map.to_local(feet-Vector2(0,2)))
-	var down := bool(flags & 8)
-	if not _is_ladder_cell(map, cell) and (down or climbing): cell.y += 1
-	if not _is_ladder_cell(map, cell) and not climbing:
-		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var nearby: Vector2i = cell + offset
-			var near_center := map.to_global(map.map_to_local(nearby))
-			if _is_ladder_cell(map, nearby) and absf(near_center.x-feet.x)<=20.0 and absf(near_center.y-feet.y)<=22.0:
-				cell = nearby
-				break
-	if not _is_ladder_cell(map, cell):
-		climbing = false
-		return false
 	var center := map.to_global(map.map_to_local(cell))
-	if not climbing and not down and not _is_ladder_cell(map, cell + Vector2i.UP) and feet.y <= center.y - 16.0 + 0.05:
+	if not climbing and not down and _find_ladder_map_for_cell(cell + Vector2i.UP, maps) == null and feet.y <= center.y - 16.0 + 0.05:
 		return false
-	if absf(center.x-feet.x)>20.0:
+	if absf(center.x - feet.x) > 20.0:
 		climbing = false
 		return false
 	if down and not is_instance_valid(_drop_support):
@@ -307,41 +354,42 @@ func climb_step(dt: float, axis: float, flags: int) -> bool:
 				_drop_support = support
 				add_collision_exception_with(support)
 				break
-	var dir := int(down)-int(bool(flags & 4))
+	var dir := int(down) - int(bool(flags & 4))
 	if axis != 0 and climbing:
-		var side := map.local_to_map(map.to_local(feet+Vector2(0,9)))+Vector2i(int(signf(axis)),0)
-		var world := map.get_parent().get_node("World") as TileMapLayer
-		var edge := world.to_global(world.map_to_local(side)).y-16
-		if world.get_cell_source_id(side)>=0 and not _is_ladder_cell(world, side) and absf(feet.y-edge)<10:
-			var rise := move_toward(feet.y,edge,climb_speed*dt)-feet.y
-			move_and_collide(Vector2(0,rise))
-			if absf(feet.y + rise - edge)<1.0:
-				climbing = false
-				_ladder_dropping = false
-				_ladder_regrab_cooldown = 0.18
-				_ramp_on = false
-				velocity = Vector2(axis*max_speed,0)
-				move_and_slide()
-			return true
+		var side := map.local_to_map(map.to_local(feet + Vector2(0, 9))) + Vector2i(int(signf(axis)), 0)
+		var world := map.get_parent().get_node_or_null("World") as TileMapLayer
+		if world != null:
+			var edge := world.to_global(world.map_to_local(side)).y - 16
+			if world.get_cell_source_id(side) >= 0 and _find_ladder_map_for_cell(side, maps) == null and absf(feet.y - edge) < 10:
+				var rise := move_toward(feet.y, edge, climb_speed * dt) - feet.y
+				move_and_collide(Vector2(0, rise))
+				if absf(feet.y + rise - edge) < 1.0:
+					climbing = false
+					_ladder_dropping = false
+					_ladder_regrab_cooldown = 0.18
+					_ramp_on = false
+					velocity = Vector2(axis * max_speed, 0)
+					move_and_slide()
+				return true
 	climbing = true
 	_ladder_dropping = false
 	_ramp_on = false
 	_buffer = 0
 	_coyote = 0
 	_set_support(null)
-	move_and_collide(Vector2(clampf(center.x-feet.x,-climb_speed*dt,climb_speed*dt),0))
-	velocity = Vector2(0,dir*climb_speed)
-	if dir<0 and not _is_ladder_cell(map, cell+Vector2i.UP):
-		velocity.y = maxf(velocity.y,(center.y-16-feet.y)/dt)
+	move_and_collide(Vector2(clampf(center.x - feet.x, -climb_speed * dt, climb_speed * dt), 0))
+	velocity = Vector2(0, dir * climb_speed)
+	if dir < 0 and _find_ladder_map_for_cell(cell + Vector2i.UP, maps) == null:
+		velocity.y = maxf(velocity.y, (center.y - 16 - feet.y) / dt)
 	move_and_slide()
 	# 脚底要真正到达梯顶的单向碰撞面，提前松开攀爬会滑回去。
-	if dir < 0 and not _is_ladder_cell(map, cell + Vector2i.UP) and global_position.y + 44 <= center.y - 16.0 + 0.05:
+	if dir < 0 and _find_ladder_map_for_cell(cell + Vector2i.UP, maps) == null and global_position.y + body.y <= center.y - 16.0 + 0.05:
 		climbing = false
 		_ladder_dropping = false
 		_ladder_regrab_cooldown = 0.18
 		_ramp_on = false
 		velocity = Vector2.ZERO
-	if down and is_on_floor() and not _is_ladder_cell(map, cell + Vector2i.DOWN):
+	if down and is_on_floor() and _find_ladder_map_for_cell(cell + Vector2i.DOWN, maps) == null:
 		climbing = false
 		_ladder_dropping = false
 		_ramp_on = false
@@ -349,36 +397,42 @@ func climb_step(dt: float, axis: float, flags: int) -> bool:
 	return true
 
 func _build_ladder_tops() -> void:
-	for map in [get_parent().get_node_or_null("World"), get_tree().get_first_node_in_group("night_ladders")]:
-		if not map is TileMapLayer:
-			continue
-		var ladder_map := map as TileMapLayer
-		var source := 90 if ladder_map.name == "World" else 0
-		for cell in ladder_map.get_used_cells_by_id(source, Vector2i(1, 0)):
-			if _is_ladder_cell(ladder_map, cell + Vector2i.UP):
-				continue
-			var top := ladder_map.to_global(ladder_map.map_to_local(cell)) + Vector2(0, -16)
-			var support := StaticBody2D.new()
-			support.name = "LadderTop"
-			support.add_to_group("ladder_top")
-			support.collision_layer = 1
-			support.collision_mask = 0
-			var shape := CollisionShape2D.new()
-			var rectangle := RectangleShape2D.new()
-			rectangle.size = Vector2(30, 4)
-			shape.shape = rectangle
-			shape.one_way_collision = true
-			support.add_child(shape)
-			get_parent().add_child(support)
-			support.global_position = top + Vector2(0, 2)
+	var maps := _ladder_maps()
+	var created: Dictionary = {}
+	for ladder_map in maps:
+		var sources := [90] if ladder_map.name == "World" else [0, 90]
+		for source in sources:
+			for cell in ladder_map.get_used_cells_by_id(source, Vector2i(1, 0)):
+				if created.has(cell) or _find_ladder_map_for_cell(cell + Vector2i.UP, maps) != null:
+					continue
+				created[cell] = true
+				var top := ladder_map.to_global(ladder_map.map_to_local(cell)) + Vector2(0, -16)
+				var support := StaticBody2D.new()
+				support.name = "LadderTop"
+				support.add_to_group("ladder_top")
+				support.collision_layer = 1
+				support.collision_mask = 0
+				var shape := CollisionShape2D.new()
+				var rectangle := RectangleShape2D.new()
+				rectangle.size = Vector2(30, 4)
+				shape.shape = rectangle
+				shape.one_way_collision = true
+				support.add_child(shape)
+				get_parent().add_child(support)
+				support.global_position = top + Vector2(0, 2)
 
 func _is_ladder_cell(map: TileMapLayer, cell: Vector2i) -> bool:
 	var source := map.get_cell_source_id(cell)
-	return (source == 90 if map.name == "World" else source == 0) and map.get_cell_atlas_coords(cell) == Vector2i(1, 0)
+	var valid_source := (source == 90) if map.name == "World" else (source == 0 or source == 90)
+	return valid_source and map.get_cell_atlas_coords(cell) == Vector2i(1, 0)
+
+func _is_grounded_now() -> bool:
+	return _forced_on_floor > 0 if _forced_on_floor >= 0 else is_on_floor()
 
 func capture_motion() -> PackedFloat32Array:
-	return PackedFloat32Array([coyote_time if is_on_floor() else _coyote, _buffer, _ramp_from, _ramp_to,
-		_ramp_rate, _ramp_power, _ramp_dur, _ramp_time, float(_ramp_on), float(climbing), _ladder_regrab_cooldown, float(_ladder_dropping)])
+	return PackedFloat32Array([_coyote, _buffer, _ramp_from, _ramp_to,
+		_ramp_rate, _ramp_power, _ramp_dur, _ramp_time, float(_ramp_on), float(climbing), _ladder_regrab_cooldown, float(_ladder_dropping),
+		1.0 if _is_grounded_now() else 0.0])
 
 func _gravity_now() -> float:
 	return gravity * (fall_gravity_mult if velocity.y > 0.0 else 1.0)
@@ -453,11 +507,12 @@ func _refresh_support() -> void:
 
 
 ## 死亡：立刻停掉输入，之后只受重力与摩擦影响（原版行为），并淡出、画叉。
-func die() -> void:
+func die(voluntary := false) -> void:
 	if is_dead:
 		return
 	is_dead = true
 	_death_time = 0.0
+	_active_death_duration = voluntary_echo_duration if voluntary else death_duration
 	_buffer = 0.0
 	_coyote = 0.0
 	_set_support(null)
@@ -478,11 +533,12 @@ func _tick_death(delta: float) -> void:
 
 	move_after_death(delta)
 
+	var duration := maxf(_active_death_duration, 0.01)
 	if _sprite != null:
-		var t := clampf(_death_time / death_duration, 0.0, 1.0)
+		var t := clampf(_death_time / duration, 0.0, 1.0)
 		_sprite.modulate.a = lerpf(1.0, death_min_alpha, t)
 
-	if _death_time >= death_duration:
+	if _death_time >= duration:
 		respawn()
 
 
@@ -493,7 +549,7 @@ func move_after_death(delta: float) -> void:
 
 
 func respawn() -> void:
-	_place_at_spawn()
+	_place_at_spawn(true)
 	respawned.emit()
 
 
@@ -506,7 +562,10 @@ func reset_to_spawn() -> void:
 
 
 ## respawn() 与 reset_to_spawn() 共用的落点逻辑：位置、速度、各种计时器、贴图状态、相机。
-func _place_at_spawn() -> void:
+func _place_at_spawn(smooth_camera := false) -> void:
+	var cam := get_viewport().get_camera_2d()
+	var previous_view := cam.get_screen_center_position() if cam != null else Vector2.ZERO
+	_finish_respawn_camera()
 	_ladder_regrab_cooldown = 0.0
 	_ladder_dropping = false
 	climbing = false
@@ -520,13 +579,37 @@ func _place_at_spawn() -> void:
 	_coyote = 0.0
 	_buffer = 0.0
 	_ramp_on = false
+	_forced_on_floor = 0
 	_set_support(null)
 	global_position = respawn_position
 	if _sprite != null:
 		_sprite.modulate.a = 1.0
 	if _mark != null:
 		_mark.visible = false
-	# 相机原本是平滑跟随，重生/重置都是瞬移，要让镜头立刻归位而不是从旧位置滑过来
-	var cam := get_viewport().get_camera_2d()
+	# 先更新复活后的构图，再从死亡位置快速回扫。也支持挂在玩家下的 HallCamera。
 	if cam != null and cam.has_method("snap_to_target"):
 		cam.call("snap_to_target")
+	if cam != null and smooth_camera:
+		cam.reset_smoothing()
+		cam.force_update_scroll()
+		var view_delta := previous_view - cam.get_screen_center_position()
+		if view_delta.length_squared() > 4.0:
+			_respawn_camera = cam
+			_respawn_camera_offset = cam.offset
+			_respawn_camera_smoothing = cam.position_smoothing_enabled
+			cam.position_smoothing_enabled = false
+			cam.offset += view_delta
+			cam.force_update_scroll()
+			_respawn_camera_tween = create_tween()
+			_respawn_camera_tween.tween_property(cam, "offset", _respawn_camera_offset, RESPAWN_CAMERA_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_respawn_camera_tween.finished.connect(_finish_respawn_camera)
+
+func _finish_respawn_camera() -> void:
+	if _respawn_camera_tween != null:
+		_respawn_camera_tween.kill()
+		_respawn_camera_tween = null
+	if is_instance_valid(_respawn_camera):
+		_respawn_camera.offset = _respawn_camera_offset
+		_respawn_camera.reset_smoothing()
+		_respawn_camera.position_smoothing_enabled = _respawn_camera_smoothing
+		_respawn_camera = null

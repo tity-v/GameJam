@@ -279,6 +279,10 @@ func _add_echo(trail: PackedVector2Array) -> bool:
 	# 必须 duplicate：PackedVector2Array 会跟 _trail 共用一个缓冲，
 	# 不复制的话虚影播放的是"当前这轮正在录"的轨迹
 	echo.setup_actions(trail.duplicate(), _origin, _velocity, _player, _motion, false, true)
+	# 时序因果约束：较早录制的虚影在自己的生命周期里并未见过后续诞生的虚影，不得与后者发生踩头碰撞。
+	for old_e in _echoes:
+		if is_instance_valid(old_e) and old_e.has_method("ignore_echo"):
+			old_e.call("ignore_echo", echo)
 	# setup() 自带"未激活"状态：不显示、无碰撞、不推进、机关不认。
 	# 等玩家复活时 _on_player_respawned() 里的 reset() 才让它登场——
 	# 显示、碰撞、机关判定三件事共用同一个 _active，不会再出现

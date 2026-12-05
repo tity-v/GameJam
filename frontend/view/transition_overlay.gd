@@ -62,8 +62,8 @@ func _ready() -> void:
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_time_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_time_label.add_theme_font_override("font", NUM_FONT)
-	_time_label.add_theme_font_size_override("font_size", 12)
-	_time_label.add_theme_color_override("font_color", Color(INK_TEXT, 0.65))
+	_time_label.add_theme_font_size_override("font_size", 16)
+	_time_label.add_theme_color_override("font_color", Color(INK_TEXT, 0.88))
 	_time_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_time_label.modulate.a = 0.0
 	_time_label.z_index = 3
@@ -84,7 +84,7 @@ func _sync_layout() -> void:
 		_dial_rect.position = Vector2(vp.x * 0.5 - DIAL_SIZE * 0.5, cy - DIAL_SIZE * 0.5)
 	if _time_label != null:
 		_time_label.position = Vector2(0.0, cy + DIAL_SIZE * 0.40)
-		_time_label.size = Vector2(vp.x, 22.0)
+		_time_label.size = Vector2(vp.x, 26.0)
 
 
 func _set_iris(radius: float, uv := Vector2(-1, -1)) -> void:
@@ -111,14 +111,20 @@ func _sync_clock_uniforms() -> void:
 static func iris_reveal_time(reduced: bool) -> float:
 	return 0.09 if reduced else 0.18
 
+static func clock_pre_hold_time(reduced: bool) -> float:
+	return 0.05 if reduced else 0.14
+
 static func clock_turn_time(reduced: bool) -> float:
-	return 0.12 if reduced else 0.34
+	return 0.24 if reduced else 0.68
 
 static func clock_hold_time(reduced: bool) -> float:
-	return 0.025 if reduced else 0.065
+	return 0.24 if reduced else 0.52
+
+static func clock_open_time(reduced: bool) -> float:
+	return 0.14 if reduced else 0.26
 
 static func clock_arrival_time(reduced: bool) -> float:
-	return clock_turn_time(reduced) + clock_hold_time(reduced) + iris_reveal_time(reduced)
+	return clock_pre_hold_time(reduced) + clock_turn_time(reduced) + clock_hold_time(reduced) + clock_open_time(reduced)
 
 func play_iris(
 	from_uv: Vector2,
@@ -189,10 +195,11 @@ func play_clock_turn(
 	_iris_mat.set_shader_parameter("rim_strength", 0.36)
 	_set_iris(1.42, from_uv)
 
-	var close_t := 0.09 if reduced_motion else 0.18
+	var close_t := 0.12 if reduced_motion else 0.24
+	var pre_hold_t := clock_pre_hold_time(reduced_motion)
 	var turn_t := clock_turn_time(reduced_motion)
 	var hold_t := clock_hold_time(reduced_motion)
-	var open_t := iris_reveal_time(reduced_motion)
+	var open_t := clock_open_time(reduced_motion)
 
 	_dial_rect.scale = Vector2(0.94, 0.94)
 	var tw_close := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
@@ -206,6 +213,8 @@ func play_clock_turn(
 
 	if swap_cb.is_valid():
 		swap_cb.call()
+
+	await get_tree().create_timer(pre_hold_t, true).timeout
 
 	var tw_turn := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
 	tw_turn.tween_method(func(p: float):
@@ -223,7 +232,7 @@ func play_clock_turn(
 	tw_ring.tween_method(func(v: float):
 		_arrive_ripple = v
 		_sync_clock_uniforms()
-	, 0.001, 1.0, hold_t + 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	, 0.001, 1.0, hold_t + 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(hold_t, true).timeout
 
 	var open_uv := Vector2(0.5, 0.5)
@@ -248,7 +257,7 @@ func play_clock_turn(
 func _set_clock_alpha(a: float) -> void:
 	_clock_alpha = a
 	_title_label.modulate.a = a * 0.92
-	_time_label.modulate.a = a * 0.72
+	_time_label.modulate.a = a * 0.92
 	_sync_clock_uniforms()
 
 

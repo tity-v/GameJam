@@ -10,7 +10,8 @@ extends Resource
 @export var push_gap := 16.0
 ## 松手后的水平阻尼（px/s²）：只在静止支撑面上生效，短滑即停。
 @export var push_damp := 500.0
-@export var lever_travel := 18.0
+## 贴住手柄后需要连续施力的时间（秒）。
+@export var lever_press_seconds := 0.16
 @export var binding_color := Color("#f5d65b")
 @export var ghost_alpha := 0.35
 @export var trip_seconds := 0.12

@@ -55,7 +55,8 @@ func run() -> void:
 	assert(lever.active)
 	var mirrored = piece("lever",room,Vector2(500,570))
 	mirrored.scale.x = -1
-	player.position = Vector2(460,534)
+	var actor_width: float = player.get_node("Collision").shape.size.x
+	player.position = Vector2(495 - actor_width,534)
 	Input.action_press("move_right")
 	for i in 12: mirrored._physics_process(0.016)
 	Input.action_release("move_right")
