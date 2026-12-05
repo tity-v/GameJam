@@ -148,11 +148,15 @@ func reset() -> void:
 	_cross.hide()
 	_set_active(not frames.is_empty())
 
+func ignore_echo(other: PhysicsBody2D) -> void:
+	if is_instance_valid(other) and is_instance_valid(_motor):
+		_motor.add_collision_exception_with(other)
+
 func _set_active(on: bool) -> void:
 	_active = on
 	visible = on
 	set_collision_layer_value(3, on)
-	_top.set_deferred("disabled", not on)
+	_top.disabled = not on
 	_apply_light()
 
 func advance(dt: float) -> void:
