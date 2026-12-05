@@ -4,12 +4,16 @@
 
 [sub_resource type="RectangleShape2D" id="shape"]
 resource_local_to_scene = true
-size = Vector2(10,12)
+size = Vector2(30, 6)
 [node name="lever" type="StaticBody2D" groups=["graybox_recordable"]]
+z_index = 1
 script = ExtResource("script")
 
 [node name="Collision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -13)
+rotation = 1.5707964
 shape = SubResource("shape")
+one_way_collision = true
 [node name="Arm" type="Polygon2D" parent="."]
 polygon = PackedVector2Array(-3,0,-3,-28,3,-28,3,0)
 color = Color(0.9,0.6,0.25,1)

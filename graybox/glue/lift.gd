@@ -62,7 +62,8 @@ func _physics_process(delta: float) -> void:
 	match phase:
 		Phase.PARKED:
 			_wait = _wait + delta if powered else 0.0
-			if powered and _wait >= departure_delay:
+			var effective_delay := minf(departure_delay, 0.35) if _has_player_aboard() else departure_delay
+			if powered and _wait >= effective_delay:
 				_wait = 0.0
 				phase = Phase.RISING
 		Phase.RISING:
@@ -144,6 +145,23 @@ func _triggers_active() -> bool:
 		if not Switch.switch_on(get_node_or_null(path)):
 			return false
 	return true
+
+## 本体已站在升降台上时缩短发车前摇，免去干等。
+func _has_player_aboard() -> bool:
+	var collision := get_node_or_null("Collision") as CollisionShape2D
+	if collision == null or not collision.shape is RectangleShape2D:
+		return false
+	var platform_rect := collision.global_transform * Rect2(-collision.shape.size * 0.5, collision.shape.size)
+	for actor in get_tree().get_nodes_in_group("player"):
+		if actor.is_dead:
+			continue
+		var hit := actor.get_node_or_null("Collision") as CollisionShape2D
+		if hit == null or not hit.shape is RectangleShape2D:
+			continue
+		var body := hit.global_transform * Rect2(-hit.shape.size * 0.5, hit.shape.size)
+		if body.end.x > platform_rect.position.x and body.position.x < platform_rect.end.x and absf(body.end.y - platform_rect.position.y) < 6.0:
+			return true
+	return false
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings := super._get_configuration_warnings()

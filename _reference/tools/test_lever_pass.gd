@@ -1,19 +1,5 @@
 extends SceneTree
-## 锁定「拨过的拉杆不再挡人」这条契约。
-##
-## 曾经的 bug（用户描述为「主角能过拉杆、虚影过不了」）：
-##   玩家拨杆 → 碰撞体禁用 → 玩家趁禁用期间穿过去 → 走远后 `touching` 变 false
-##   → 碰撞体重新启用。玩家自己已经过去了，看不见问题；
-##   但虚影是**之后**才重放这条轨迹的，它到杆前面时杆又立起来了，被卡在原地。
-##
-## 现在的规则：杆是开关，拨过去就躺着，碰撞体保持禁用，直到 `reset_mechanism()`（R）复位。
-##
-## 四条断言，缺一条都可能把 bug 放回来：
-##   1. 杆未拨时是实体（不能为了"让虚影过"把碰撞体整个删掉）
-##   2. 玩家拨杆后碰撞体禁用
-##   3. 玩家走远后碰撞体**仍然**禁用（这就是当初漏掉的一步）
-##   4. 虚影重放同一段能穿过去，且不会把杆误拨回去
-##   5. R 复位后重新变成实体
+## 实际输入验证拉杆的单向通行、短推回弹、持续施力、虚影回放与复位。
 
 const ROOM := "res://_reference/tools/fixtures/lever_pass_room.tscn"
 const ECHO := preload("res://scenes/echo/echo.tscn")
@@ -65,29 +51,41 @@ func build() -> void:
 	player.hide()  # 先藏起来，避免未激活时被机关当成"站在那里的人"
 
 
-func _collision_disabled() -> bool:
-	return (lever.get_node("Collision") as CollisionShape2D).disabled
+func _blocks_from_right() -> bool:
+	return player.test_move(Transform2D(0.0, Vector2(1030, 531.9)), Vector2(-60, 0))
+
+func _blocks_from_left() -> bool:
+	return player.test_move(Transform2D(0.0, Vector2(936, 531.9)), Vector2(80, 0))
 
 
 func run() -> void:
-	# ---------- 1 未拨的杆是实体 ----------
 	build()
 	await frames(3)
-	check(not _collision_disabled(), "未拨动的拉杆是实体（会挡住人）")
-
-	# 直接问物理：从杆右侧往左探 60px，会不会撞上东西。
-	# （滑行法不成立：虚影松手后地面摩擦一帧就把速度吃光了，走不到杆前。）
-	player.global_position = Vector2(1030, 532)
-	player.velocity = Vector2.ZERO
-	await frames(2)
-	check(player.test_move(player.global_transform, Vector2(-60, 0)),
-		"未拨杆时从右侧向左移动 60px 会被挡住")
-	check(not lever.active, "虚影没按方向键，不会拨动杆")
-
-	# ---------- 2 玩家拨杆并穿过去 ----------
-	build()
-	await frames(3)
+	check(_blocks_from_right() and not _blocks_from_left(), "右倾时只在右侧提供推杆阻力")
 	player.show()
+	player.global_position = Vector2(936, 532)
+	player.velocity = Vector2.ZERO
+	Input.action_press("move_right")
+	await frames(35)
+	Input.action_release("move_right")
+	check(not lever.active and player.global_position.x > LEVER_X + 30.0, "反向走过不绊脚，也不拨杆")
+
+	player.global_position = Vector2(LEVER_X + 4.0, 532)
+	player.velocity = Vector2.ZERO
+	var arm := lever.get_node("Arm") as Node2D
+	Input.action_press("move_left")
+	await frames(3)
+	var early_angle := arm.rotation
+	await frames(3)
+	var pushed_angle := arm.rotation
+	check(not lever.active and 0.0 < pushed_angle and pushed_angle < early_angle and early_angle < PI / 4.0,
+		"短推期间手柄逐步抬起，停在中线前")
+	Input.action_release("move_left")
+	await frames(3)
+	check(pushed_angle < arm.rotation and arm.rotation < PI / 4.0, "松手中途的手柄角度平滑回到原侧")
+	await frames(10)
+	check(not lever.active and is_equal_approx(arm.rotation, PI / 4.0), "松手后手柄完全回到起始位置")
+
 	player.global_position = Vector2(START_X, 532)
 	player.velocity = Vector2.ZERO
 	await frames(6)
@@ -115,12 +113,10 @@ func run() -> void:
 	check(flipped_at >= 0, "玩家推杆把杆拨过去了")
 	check(player.global_position.x < LEVER_X - 40.0,
 		"玩家穿到了杆左侧（x=%.1f，杆 %.0f）" % [player.global_position.x, LEVER_X])
-	check(_collision_disabled(), "拨动后杆的碰撞体被禁用")
+	check(not _blocks_from_right() and _blocks_from_left(), "双向杆拨动后交换施力侧")
 
-	# ---------- 3 走远之后仍然禁用（这条就是当初的 bug） ----------
 	await frames(30)
-	check(_collision_disabled(),
-		"玩家走远、无人碰触后杆的碰撞体**仍然**禁用（%d 帧后复查）" % 30)
+	check(not _blocks_from_right(), "玩家走远后，原方向仍可通行")
 
 	# ---------- 4 虚影重放同一段能穿过去 ----------
 	var passed := actions.size()
@@ -142,10 +138,24 @@ func run() -> void:
 			ghost.global_position.x, player.global_position.x])
 	check(lever.active, "虚影穿过时没有把杆误拨回去")
 
-	# ---------- 5 R 复位后重新变成实体 ----------
 	lever.reset_mechanism()
 	await frames(2)
-	check(not _collision_disabled(), "reset_mechanism 后杆恢复成实体")
+	check(_blocks_from_right() and not _blocks_from_left(), "复位恢复初始方向")
+
+	lever.latch_active = true
+	ghost.reset()
+	for i in passed:
+		await physics_frame
+		ghost.advance(1.0 / 60.0)
+	await frames(2)
+	check(lever.active and ghost.global_position.x < LEVER_X - 40.0, "虚影能自己持续施力拨动锁存杆并穿过")
+	check(not _blocks_from_right() and not _blocks_from_left(), "锁存杆拨过去后双侧畅通")
+
+	lever.latch_active = false
+	lever.reset_mechanism()
+	lever.scale.x = -1
+	await frames(2)
+	check(not _blocks_from_right() and _blocks_from_left(), "水平翻转同步交换碰撞方向")
 
 	print("\nALL_LEVER_PASS_OK")
 	quit()

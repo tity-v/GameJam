@@ -1,23 +1,21 @@
 @tool
 extends StaticBody2D
-## 拉杆是一个**开关**，不是一道门：拨过去就一直躺着，碰撞体保持禁用，
-## 直到 `reset_mechanism()`（R 键复位）才重新立起来挡人。
-##
-## 为什么不能「没人碰就重新启用」：
-## 玩家拨完杆继续往前走，几帧后离开 reach（-20..20），`touching` 变 false，
-## 碰撞体就恢复了——玩家自己已经穿过去了，看不见；但**虚影是之后才重放这条轨迹的**，
-## 它到杆前面时杆已经重新立起来，于是被卡在杆右侧走不过去，表现为
-## 「主角能过拉杆、虚影过不了」。杆细（10×12），拨过去以后本来也不该再挡人。
-##
-## 回归：`_reference/tools/test_lever_pass.gd`（未拨时有实体 / 拨过不挡人 / 复位后恢复）。
+## 单向碰撞只从手柄倾斜的一侧提供阻力。拨过中心后立刻让出原来的行进方向。
 const CFG = preload("res://graybox/db/mechanisms.tres")
 const Motion = preload("res://graybox/glue/actor_motion.gd")
 const Bounds = preload("res://scripts/actor_bounds.gd")
+const CONTACT_GAP := 3.0
+const REST_ANGLE := PI / 4.0
+const PRESS_LIFT := PI / 10.0
+const RETURN_SECONDS := 0.16
+const FLIP_SECONDS := 0.10
+
 @export var initially_right := true
 @export var latch_active := false
 var active := false
-var travel := 0.0
-var latched := false
+var _press_time := 0.0
+var _arm_tween: Tween
+
 func _ready() -> void:
 	reset_mechanism()
 	if not Engine.is_editor_hint():
@@ -25,41 +23,66 @@ func _ready() -> void:
 		process_physics_priority = 10
 func reset_mechanism() -> void:
 	active = not initially_right
-	travel = 0
-	latched = false
+	_press_time = 0.0
+	if _arm_tween:
+		_arm_tween.kill()
+	$Arm.rotation = _rest_angle()
+	_update_collision()
+
+static func push_collision_angle(is_active: bool) -> float:
+	return -PI / 2.0 if is_active else PI / 2.0
+
+func _update_collision() -> void:
+	$Collision.set_deferred("rotation", push_collision_angle(active))
 	$Collision.set_deferred("disabled", latch_active and active)
-	update_arm()
-func update_arm() -> void:
-	$Arm.rotation = (-1 if active else 1) * (PI / 4 - travel / CFG.lever_travel * PI / 2)
+
+func _rest_angle() -> float:
+	return -REST_ANGLE if active else REST_ANGLE
+
+func _animate_arm(angle: float, seconds: float) -> void:
+	if _arm_tween:
+		_arm_tween.kill()
+	_arm_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_arm_tween.tween_property($Arm, "rotation", angle, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
 func _physics_process(dt: float) -> void:
 	if Engine.is_editor_hint() or (latch_active and active):
 		return
-	var pressing := false
-	var touching := false
-	var side := -1 if active else 1
+	if _is_being_pushed(dt):
+		var press_seconds := maxf(CFG.lever_press_seconds, 0.01)
+		if _press_time == 0.0:
+			# 受力时先向中线抬起一小段，等开关切换后再过中线。
+			_animate_arm(_rest_angle() - signf(_rest_angle()) * PRESS_LIFT, press_seconds)
+		_press_time += dt
+		if _press_time >= press_seconds:
+			active = not active
+			_press_time = 0.0
+			_update_collision()
+			_animate_arm(_rest_angle(), FLIP_SECONDS)
+			get_node("/root/GameSfx").play("lever")
+	elif _press_time > 0.0:
+		_press_time = maxf(0.0, _press_time - dt * 2.5)
+		if _press_time <= 0.0:
+			_animate_arm(_rest_angle(), RETURN_SECONDS)
+
+func _is_being_pushed(dt: float) -> bool:
+	var side := -1.0 if active else 1.0
+	var collision := $Collision as CollisionShape2D
+	var size := (collision.shape as RectangleShape2D).size
+	# 碰撞框旋转九十度，长边沿竖直方向。留少量物理接触间隙。
+	var half := Vector2(size.y * 0.5, size.x * 0.5)
+	var contact := Rect2(collision.position - half, half * 2.0).grow_individual(CONTACT_GAP, 0.0, CONTACT_GAP, 0.0)
+	var world_to_lever := global_transform.affine_inverse()
 	for actor in Bounds.actors(get_tree()):
 		if not Bounds.available(actor):
 			continue
-		var body := Bounds.rect(actor)
-		var reach := global_transform * Rect2(Vector2(-20, -28), Vector2(40, 30))
-		if not reach.intersects(body):
+		if actor.is_in_group("player") and actor.input_locked:
 			continue
-		touching = true
-		var horizontal: float = Motion.horizontal(actor, dt)
-		var actor_side := signf(to_local(body.get_center()).x)
-		var local_motion := to_local(global_position + Vector2(horizontal, 0)).x
-		if not latched and actor_side == side and local_motion * side < 0:
-			travel += absf(horizontal) * dt
-			pressing = true
-	if not touching:
-		# 只清 latched，**不**恢复碰撞体：见文件头注释
-		latched = false
-	if not pressing:
-		travel = 0
-	if travel >= CFG.lever_travel:
-		active = not active
-		get_node("/root/GameSfx").play("lever")
-		latched = true
-		$Collision.set_deferred("disabled",true)
-		travel = 0
-	update_arm()
+		var body := world_to_lever * Bounds.rect(actor)
+		if not contact.intersects(body) or body.get_center().x * side <= 0.0:
+			continue
+		var motion := Vector2(Motion.horizontal(actor, dt), 0.0)
+		var local_motion := world_to_lever.basis_xform(motion)
+		if local_motion.x * side < 0.0:
+			return true
+	return false

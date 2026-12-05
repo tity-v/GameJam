@@ -3,6 +3,7 @@ extends AnimatableBody2D
 var active := false
 var box_size := Vector2.ZERO
 const ReplayBox = preload("res://graybox/glue/replay_box.gd")
+const Lever = preload("res://graybox/glue/lever.gd")
 var crate: ReplayBox
 var platform := false
 var phase := 0.0
@@ -111,6 +112,8 @@ func apply_frame() -> void:
 	if appearance is NinePatchRect: appearance.texture = key[1]
 	appearance.modulate = key[2] * Color(1,1,1,CFG.ghost_alpha)
 	active = state[1]
+	if hit != null and original is Lever:
+		hit.rotation = Lever.push_collision_angle(active)
 	collision_layer = layer if state[2] and not crate else 0
 	portal_open = state[3]
 	recorded_target = state[4]

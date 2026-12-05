@@ -12,7 +12,8 @@ static func transfer(portal: Node2D, usable: bool, target: Vector2, destination:
 			occupied.erase(id)
 			continue
 		if not usable or occupied.has(id): continue
-		var displacement := target - body.get_center()
+		var safe_target := _resolve_arrival_pos(portal, actor, target, body.size)
+		var displacement := safe_target - body.get_center()
 		if actor.has_method("teleport_to"):
 			actor.teleport_to(actor.global_position + displacement)
 		else:
@@ -25,3 +26,24 @@ static func transfer(portal: Node2D, usable: bool, target: Vector2, destination:
 		moved = true
 		if one_shot: break
 	return moved
+
+## 确保按来者尺寸落点不嵌进实心砖地面：0 偏移无碰撞时保持原位，否则向上抬升至净空。
+static func _resolve_arrival_pos(portal: Node2D, actor: Node2D, target_pos: Vector2, body_size: Vector2) -> Vector2:
+	var world := portal.get_world_2d()
+	if world == null:
+		return target_pos
+	var space := world.direct_space_state
+	var probe := RectangleShape2D.new()
+	probe.size = Vector2(maxf(2.0, body_size.x - 0.5), maxf(2.0, body_size.y - 0.5))
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = probe
+	query.collision_mask = 1
+	query.margin = 0.0
+	if actor is CollisionObject2D:
+		query.exclude = [(actor as CollisionObject2D).get_rid()]
+	for lift in range(0, 25):
+		var candidate := target_pos + Vector2(0.0, -float(lift))
+		query.transform = Transform2D(0.0, candidate)
+		if space.intersect_shape(query, 1).is_empty():
+			return candidate
+	return target_pos
