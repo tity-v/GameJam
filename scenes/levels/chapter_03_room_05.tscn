@@ -120,7 +120,7 @@ trigger_paths = Array[NodePath]([NodePath("../A"), NodePath("../D")])
 top_dwell = 5.0
 departure_delay = 2.5
 end_offset = Vector2(0, -512)
-speed_override = 133.0
+speed_override = 160.0
 metadata/renders_own_badges = true
 
 [node name="Collision" parent="Mechanisms/Lift" index="0"]

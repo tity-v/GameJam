@@ -70,6 +70,7 @@ metadata/renders_own_badges = true
 position = Vector2(336, 576)
 trigger_paths = Array[NodePath]([NodePath("../光感应器A")])
 auto_cycle = true
+restart_on_respawn = true
 metadata/renders_own_badges = true
 
 [node name="Collision" parent="Mechanisms/升降台A" index="0"]
@@ -87,6 +88,7 @@ metadata/renders_own_badges = true
 position = Vector2(688, 352)
 trigger_paths = Array[NodePath]([NodePath("../光感应器B")])
 auto_cycle = true
+restart_on_respawn = true
 metadata/renders_own_badges = true
 
 [node name="Face" parent="Mechanisms/升降台B" index="1"]
