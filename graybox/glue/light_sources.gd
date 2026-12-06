@@ -16,7 +16,9 @@ static func strongest_dynamic_at(tree: SceneTree, point: Vector2, except: Node =
 		space: PhysicsDirectSpaceState2D = null) -> int:
 	var strongest: int = Data.Strength.NONE
 	for light in tree.get_nodes_in_group("torch_light"):
-		var from_echo: bool = (light.get_parent() != null and light.get_parent().is_in_group("echo")) or (light.get("carrier") is Node and light.get("carrier").is_in_group("echo"))
+		var parent: Node = light.get_parent()
+		var holder: Variant = light.get("carrier")
+		var from_echo: bool = (is_instance_valid(parent) and parent.is_in_group("echo")) or (is_instance_valid(holder) and holder is Node and (holder as Node).is_in_group("echo"))
 		if light == except or (replay_only and not from_echo):
 			continue
 		var level := charge_from(light, point, space)
@@ -39,7 +41,8 @@ static func charge_from(light: Node2D, point: Vector2, space: PhysicsDirectSpace
 	if level == Data.Strength.NONE:
 		return level
 	var radii: Variant = light.get("radii")
-	if radii is Vector2 and _reaches(light.global_position, radii, point, space):
+	var source: Vector2 = light.light_origin() if light.has_method("light_origin") else light.global_position
+	if radii is Vector2 and _reaches(source, radii, point, space):
 		return level
 	return Data.Strength.NONE
 

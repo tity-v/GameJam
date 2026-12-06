@@ -1,4 +1,6 @@
-[gd_scene format=4 uid="uid://beupx3wl7ein8"]
+[gd_scene format=4 uid="uid://dkggfkd874i87"]
+
+[ext_resource type="Script" path="res://scenes/levels/background_props/spawn_backdrop.gd" id="spawn_backdrop_script"]
 
 [ext_resource type="Texture2D" uid="uid://bppm4f7xwddbq" path="res://scenes/levels/background_props/building_props.png" id="background_props"]
 [ext_resource type="PackedScene" path="res://scenes/levels/old_building/base.tscn" id="base"]
@@ -11,7 +13,6 @@
 [ext_resource type="Script" uid="uid://btyuihlwc4mbn" path="res://scenes/levels/background_props/masonry_details.gd" id="masonry_details"]
 [ext_resource type="PackedScene" path="res://graybox/open_exit.tscn" id="open_exit"]
 [ext_resource type="PackedScene" path="res://graybox/pressure_plate.tscn" id="plate"]
-[ext_resource type="Script" uid="uid://8vpuq72jadvn" path="res://scenes/levels/background_props/spawn_backdrop.gd" id="spawn_backdrop_script"]
 [ext_resource type="PackedScene" path="res://scenes/blocks/spike_tile.tscn" id="spikes"]
 
 [node name="Chapter01Room05" unique_id=2129763686 instance=ExtResource("base")]
@@ -219,7 +220,7 @@ tile_map_data = PackedByteArray("AAAAAAAAAAAFAAAAAAABAAAAAAAFAAAAAAACAAAAAAAFAAA
 [node name="EdgeDressing" type="TileMapLayer" parent="." index="13" unique_id=1682794228]
 z_index = 1
 texture_filter = 1
-tile_map_data = PackedByteArray("AAAAAAEADQAKAAAAAAAAAAIADQAGAAAAAAAGAAIADQAJAAAAAAAPAAIADQAJAAAAAAASAAIADQAJAAAAAAAhAAIADQAJAAAAAAAnAAIADQAHAAAAAAAMAAMADQAKAAAAAAAMAAUADQAGAAAAAAANAAUADQAHAAAAAAAmAAoADQAIAAAAAAAfAA0ADQAKAAAAAAAfAA4ADQAKAAAAAAAfABAADQAGAAAAAAAgABAADQAHAAAAAAAJABEADQAJAAAAAAASABEADQAJAAAAAAACABQADQAIAAAAAAAIABQADQAIAAAAAAAaABQADQAIAAAAAAA=")
+tile_map_data = PackedByteArray("AAAAAAEADQAKAAAAAAAGAAIADQAJAAAAAAAPAAIADQAJAAAAAAASAAIADQAJAAAAAAAhAAIADQAJAAAAAAAMAAMADQAKAAAAAAAMAAUADQAGAAAAAAANAAUADQAHAAAAAAAmAAoADQAIAAAAAAAfAA0ADQAKAAAAAAAfAA4ADQAKAAAAAAAfABAADQAGAAAAAAAgABAADQAHAAAAAAAJABEADQAJAAAAAAASABEADQAJAAAAAAACABQADQAIAAAAAAAIABQADQAIAAAAAAAaABQADQAIAAAAAAA=")
 tile_set = ExtResource("edge_tiles")
 collision_enabled = false
 
@@ -304,8 +305,10 @@ region_enabled = true
 region_rect = Rect2(192, 224, 96, 64)
 metadata/celeste_prop = true
 
-[node name="SpawnBackdrop" type="Node2D" parent="." index="15" unique_id=1073801734]
+[node name="SpawnBackdrop" type="Node2D" parent="."]
 z_index = -2
 texture_filter = 1
 position = Vector2(348, 640)
 script = ExtResource("spawn_backdrop_script")
+style = 0
+chapter = 0

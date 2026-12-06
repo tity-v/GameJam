@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://dm6068bblol8e"]
 
 [ext_resource type="Script" uid="uid://cortrk06xf7m7" path="res://graybox/glue/room.gd" id="1_sjvc0"]
-[ext_resource type="Shader" uid="uid://daioyvjan56hh" path="res://scenes/levels/chapterlevels/sky.gdshader" id="2_068wc"]
+[ext_resource type="Shader" uid="uid://daioyvjan56hh" path="res://scenes/levels/sky.gdshader" id="2_068wc"]
 [ext_resource type="Shader" uid="uid://ba7rvbrsta8vl" path="res://scenes/levels/building_tiles/concrete.gdshader" id="3_u4abs"]
 [ext_resource type="TileSet" uid="uid://cpeif7avociva" path="res://scenes/levels/building_tiles/world_tiles.tres" id="4_oltut"]
 [ext_resource type="Script" uid="uid://bpik8potoio5n" path="res://graybox/glue/world_terrain.gd" id="5_thbtp"]
@@ -18,7 +18,7 @@
 [ext_resource type="PackedScene" path="res://graybox/respawn_point.tscn" id="25_jmmg6"]
 [ext_resource type="PackedScene" uid="uid://bxllq2aw52ehd" path="res://scenes/player/player.tscn" id="26_mskuh"]
 [ext_resource type="Script" uid="uid://ccs2uhlo7lakw" path="res://graybox/glue/trail_adapter.gd" id="28_idrls"]
-[ext_resource type="Shader" uid="uid://c2gpujfrhirjh" path="res://scenes/levels/chapterlevels/wall.gdshader" id="29_40msh"]
+[ext_resource type="Shader" uid="uid://c2gpujfrhirjh" path="res://scenes/levels/wall.gdshader" id="29_40msh"]
 [ext_resource type="TileSet" uid="uid://dcgr0akabd8o0" path="res://scenes/levels/night_station/wall_tiles.tres" id="30_lxa16"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hvfdh"]

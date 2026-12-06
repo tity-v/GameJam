@@ -121,14 +121,20 @@ func _collect_forbidden_rects() -> Array[Rect2]:
 			if not (child is Node2D) or child is Marker2D:
 				continue
 			var n2 := child as Node2D
-			var size := Vector2(44, 44)
 			var bsize = n2.get("block_size")
 			if bsize is Vector2 and bsize.x > 0.0 and bsize.y > 0.0:
-				size = bsize
+				var sx := absf(n2.scale.x) if absf(n2.scale.x) > 0.001 else 1.0
+				var sy := absf(n2.scale.y) if absf(n2.scale.y) > 0.001 else 1.0
+				rects.append(Rect2(n2.position, Vector2(bsize.x * sx, bsize.y * sy)).grow(6.0))
 			elif n2.get("cells") is Vector2i:
 				var cells_v: Vector2i = n2.get("cells")
-				size = Vector2(cells_v) * 32.0
-			rects.append(Rect2(n2.position - size * 0.5, size).grow(10.0))
+				rects.append(Rect2(n2.position, Vector2(cells_v) * 32.0).grow(6.0))
+			else:
+				var size := Vector2(44, 44)
+				var box_sz = n2.get("box_size")
+				if box_sz is Vector2 and box_sz.x > 0.0 and box_sz.y > 0.0:
+					size = box_sz
+				rects.append(Rect2(n2.position - size * 0.5, size).grow(6.0))
 	var respawn := root.get_node_or_null("RespawnPoint") as Node2D
 	if respawn != null:
 		rects.append(Rect2(respawn.position - Vector2(20, 28), Vector2(40, 56)))
@@ -161,7 +167,7 @@ func _rebuild() -> void:
 	for cell in _world.get_used_cells():
 		if not _is_terrain_solid(cell):
 			continue
-		if not _is_any_solid(cell + Vector2i.UP) and _world.get_cell_source_id(cell + Vector2i.UP) == -1:
+		if cell.y > room_bounds.position.y and not _is_any_solid(cell + Vector2i.UP) and _world.get_cell_source_id(cell + Vector2i.UP) == -1:
 			top_cells[cell] = true
 		if cell.y < room_bounds.end.y - 2 and _world.get_cell_source_id(cell + Vector2i.DOWN) == -1 and _world.get_cell_source_id(cell + Vector2i(0, 2)) == -1:
 			bot_cells.append(cell)

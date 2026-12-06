@@ -47,7 +47,7 @@ func _ready() -> void:
 					pass
 				else:
 					var col := Color(palette[(portal_index + 1) % palette.size()])
-					var shape := portal_index % 6
+					var shape := _badge_shape(portal_index, palette.size())
 					portal_index += 1
 					if is_reciprocal:
 						portal_pair_assigned[pair_key] = true
@@ -88,7 +88,7 @@ func _ready() -> void:
 				shape = source_style[tid].shape
 			else:
 				col = Color(palette[switch_index % palette.size()])
-				shape = switch_index % 6
+				shape = _badge_shape(switch_index, palette.size())
 				switch_index += 1
 				if ch4_v5:
 					source_style[tid] = {"color": col, "shape": shape}
@@ -104,51 +104,50 @@ func _ready() -> void:
 					"role": "source", "state_node": trigger, "peer": source,
 				})
 
-	if ch4_v5:
-		for node in get_parent().find_children("*", "Node2D", true, false):
-			if "activation_paths" in node:
-				var act_val = node.get(&"activation_paths")
-				if act_val is Array and not act_val.is_empty():
-					for link in act_val:
-						var trigger: Node = node.get_node_or_null(link) if link is NodePath and not link.is_empty() else link
-						if not (trigger is Node2D) or trigger == node:
-							continue
-						var tid: int = trigger.get_instance_id()
-						var col: Color
-						var shape: int
-						if source_style.has(tid):
-							col = source_style[tid].color
-							shape = source_style[tid].shape
-						else:
-							col = Color(palette[switch_index % palette.size()])
-							shape = switch_index % 6
-							switch_index += 1
-							source_style[tid] = {"color": col, "shape": shape}
-						_add_badge(node, {
-							"color": col, "shape": shape, "kind": "switch",
-							"role": "target", "state_node": trigger, "peer": trigger,
-						})
-						if not source_badged.has(tid):
-							source_badged[tid] = true
-							_add_badge(trigger, {
-								"color": col, "shape": shape, "kind": "switch",
-								"role": "source", "state_node": trigger, "peer": node,
-							})
-			if "directed_source" in node:
-				var src_val = node.get(&"directed_source")
-				var fire: Node2D = node.get_node_or_null(src_val) if src_val is NodePath and not src_val.is_empty() else src_val
-				if fire is Node2D and fire != node:
-					var col := Color(palette[switch_index % palette.size()])
-					var shape := switch_index % 6
-					switch_index += 1
-					_add_badge(fire, {
-						"color": col, "shape": shape, "kind": "light_link",
-						"role": "source", "state_node": node, "peer": node,
-					})
+	for node in get_parent().find_children("*", "Node2D", true, false):
+		if ch4_v5 and "activation_paths" in node:
+			var act_val = node.get(&"activation_paths")
+			if act_val is Array and not act_val.is_empty():
+				for link in act_val:
+					var trigger: Node = node.get_node_or_null(link) if link is NodePath and not link.is_empty() else link
+					if not (trigger is Node2D) or trigger == node:
+						continue
+					var tid: int = trigger.get_instance_id()
+					var col: Color
+					var shape: int
+					if source_style.has(tid):
+						col = source_style[tid].color
+						shape = source_style[tid].shape
+					else:
+						col = Color(palette[switch_index % palette.size()])
+						shape = _badge_shape(switch_index, palette.size())
+						switch_index += 1
+						source_style[tid] = {"color": col, "shape": shape}
 					_add_badge(node, {
-						"color": col, "shape": shape, "kind": "light_link",
-						"role": "target", "state_node": node, "peer": fire,
+						"color": col, "shape": shape, "kind": "switch",
+						"role": "target", "state_node": trigger, "peer": trigger,
 					})
+					if not source_badged.has(tid):
+						source_badged[tid] = true
+						_add_badge(trigger, {
+							"color": col, "shape": shape, "kind": "switch",
+							"role": "source", "state_node": trigger, "peer": node,
+						})
+		if "directed_source" in node:
+			var src_val = node.get(&"directed_source")
+			var fire: Node2D = node.get_node_or_null(src_val) if src_val is NodePath and not src_val.is_empty() else src_val
+			if fire is Node2D and fire != node and (fire.is_in_group("torch_light") or fire.is_in_group("sunbeam")):
+				var col := Color(palette[switch_index % palette.size()])
+				var shape := _badge_shape(switch_index, palette.size())
+				switch_index += 1
+				_add_badge(fire, {
+					"color": col, "shape": shape, "kind": "light_link",
+					"role": "source", "state_node": node, "peer": node,
+				})
+				_add_badge(node, {
+					"color": col, "shape": shape, "kind": "light_link",
+					"role": "target", "state_node": node, "peer": fire,
+				})
 
 	# 将每个节点的 badges 写入 meta，供组件视图直接嵌在本体上渲染。
 	for node in marks:
@@ -156,6 +155,11 @@ func _ready() -> void:
 
 	var blackout := get_parent().get_node_or_null("Blackout") as CanvasItem
 	z_index = blackout.z_index - 1 if blackout else 12
+
+
+## 调色板用完一轮时切换形状，避免不同关联同时撞色、撞形。
+func _badge_shape(index: int, palette_size: int) -> int:
+	return (index + floori(float(index) / palette_size)) % 6
 
 
 func _add_badge(endpoint: Node2D, badge: Dictionary) -> void:

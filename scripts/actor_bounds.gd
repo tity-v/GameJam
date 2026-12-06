@@ -13,6 +13,8 @@ static func actors(tree: SceneTree) -> Array[Node]:
 	return result
 
 static func available(actor: Node2D) -> bool:
+	if not is_instance_valid(actor) or actor.is_queued_for_deletion():
+		return false
 	if actor.is_in_group("player"):
 		return not actor.is_dead and actor.is_visible_in_tree()
 	if actor.has_method("is_active"):

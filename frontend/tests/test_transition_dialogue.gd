@@ -1,9 +1,9 @@
 extends SceneTree
-## 覆盖时钟动画、整屏揭幕和同一房间重试时的开场对话顺序。
+## 覆盖时钟动画、圆形揭幕和同一房间重试时的开场对话顺序。
 
 const Overlay = preload("res://frontend/view/transition_overlay.gd")
 const Session = preload("res://frontend/glue/session.gd")
-const ROOM := "res://scenes/levels/chapterlevels/chapter_04_room_01.tscn"
+const ROOM := "res://scenes/levels/chapter_04_room_01.tscn"
 var failures := 0
 var swapped := false
 var swapped_in_black := false
@@ -25,8 +25,7 @@ func run() -> void:
 	dialogue._story_store = test_store
 	var session := Session.new()
 	session.flow.setup(session.catalog.levels)
-	for index in range(session.flow.levels.size() - 1):
-		check(session.transition_kind(index, index + 1) == "cut", "关卡 %d 顺序切黑" % (index + 1))
+	check(session.transition_kind(0, 1) == "slide", "同章相邻关卡使用原滑动转场")
 	check(session.transition_plan(2, 2).kind == "cut", "重试切黑")
 	session.free()
 
@@ -48,14 +47,14 @@ func run() -> void:
 		dialogue._close()
 		# 两种时钟模式各自从未读状态开始。
 
-	var fade := Overlay.new()
-	root.add_child(fade)
+	var iris := Overlay.new()
+	root.add_child(iris)
 	swapped_in_black = false
-	fade.play_fade(swap_room.bind(fade))
-	while is_instance_valid(fade):
-		check(not dialogue.is_open(), "普通黑幕揭开前对话保持关闭", false)
+	iris.play_iris(Vector2(0.5, 0.5), swap_room.bind(iris), Callable())
+	while is_instance_valid(iris):
+		check(not dialogue.is_open(), "圆形遮罩揭开前对话保持关闭", false)
 		await process_frame
-	check(swapped_in_black, "普通换关在整屏黑幕下完成")
+	check(swapped_in_black, "圆形遮罩闭合后换关")
 	await wait_for_dialogue(dialogue)
 	check(not dialogue.is_open(), "重试同一场景不会重播已读对话")
 	dialogue._story_store = previous_store
@@ -63,7 +62,7 @@ func run() -> void:
 	quit(1 if failures else 0)
 
 func swap_room(overlay: Control) -> void:
-	swapped_in_black = overlay._iris_rect.material == null and is_equal_approx(overlay._iris_rect.modulate.a, 1.0)
+	swapped_in_black = is_zero_approx(float(overlay._iris_mat.get_shader_parameter("radius")))
 	swapped = true
 	change_scene_to_file(ROOM)
 

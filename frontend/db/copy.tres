@@ -38,6 +38,8 @@ strings = {
   "clear": "重置进度",
   "cancel": "取消",
   "confirm": "确认",
+  "skip_dialogue": "跳过对话",
+  "skip_dialogue_prompt": "是否跳过本段对话？",
   "restart_prompt": "开始新游戏会清除已完成关卡和继续位置。",
   "clear_prompt": "清除全部关卡进度？",
   "leave_prompt": "离开后将放弃本轮过程，已完成的关卡会保留。",

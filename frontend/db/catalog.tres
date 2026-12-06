@@ -6,90 +6,90 @@
 script = ExtResource("1_cmda0")
 levels = Array[Dictionary]([{
 "id": "level_01",
-"scene": "res://scenes/levels/chapterlevels/chapter_01_room_01.tscn",
+"scene": "res://scenes/levels/chapter_01_room_01.tscn",
 "title": "第 1 章 · 房间 1/5"
 }, {
 "id": "level_02",
-"scene": "res://scenes/levels/chapterlevels/chapter_01_room_02.tscn",
+"scene": "res://scenes/levels/chapter_01_room_02.tscn",
 "title": "第 1 章 · 房间 2/5"
 }, {
 "id": "level_03",
-"scene": "res://scenes/levels/chapterlevels/chapter_01_room_03.tscn",
+"scene": "res://scenes/levels/chapter_01_room_03.tscn",
 "title": "第 1 章 · 房间 3/5"
 }, {
 "id": "level_04",
 "link": "cut",
-"scene": "res://scenes/levels/chapterlevels/chapter_01_room_04.tscn",
+"scene": "res://scenes/levels/chapter_01_room_04.tscn",
 "title": "第 1 章 · 房间 4/5"
 }, {
 "id": "level_05",
-"scene": "res://scenes/levels/chapterlevels/chapter_01_room_05.tscn",
+"scene": "res://scenes/levels/chapter_01_room_05.tscn",
 "title": "第 1 章 · 房间 5/5"
 }, {
 "id": "level_06",
 "link": "cut",
-"scene": "res://scenes/levels/chapterlevels/chapter_02_room_01.tscn",
+"scene": "res://scenes/levels/chapter_02_room_01.tscn",
 "title": "第 2 章 · 关卡一"
 }, {
 "id": "level_07",
 "link": "cut",
-"scene": "res://scenes/levels/chapterlevels/chapter_02_room_02.tscn",
+"scene": "res://scenes/levels/chapter_02_room_02.tscn",
 "title": "第 2 章 · 关卡二"
 }, {
 "id": "level_08",
 "link": "cut",
-"scene": "res://scenes/levels/chapterlevels/chapter_02_room_03.tscn",
+"scene": "res://scenes/levels/chapter_02_room_03.tscn",
 "title": "第 2 章 · 关卡三"
 }, {
 "id": "level_09",
 "link": "cut",
-"scene": "res://scenes/levels/chapterlevels/chapter_02_room_04.tscn",
+"scene": "res://scenes/levels/chapter_02_room_04.tscn",
 "title": "第 2 章 · 关卡四"
 }, {
 "id": "level_10",
-"scene": "res://scenes/levels/chapterlevels/chapter_02_room_05.tscn",
+"scene": "res://scenes/levels/chapter_02_room_05.tscn",
 "title": "第 2 章 · 关卡五"
 }, {
 "id": "level_11",
-"scene": "res://scenes/levels/chapterlevels/chapter_03_room_01.tscn",
+"scene": "res://scenes/levels/chapter_03_room_01.tscn",
 "title": "第 3 章 · 关卡一"
 }, {
 "id": "level_12",
 "link": "cut",
-"scene": "res://scenes/levels/chapterlevels/chapter_03_room_02.tscn",
+"scene": "res://scenes/levels/chapter_03_room_02.tscn",
 "title": "第 3 章 · 关卡二"
 }, {
 "id": "level_13",
-"scene": "res://scenes/levels/chapterlevels/chapter_03_room_03.tscn",
+"scene": "res://scenes/levels/chapter_03_room_03.tscn",
 "title": "第 3 章 · 关卡三"
 }, {
 "id": "level_14",
 "link": "cut",
-"scene": "res://scenes/levels/chapterlevels/chapter_03_room_04.tscn",
+"scene": "res://scenes/levels/chapter_03_room_04.tscn",
 "title": "第 3 章 · 关卡四"
 }, {
 "id": "level_15",
-"scene": "res://scenes/levels/chapterlevels/chapter_03_room_05.tscn",
+"scene": "res://scenes/levels/chapter_03_room_05.tscn",
 "title": "第 3 章 · 上行夜班"
 }, {
 "id": "level_16",
-"scene": "res://scenes/levels/chapterlevels/chapter_04_room_01.tscn",
+"scene": "res://scenes/levels/chapter_04_room_01.tscn",
 "title": "第 4 章 · 裂窗余照"
 }, {
 "id": "level_17",
-"scene": "res://scenes/levels/chapterlevels/chapter_04_room_02.tscn",
+"scene": "res://scenes/levels/chapter_04_room_02.tscn",
 "title": "第 4 章 · 风穿连廊"
 }, {
 "id": "level_18",
-"scene": "res://scenes/levels/chapterlevels/chapter_04_room_03.tscn",
+"scene": "res://scenes/levels/chapter_04_room_03.tscn",
 "title": "第 4 章 · 断梁中庭"
 }, {
 "id": "level_19",
-"scene": "res://scenes/levels/chapterlevels/chapter_04_room_04.tscn",
+"scene": "res://scenes/levels/chapter_04_room_04.tscn",
 "title": "第 4 章 · 悬窗西翼"
 }, {
 "id": "level_20",
-"scene": "res://scenes/levels/chapterlevels/chapter_04_room_05.tscn",
+"scene": "res://scenes/levels/chapter_04_room_05.tscn",
 "title": "第 4 章 · 迎光大厅"
 }])
 epilogue_scene = "res://scenes/levels/epilogue/final_stairs.tscn"

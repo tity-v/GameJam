@@ -2,7 +2,7 @@ extends Node2D
 ## 章节调色、光束与浮尘。房间设置 atmosphere_off 可关闭。
 
 const GRADE := preload("res://scenes/levels/atmosphere/grade.gdshader")
-const RUIN_DRESSING := preload("res://scenes/levels/chapterlevels/ruin_dressing.gd")
+const RUIN_DRESSING := preload("res://scenes/levels/ruin_dressing.gd")
 
 static var _soft_dot_tex: ImageTexture
 static var _soft_mote_tex: ImageTexture

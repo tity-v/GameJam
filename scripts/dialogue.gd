@@ -16,6 +16,8 @@ const PORTRAIT_DIR := "res://assets/actors/office_character/portraits/"
 const GROUP := &"dialogue_blocking"
 const META := &"dialogue_active"
 const PopEffect := preload("res://scripts/dialogue_pop_effect.gd")
+const ConfirmDialogView := preload("res://frontend/view/confirm_dialog.gd")
+const COPY := preload("res://frontend/db/copy.tres")
 
 ## 打字节奏（字/秒）与标点停顿（秒）
 const CPS := 36.0
@@ -72,6 +74,7 @@ var _last_char := -1
 var _hold := 0.0
 var _time := 0.0
 var _closing := false
+var _skip_confirm: Control
 var _anim: Tween
 var _face_anim: Tween
 var _last_face := ""
@@ -101,6 +104,13 @@ func _ready() -> void:
 	_blip_player.volume_db = BLIP_DB
 	_blip_player.max_polyphony = 2
 	add_child(_blip_player)
+	_skip_confirm = ConfirmDialogView.new()
+	_skip_confirm.title = COPY.strings["skip_dialogue"]
+	_skip_confirm.dialog_text = COPY.strings["skip_dialogue_prompt"]
+	_skip_confirm.ok_button_text = COPY.strings["skip_dialogue"]
+	_skip_confirm.cancel_button_text = COPY.strings["cancel"]
+	_skip_confirm.confirmed.connect(skip)
+	add_child(_skip_confirm)
 
 func _speaker_voice(line: Dictionary) -> String:
 	var voice := str(line.get("voice", ""))
@@ -156,7 +166,7 @@ func is_open() -> bool:
 
 ## 轮询 current_scene：F6 单跑关卡、前端换场都能覆盖（不依赖 scene_changed）。
 func _process(delta: float) -> void:
-	if visible:
+	if visible and not _skip_confirm.visible:
 		_time += delta
 		if _typing:
 			_advance_typing(delta)
@@ -232,7 +242,8 @@ func _mark_story_seen(path: String) -> void:
 	var record := _story_store.read_record("progress")
 	if not record.ok:
 		return
-	var seen: Array = Array(record.data.get("seen_dialogues", []))
+	var saved: Variant = record.data.get("seen_dialogues", [])
+	var seen: Array = Array(saved) if saved is Array or saved is PackedStringArray else []
 	seen.append(path)
 	record.data["seen_dialogues"] = seen
 	if not _story_store.write_record("progress", record.data):
@@ -389,10 +400,17 @@ func _finish_typing() -> void:
 	_panel.arrow_visible = true
 	_time = 0.0
 
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("pause"):
+func _input(event: InputEvent) -> void:
+	if visible and not _closing and not _skip_confirm.visible and event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
-		skip()
+		var frontend := get_tree().get_first_node_in_group("frontend")
+		_skip_confirm.reduced_motion = frontend != null and frontend.settings.reduced_motion
+		_blip_player.stop()
+		_skip_confirm.popup_centered()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _skip_confirm.visible:
+		get_viewport().set_input_as_handled()
 		return
 	if not visible or _closing:
 		if visible:
@@ -426,6 +444,7 @@ func skip() -> void:
 	_close()
 
 func _close() -> void:
+	_skip_confirm.hide()
 	_closing = false
 	_panel.scale = Vector2.ONE
 	_panel.modulate.a = 1.0

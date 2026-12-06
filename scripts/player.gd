@@ -194,10 +194,6 @@ func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_release
 	if climb_step(delta,axis,climb_flags):
 		_forced_on_floor = -1
 		return
-	if _ladder_dropping:
-		axis = 0.0
-		velocity.x = 0.0
-		_ramp_on = false
 	# 先补上脚下虚影本帧的位移，否则站在移动的虚影头上会被"抽走"地面
 	_carry()
 

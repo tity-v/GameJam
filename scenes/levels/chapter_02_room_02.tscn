@@ -1,4 +1,6 @@
-[gd_scene format=4 uid="uid://bip65p4vqtmw7"]
+[gd_scene format=4 uid="uid://dly4sdjeis3oc"]
+
+[ext_resource type="Script" path="res://scenes/levels/background_props/spawn_backdrop.gd" id="spawn_backdrop_script"]
 
 [ext_resource type="Texture2D" uid="uid://bppm4f7xwddbq" path="res://scenes/levels/background_props/building_props.png" id="background_props"]
 [ext_resource type="PackedScene" path="res://scenes/levels/night_station/base.tscn" id="base"]
@@ -13,7 +15,6 @@
 [ext_resource type="PackedScene" path="res://graybox/pressure_plate.tscn" id="plate"]
 [ext_resource type="PackedScene" path="res://graybox/portal.tscn" id="portal"]
 [ext_resource type="Script" uid="uid://cqro3ulblha0r" path="res://scenes/levels/night_station/fixture.gd" id="scenery"]
-[ext_resource type="Script" uid="uid://8vpuq72jadvn" path="res://scenes/levels/background_props/spawn_backdrop.gd" id="spawn_backdrop_script"]
 [ext_resource type="PackedScene" path="res://graybox/echo_wall.tscn" id="wall"]
 
 [sub_resource type="PhysicsMaterial" id="cargo_material"]
@@ -117,8 +118,8 @@ tile_set = ExtResource("edge_tiles")
 collision_enabled = false
 
 [node name="BackgroundProps" type="Node2D" parent="." index="14" unique_id=1612242797]
-modulate = Color(0.6, 0.62, 0.74, 0.66)
 z_index = -1
+modulate = Color(0.60, 0.62, 0.74, 0.66)
 texture_filter = 1
 
 [node name="RouteBoard" type="Sprite2D" parent="BackgroundProps" index="0" unique_id=481495655]
@@ -129,7 +130,7 @@ region_enabled = true
 region_rect = Rect2(192, 64, 96, 64)
 
 [node name="BgProp_03_ruin_arch_remnant" type="Sprite2D" parent="BackgroundProps" index="1" unique_id=1813680577]
-modulate = Color(0.94, 0.94, 0.99, 1)
+modulate = Color(0.94, 0.94, 0.99, 1.0)
 position = Vector2(1024, 160)
 texture = ExtResource("ch_props_atlas")
 offset = Vector2(0, -64)
@@ -138,7 +139,7 @@ region_rect = Rect2(160, 0, 128, 128)
 metadata/celeste_prop = true
 
 [node name="BgProp_04_broken_pillar_tall" type="Sprite2D" parent="BackgroundProps" index="2" unique_id=86819005]
-modulate = Color(0.94, 0.94, 0.99, 1)
+modulate = Color(0.94, 0.94, 0.99, 1.0)
 position = Vector2(288, 544)
 texture = ExtResource("ch_props_atlas")
 offset = Vector2(0, -64)
@@ -147,7 +148,7 @@ region_rect = Rect2(288, 0, 64, 128)
 metadata/celeste_prop = true
 
 [node name="BgProp_05_bench_intact" type="Sprite2D" parent="BackgroundProps" index="3" unique_id=1558204357]
-modulate = Color(0.94, 0.94, 0.99, 1)
+modulate = Color(0.94, 0.94, 0.99, 1.0)
 position = Vector2(736, 544)
 texture = ExtResource("ch_props_atlas")
 offset = Vector2(0, -32)
@@ -156,7 +157,7 @@ region_rect = Rect2(128, 128, 96, 64)
 metadata/celeste_prop = true
 
 [node name="BgProp_06_canopy_frame" type="Sprite2D" parent="BackgroundProps" index="4" unique_id=1519404169]
-modulate = Color(0.94, 0.94, 0.99, 1)
+modulate = Color(0.94, 0.94, 0.99, 1.0)
 position = Vector2(928, 544)
 texture = ExtResource("ch_props_atlas")
 offset = Vector2(0, -64)
@@ -165,7 +166,7 @@ region_rect = Rect2(0, 0, 160, 128)
 metadata/celeste_prop = true
 
 [node name="BgProp_07_ruin_hanging_sign" type="Sprite2D" parent="BackgroundProps" index="5" unique_id=608981646]
-modulate = Color(0.94, 0.94, 0.99, 1)
+modulate = Color(0.94, 0.94, 0.99, 1.0)
 position = Vector2(800, 320)
 texture = ExtResource("ch_props_atlas")
 offset = Vector2(0, 32)
@@ -174,7 +175,7 @@ region_rect = Rect2(416, 128, 96, 64)
 metadata/celeste_prop = true
 
 [node name="BgProp_08_ruin_hanging_sign" type="Sprite2D" parent="BackgroundProps" index="6" unique_id=63907849]
-modulate = Color(0.94, 0.94, 0.99, 1)
+modulate = Color(0.94, 0.94, 0.99, 1.0)
 position = Vector2(1056, 320)
 texture = ExtResource("ch_props_atlas")
 offset = Vector2(0, 32)
@@ -182,7 +183,7 @@ region_enabled = true
 region_rect = Rect2(416, 128, 96, 64)
 metadata/celeste_prop = true
 
-[node name="SpawnBackdrop" type="Node2D" parent="." index="15" unique_id=1742164143]
+[node name="SpawnBackdrop" type="Node2D" parent="."]
 z_index = -2
 texture_filter = 1
 position = Vector2(172, 544)
