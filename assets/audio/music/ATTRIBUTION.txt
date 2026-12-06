@@ -1,19 +1,29 @@
 MUSIC ATTRIBUTION / 配乐署名
 ========================================
 
-All four tracks are from the Scott Buckley Creative Commons Music Library.
-Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
-Free for commercial use, provided the credit below is included.
+The main-menu track is from the archived Nenetei BGM materials.
+The four chapter tracks are from the Scott Buckley Creative Commons Music Library.
+The additional level tracks are from Pocket Sound and OpenGameArt.org.
+The Scott Buckley and Bells and Strings tracks are licensed under Creative Commons
+Attribution 4.0 International (CC BY 4.0). Dark Forest Theme and Cinematic Calm
+are CC0. The Pocket Sound track requires a Pocket Sound credit/link.
+Free for commercial use under each source's terms.
 
 License details: https://www.scottbuckley.com.au/library/using-this-music
 License text:    https://creativecommons.org/licenses/by/4.0/
 
 Required credit format (one line per track):
 
+'悲しみ' by 浜貞（はまさだ） - 音々亭（Nenetei）
+'悲しみ' source archive: https://web.archive.org/web/20130126021707id_/http://soundarbour.sakura.ne.jp/BGM/200908/download_081901.php
 'Reverie' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
 'Hiraeth' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
 'A Kind Of Hope' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
 'Dreams Become Real' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+'宇宙の方舟' composed and performed by 真島こころ - Pocket Sound. https://pocket-se.info/archives/879/
+'Bells and Strings' by tcarisland / Francis Lee Music - released under CC-BY 4.0. https://opengameart.org/content/bells-and-stringstcarisland-francis-lee-music
+'Dark Forest Theme' by cynicmusic - released under CC0. OpenGameArt.org
+'Cinematic Calm' by cynicmusic - released under CC0. OpenGameArt.org
 
 The same credits are stored in music_bank.tres (credits) and shown in the
 in-game Settings page, so they travel with the build.
@@ -26,10 +36,24 @@ Restrictions that matter for a game release:
 - If a build cannot display attribution, a paid license is required instead.
 
 In-game assignment (see scripts/game_music.gd):
-  01_reverie.mp3               -> main menu (ducked) + Chapter 1
-  02_hiraeth.mp3               -> Chapter 2
-  03_a_kind_of_hope.mp3        -> Chapter 3
+  kanashimi.mp3                -> main menu (ducked)
+  01_reverie.mp3               -> Chapter 1
+  uchu_no_hakobune.mp3         -> global levels 3 through 5
+  02_hiraeth.mp3               -> Chapter 2 except global levels 6 and 7
+  bells_and_strings_mix.ogg    -> global levels 6 and 7
+  03_a_kind_of_hope.mp3        -> Chapter 3 except global levels 13 through 15
+  dark_forest_theme.mp3        -> global levels 13 through 15
+  cinematic_calm.wav           -> global levels 16 and 17
   04_dreams_become_real.mp3    -> Chapter 4 + all-clear screen
 
 Original filenames supplied:
   sb_reverie.mp3, sb_hiraeth.mp3, AKindOfHope.mp3, Dreams%20Become%20Real.mp3
+
+Nenetei note:
+  The current project keeps the archived official download as kanashimi.mp3.
+  The archived terms permit use in software development, doujin games and web
+  content when the terms are followed. They prohibit standalone redistribution,
+  direct-linking the asset, and use by corporations or corporate product
+  releases. Credit is not mandatory under the archived terms, but is included
+  here as a courtesy.
+  Preserve this attribution and the archived source URL when redistributing the game.

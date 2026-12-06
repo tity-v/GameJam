@@ -645,7 +645,7 @@ func _sync_music() -> void:
 	if music == null:
 		return
 	var chapter := 0 if in_epilogue else (flow.chapter_of(flow.current) if flow.current >= 0 else 0)
-	music.sync(flow.page, chapter, flow.current >= 0 or in_epilogue)
+	music.sync(flow.page, chapter, flow.current >= 0 or in_epilogue, flow.current)
 
 func redraw() -> void:
 	_sync_music()
