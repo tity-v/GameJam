@@ -57,23 +57,6 @@ shader_parameter/sun_offset = Vector2(302, 0)
 shader_parameter/cam_origin = Vector2(0, 0)
 shader_parameter/world_space = 0.0
 
-[sub_resource type="GDScript" id="finale_sunset"]
-script/source = "extends Polygon2D
-
-const OPENING_OFFSET := Vector2(302, 0)
-const SKY_SUN := Vector2(882, 173)
-# 终局落日固定在密室西侧的废墟开口，镜头横移时仍能看见完整圆盘。
-const FINALE_SUN := Vector2(4648, -276)
-
-func _process(_delta: float) -> void:
-	var sky := material as ShaderMaterial
-	var camera_origin := get_viewport().get_canvas_transform().affine_inverse().origin
-	var parallax := (camera_origin * Vector2(0.03, 0.02) / 2.0).floor() * 2.0
-	var finale_offset := FINALE_SUN - camera_origin - SKY_SUN + parallax
-	var emergence := smoothstep(2500.0, 3470.0, camera_origin.x)
-	sky.set_shader_parameter(\"sun_offset\", OPENING_OFFSET.lerp(finale_offset, emergence))
-"
-
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_qqwhq"]
 resource_local_to_scene = true
 shader = ExtResource("37_0yl0i")
@@ -534,7 +517,6 @@ z_index = -5
 material = SubResource("ShaderMaterial_f5yep")
 color = Color(0.60784316, 0.68235296, 0.7490196, 1)
 polygon = PackedVector2Array(0, 0, 1280, 0, 1280, 704, 0, 704)
-script = SubResource("finale_sunset")
 
 [node name="Blackout" type="TileMapLayer" parent="." unique_id=867166301]
 self_modulate = Color(1, 1, 1, 0)
