@@ -313,5 +313,43 @@ func run() -> void:
 	manager.reset_all()
 	await frames(4)
 	expect(item.carrier == null and rise.position.is_equal_approx(start.position),"重置恢复道具和升降台")
+	await verify_final_room_flashlight()
 	print("LIGHT COMPONENTS FAILURES ", fails)
 	quit(1 if fails else 0)
+
+func verify_final_room_flashlight() -> void:
+	root.get_node("Dialogue").set_process(false)
+	var result := change_scene_to_file("res://scenes/levels/chapter_04_room_05.tscn")
+	expect(result == OK, "加载第四章第五关")
+	if result != OK:
+		return
+	await scene_changed
+	var player := current_scene.get_node("Player") as CharacterBody2D
+	var manager := current_scene.get_node("EchoManager")
+	var lamp := current_scene.find_child("CaveLamp")
+	await frames(15)
+
+	var echo := preload("res://scenes/echo/echo.tscn").instantiate() as Node2D
+	var replay := PackedVector2Array()
+	replay.resize(30)
+	manager.add_child(echo)
+	# 让虚影在移动平台上的手电旁开始重放，由道具自身判定拾取。
+	var origin: Vector2 = lamp.global_position - Vector2(11, 43)
+	echo.setup_actions(replay, origin, Vector2.ZERO, player, player.capture_motion(), false, false)
+	echo.reset()
+	manager._echoes.append(echo)
+	await frames(5)
+	expect(lamp.carrier == echo and echo.carried_flashlight == lamp, "第四章第五关虚影能拾取平台上的手电")
+
+	player.set_physics_process(false)
+	player.global_position = echo.global_position
+	await frames(3)
+	expect(lamp.carrier == player and echo.carried_flashlight == null, "第四章第五关主角能从虚影接过手电")
+
+	player.global_position = Vector2(400, 532)
+	player.velocity = Vector2.ZERO
+	player.die()
+	var drop: Vector2 = lamp.global_position
+	player.respawn()
+	await frames(6)
+	expect(lamp.carrier == null and absf(lamp.global_position.x - drop.x) < 1.0, "第四章第五关主角复活后手电仍留在死亡处")
