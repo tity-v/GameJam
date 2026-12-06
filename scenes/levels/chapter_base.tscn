@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://graybox/base_level.tscn" id="base"]
-[ext_resource type="Shader" uid="uid://daioyvjan56hh" path="res://scenes/levels/chapterlevels/sky.gdshader" id="sky"]
-[ext_resource type="Shader" uid="uid://c2gpujfrhirjh" path="res://scenes/levels/chapterlevels/wall.gdshader" id="wall"]
+[ext_resource type="Shader" uid="uid://daioyvjan56hh" path="res://scenes/levels/sky.gdshader" id="sky"]
+[ext_resource type="Shader" uid="uid://c2gpujfrhirjh" path="res://scenes/levels/wall.gdshader" id="wall"]
 [ext_resource type="TileSet" uid="uid://cpeif7avociva" path="res://scenes/levels/building_tiles/world_tiles.tres" id="world_tiles"]
 [ext_resource type="TileSet" uid="uid://dcgr0akabd8o0" path="res://scenes/levels/night_station/wall_tiles.tres" id="back_tiles"]
 [ext_resource type="Shader" uid="uid://ba7rvbrsta8vl" path="res://scenes/levels/building_tiles/concrete.gdshader" id="surface"]

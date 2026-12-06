@@ -161,9 +161,195 @@ func run() -> void:
 	await frames(2)
 	expect(absf(item.position.x - 342.0)<0.01 and item.position.y <= 577.0, "手电落入虚空立即回原位")
 	expect(full.charge == DATA.Strength.NONE and full.get_node("Face").visual_glow() == Vector4.ZERO, "光源离开后重新变空并熄灭")
+
+	# 虚影拾取实体手电筒、供能、视图翻转、玩家接手、同帧掉落与死亡/复位/清理掉落
+	var echo_scene := preload("res://scenes/echo/echo.tscn")
 	var manager := room.get_node("EchoManager")
+	manager.reset_all()
+	item.reset_mechanism()
+	brazier.reset_mechanism()
+	await place_player(90)
+	await frames(2)
+
+	var same_frame_echo := echo_scene.instantiate() as Node2D
+	manager.add_child(same_frame_echo)
+	same_frame_echo.setup_actions(PackedVector2Array([Vector2.ZERO, Vector2.ZERO]), Vector2(331, 532), Vector2.ZERO, p, p.capture_motion(), false, false)
+	same_frame_echo.reset()
+	var sf_picked: bool = item.try_pick_up(same_frame_echo)
+	item._drop()
+	var item_col := item.get_node("Collision") as CollisionShape2D
+	expect(sf_picked and item.carrier == null and not item_col.disabled, "同帧拾取后立即掉落不锁死碰撞")
+	same_frame_echo.queue_free()
+	await frames(4)
+	expect(item.carrier == null and not item_col.disabled and item.position.y <= 577.0, "同帧掉落后手电留在地面不穿地")
+
+	item.reset_mechanism()
+	brazier.reset_mechanism()
+	await frames(2)
+	var echo_frames := PackedVector2Array()
+	for _i in 35:
+		echo_frames.append(Vector2.RIGHT)
+	for _i in 20:
+		echo_frames.append(Vector2.LEFT)
+	var carrier_echo := echo_scene.instantiate() as Node2D
+	manager.add_child(carrier_echo)
+	carrier_echo.setup_actions(echo_frames, Vector2(280, 532), Vector2.ZERO, p, p.capture_motion(), false, false)
+	carrier_echo.reset()
+	manager._echoes.append(carrier_echo)
+	var echo_picked := false
+	var echo_flipped_left := false
+	for _i in 65:
+		await frames(1)
+		await process_frame
+		if item.carrier == carrier_echo and carrier_echo.carried_flashlight == item:
+			echo_picked = true
+		if carrier_echo.frame_index >= 40 and item.get_node("Face")._vis_side < 0.0:
+			echo_flipped_left = true
+		if carrier_echo.get("_fading") == true:
+			break
+	expect(echo_picked, "虚影经过地面手电筒能自动拾取")
+	expect(echo_flipped_left, "虚影携灯向左移动时手电筒视图朝左翻转")
+
+	# 虚影录像播完进入 _fading 时自动掉落且不再供能
+	for _i in 60:
+		if carrier_echo.get("_fading") == true:
+			break
+		await frames(1)
+	await frames(2)
+	expect(carrier_echo.get("_fading") == true and item.carrier == null and carrier_echo.carried_flashlight == null and item.light_strength() == DATA.Strength.NONE, "虚影死亡淡出时手电掉落且不再供能")
+
+	# 虚影携灯可激活满档感应器并点燃火盆，且玩家靠近可直接接手
+	item.reset_mechanism()
+	brazier.reset_mechanism()
+	var light_frames := PackedVector2Array()
+	for _i in 105:
+		light_frames.append(Vector2.ZERO)
+	carrier_echo.setup_actions(light_frames, Vector2(331, 532), Vector2.ZERO, p, p.capture_motion(), false, false)
+	carrier_echo.reset()
+	await frames(4)
+	expect(item.carrier == carrier_echo and item.light_strength() == DATA.Strength.FULL, "虚影持有实体手电提供满档光强")
+	full.position = carrier_echo.global_position + Vector2(20, 22)
+	brazier.position = carrier_echo.global_position + Vector2(20, 22)
+	await frames(4)
+	expect(full.active, "虚影持实体手电可激活满档光感应器")
+	await frames(80)
+	expect(brazier.can_power, "虚影持实体手电可点燃火盆")
+
+	await place_player(carrier_echo.global_position.x)
+	expect(item.carrier == p and carrier_echo.carried_flashlight == null, "玩家靠近携灯虚影可直接接手手电")
+	manager.reset_all()
+	item.reset_mechanism()
+	await place_player(90)
+	await frames(2)
+
+	# 虚影 reset() 与 _dispose_echo() 会正确释放手电
+	carrier_echo = echo_scene.instantiate() as Node2D
+	manager.add_child(carrier_echo)
+	manager._echoes.append(carrier_echo)
+	carrier_echo.setup_actions(PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]), Vector2(331, 532), Vector2.ZERO, p, p.capture_motion(), false, false)
+	carrier_echo.reset()
+	await frames(2)
+	expect(item.carrier == carrier_echo, "复位前虚影再次持有手电")
+	carrier_echo.reset()
+	expect(item.carrier == null and carrier_echo.carried_flashlight == null, "虚影 reset() 时掉落手中手电")
+	await frames(2)
+	expect(item.carrier == carrier_echo, "复位后若仍在手电位置可再次拾取")
+	manager._dispose_echo(carrier_echo)
+	expect(item.carrier == null, "_dispose_echo() 清理虚影时手电立即掉落")
+	manager._echoes.erase(carrier_echo)
+
+	# 火盆微陷地面 2px 且开启地形遮挡时，火焰原点仍在地面上方可正常点亮感应器
+	var recessed_brazier := add(BRAZIER, "RecessedBrazier", Vector2(760, 578))
+	recessed_brazier.force = 1
+	var occluded_sensor := add(SENSOR, "OccludedSensor", Vector2(700, 576))
+	occluded_sensor.occluded_by_terrain = true
+	occluded_sensor.directed_source = recessed_brazier
+	await frames(4)
+	expect(occluded_sensor.active and occluded_sensor.charge == DATA.Strength.FULL, "微陷地面火盆仍可穿过火焰中心点亮地形遮挡感应器")
+	recessed_brazier.force = 0
+
+	# directed_source 误设为非光源（如门）时，不锁死感应器并产出编辑器警告
+	occluded_sensor.occluded_by_terrain = false
+	occluded_sensor.directed_source = weak_door
+	item.reset_mechanism()
+	await place_player(324)
+	p.global_position = occluded_sensor.global_position - Vector2(11, 22)
+	await frames(4)
+	expect(occluded_sensor.active and not occluded_sensor._get_configuration_warnings().is_empty(), "误绑定非光源到 directed_source 时不锁死且发出编辑器警告")
+
+	# 独立手电筒落到移动平台上可同步往返，子节点手电筒掉落普通地面不受远处平台拖拽
+	var plat := add(preload("res://graybox/platform.tscn"), "MovePlat", Vector2(460, 520))
+	plat.end_offset = Vector2(120, 0)
+	plat.speed_override = 100.0
+	var ride_item := add(ITEM, "RideItem", Vector2(460, 504))
+	await frames(15)
+	var base_dx: float = ride_item.global_position.x - plat.global_position.x
+	var max_ride_drift := 0.0
+	for _i in 90:
+		await frames(1)
+		max_ride_drift = maxf(max_ride_drift, absf((ride_item.global_position.x - plat.global_position.x) - base_dx))
+	expect(ride_item.is_on_floor() and max_ride_drift <= 4.0, "独立手电筒跟随水平移动平台同步移动不滑落")
+
+	item.reset_mechanism()
+	var child_item := ITEM.instantiate()
+	child_item.name = "ChildItem"
+	child_item.position = Vector2(0, -8)
+	plat.add_child(child_item)
+	await frames(8)
+	p.global_position = child_item.global_position - Vector2(11, 22)
+	p.velocity = Vector2.ZERO
+	await frames(4)
+	expect(child_item.carrier == p, "移动平台子节点手电筒可被正常拾取")
+	await place_player(180)
+	p.die()
+	await frames(10)
+	var dropped_ground_x: float = child_item.global_position.x
+	await frames(40)
+	expect(child_item.carrier == null and absf(child_item.global_position.x - dropped_ground_x) < 0.01, "平台子节点手电筒掉落地面后不受远处平台拖拽")
+	manager.reset_all()
+	await place_player(90)
+
+	item.reset_mechanism()
 	manager.reset_all()
 	await frames(4)
 	expect(item.carrier == null and rise.position.is_equal_approx(start.position),"重置恢复道具和升降台")
+	await verify_final_room_flashlight()
 	print("LIGHT COMPONENTS FAILURES ", fails)
 	quit(1 if fails else 0)
+
+func verify_final_room_flashlight() -> void:
+	root.get_node("Dialogue").set_process(false)
+	var result := change_scene_to_file("res://scenes/levels/chapter_04_room_05.tscn")
+	expect(result == OK, "加载第四章第五关")
+	if result != OK:
+		return
+	await scene_changed
+	var player := current_scene.get_node("Player") as CharacterBody2D
+	var manager := current_scene.get_node("EchoManager")
+	var lamp := current_scene.find_child("CaveLamp")
+	await frames(15)
+
+	var echo := preload("res://scenes/echo/echo.tscn").instantiate() as Node2D
+	var replay := PackedVector2Array()
+	replay.resize(30)
+	manager.add_child(echo)
+	# 让虚影在移动平台上的手电旁开始重放，由道具自身判定拾取。
+	var origin: Vector2 = lamp.global_position - Vector2(11, 43)
+	echo.setup_actions(replay, origin, Vector2.ZERO, player, player.capture_motion(), false, false)
+	echo.reset()
+	manager._echoes.append(echo)
+	await frames(5)
+	expect(lamp.carrier == echo and echo.carried_flashlight == lamp, "第四章第五关虚影能拾取平台上的手电")
+
+	player.set_physics_process(false)
+	player.global_position = echo.global_position
+	await frames(3)
+	expect(lamp.carrier == player and echo.carried_flashlight == null, "第四章第五关主角能从虚影接过手电")
+
+	player.global_position = Vector2(400, 532)
+	player.velocity = Vector2.ZERO
+	player.die()
+	var drop: Vector2 = lamp.global_position
+	player.respawn()
+	await frames(6)
+	expect(lamp.carrier == null and absf(lamp.global_position.x - drop.x) < 1.0, "第四章第五关主角复活后手电仍留在死亡处")

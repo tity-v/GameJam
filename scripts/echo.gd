@@ -130,7 +130,7 @@ func is_stasis() -> bool:
 
 func reset() -> void:
 	if is_instance_valid(carried_flashlight):
-		carried_flashlight.call("_release")
+		carried_flashlight.call("_drop")
 	global_position = _origin
 	_motor.position = Vector2.ZERO
 	_motor.rewind_motion(_initial_velocity, _initial_motion)

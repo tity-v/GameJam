@@ -10,7 +10,7 @@ func _initialize() -> void:
 	run.call_deferred()
 
 func run() -> void:
-	directory = OS.get_environment("TEMP").path_join("gamejam-dialogue-test-%s" % Time.get_ticks_usec())
+	directory = "res://build/gamejam-dialogue-test-%s" % Time.get_ticks_usec()
 	var shell := Node.new()
 	root.add_child(shell)
 	current_scene = shell
@@ -21,7 +21,8 @@ func run() -> void:
 	await wait_for_dialogue()
 	var dialogue := root.get_node("Dialogue")
 	check(dialogue.is_open() and session.flow.seen_dialogues.has(Story), "第一次出现即写入已读")
-	check(session.store.read_record("progress").data.seen_dialogues.has(Story), "已读记录落盘")
+	var progress: Dictionary = session.store.read_record("progress")
+	check(progress.ok and progress.data.get("seen_dialogues", []).has(Story), "已读记录落盘")
 	var manager = current_scene.get_node("EchoManager")
 	check(manager.max_echoes() == 2, "3-5 保持两个虚影的上限")
 	for i in 3:
@@ -30,7 +31,14 @@ func run() -> void:
 
 	escape()
 	await frames(2)
-	check(not dialogue.is_open() and not paused and session.flow.page == "game", "Esc 立即跳过整段对话并回到游戏")
+	var line: int = dialogue._index
+	check(dialogue._skip_confirm.visible and dialogue.is_open() and paused, "Esc 显示跳过确认框并保持暂停")
+	escape()
+	await frames(2)
+	check(not dialogue._skip_confirm.visible and dialogue.is_open() and dialogue._index == line, "取消回到原台词")
+	escape()
+	dialogue._skip_confirm._ok_btn.pressed.emit()
+	check(not dialogue.is_open() and not paused and session.flow.page == "game", "确认后立即跳过整段对话并回到游戏")
 	session.launch(14)
 	await scene_changed
 	await frames(50)
@@ -46,12 +54,10 @@ func run() -> void:
 	await scene_changed
 	await wait_for_dialogue()
 	check(dialogue.is_open() and not session.flow.seen_dialogues.has(Story), "新游戏清空旧已读并播放第一关对话")
-	escape()
-	await frames(2)
+	dialogue.skip()
 	dialogue.play_file(Story)
 	check(dialogue.is_open(), "新档允许之前看过的对话重新出现")
-	escape()
-	await frames(2)
+	dialogue.skip()
 	session.free()
 	# F6 直接启动关卡使用同一存档格式。
 	var previous_store = dialogue._story_store

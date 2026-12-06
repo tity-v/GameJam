@@ -1,5 +1,5 @@
 extends Control
-## 切场过场层：整屏黑幕、时钟拨转与菜单圆形遮罩。
+## 切场过场层：黑圆缩扩（play_iris）与时钟拨转（play_clock_turn）。
 
 const IRIS_SHADER = preload("res://frontend/view/iris_transition.gdshader")
 const CLOCK_SHADER = preload("res://frontend/view/clock_paint.gdshader")
@@ -127,25 +127,6 @@ static func clock_open_time(reduced: bool) -> float:
 static func clock_arrival_time(reduced: bool) -> float:
 	return clock_pre_hold_time(reduced) + clock_turn_time(reduced) + clock_hold_time(reduced) + clock_open_time(reduced)
 
-func play_fade(swap_cb: Callable) -> void:
-	if _running:
-		return
-	_running = true
-	_iris_rect.material = null
-	_iris_rect.color = INK_BG
-	_iris_rect.modulate.a = 0.0
-	var fade := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	fade.tween_property(_iris_rect, "modulate:a", 1.0, 0.10)
-	await fade.finished
-	if swap_cb.is_valid():
-		swap_cb.call()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var reveal := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	reveal.tween_property(_iris_rect, "modulate:a", 0.0, 0.10)
-	await reveal.finished
-	queue_free()
-
 func play_iris(
 	from_uv: Vector2,
 	swap_cb: Callable,
@@ -188,9 +169,9 @@ func play_iris(
 
 
 func play_clock_turn(
-	_from_uv: Vector2,
+	from_uv: Vector2,
 	swap_cb: Callable,
-	_to_uv_cb: Callable,
+	to_uv_cb: Callable,
 	from_hour: float,
 	to_hour: float,
 	title_text: String,
@@ -211,9 +192,9 @@ func play_clock_turn(
 	_clock_mat.set_shader_parameter("motion", 0.0 if reduced_motion else 1.0)
 	_sync_layout()
 	_sync_clock_uniforms()
-	_iris_rect.material = null
-	_iris_rect.color = INK_BG
-	_iris_rect.modulate.a = 0.0
+	_iris_mat.set_shader_parameter("rim_color", Vector3(tint.r, tint.g, tint.b))
+	_iris_mat.set_shader_parameter("rim_strength", 0.36)
+	_set_iris(1.42, from_uv)
 
 	var close_t := 0.12 if reduced_motion else 0.24
 	var pre_hold_t := clock_pre_hold_time(reduced_motion)
@@ -223,7 +204,7 @@ func play_clock_turn(
 
 	_dial_rect.scale = Vector2(0.94, 0.94)
 	var tw_close := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
-	tw_close.tween_property(_iris_rect, "modulate:a", 1.0, close_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	tw_close.tween_method(func(r: float): _set_iris(r), 1.42, 0.0, close_t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	tw_close.tween_method(func(v: float):
 		_clock_sweep = v
 		_set_clock_alpha(minf(1.0, v * 1.2))
@@ -255,6 +236,12 @@ func play_clock_turn(
 	, 0.001, 1.0, hold_t + 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(hold_t, true).timeout
 
+	var open_uv := Vector2(0.5, 0.5)
+	if to_uv_cb.is_valid():
+		var resolved = to_uv_cb.call()
+		if resolved is Vector2:
+			open_uv = resolved
+	_set_iris(0.0, open_uv)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var tw_open := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
@@ -263,7 +250,7 @@ func play_clock_turn(
 		_set_clock_alpha(v)
 	, 1.0, 0.0, open_t * 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw_open.tween_property(_dial_rect, "scale", Vector2.ONE if reduced_motion else Vector2(1.025, 1.025), open_t * 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw_open.tween_property(_iris_rect, "modulate:a", 0.0, open_t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw_open.tween_method(func(r: float): _set_iris(r), 0.0, 1.42, open_t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw_open.finished
 	queue_free()
 

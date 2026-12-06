@@ -32,6 +32,7 @@ func run() -> void:
 	Input.action_release("move_right")
 	if not check(player.respawn_position.x > 200, "玩家经过第一面存档旗"):
 		return
+	var first_flag = manager._checkpoint
 	player.die()
 	if not check(manager.echo_count() == 1, "死亡后生成一条虚影"):
 		return
@@ -50,10 +51,16 @@ func run() -> void:
 	if not check(reached and player.global_position.distance_to(first_spawn) <= 1.0, "虚影触旗应更新存档，玩家留在原地"):
 		return
 	var saved: Vector2 = player.respawn_position
+	var first_flag_reactivated := [false]
+	first_flag.activated.connect(func(): first_flag_reactivated[0] = true)
 	player.die()
 	if not check(await wait_for_respawn(player), "玩家从第二面旗复活"):
 		return
 	if not check(player.global_position.is_equal_approx(saved), "本体应从虚影激活的旗帜重生"):
+		return
+	for i in 8:
+		await physics_frame
+	if not check(not first_flag_reactivated[0] and player.respawn_position.is_equal_approx(saved), "从第一面旗出发的虚影重放时不能把存档改回出生旗"):
 		return
 	manager.reset_all()
 	print("PASS 虚影触旗存档与本体重生")

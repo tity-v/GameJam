@@ -74,5 +74,8 @@ func _set_flame(value: float, burning: bool) -> void:
 	lit = burning
 	can_power = lit and radii.x >= power_radius
 
+func light_origin() -> Vector2:
+	return global_position + Vector2(0.0, -18.0)
+
 func _touched_by_flashlight() -> bool:
-	return Lights.dynamic_reaches(get_tree(), global_position, Lights.Data.Strength.FULL, self, replay_only_ignition)
+	return Lights.dynamic_reaches(get_tree(), light_origin(), Lights.Data.Strength.FULL, self, replay_only_ignition)

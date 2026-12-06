@@ -1,15 +1,15 @@
-[gd_resource type="Resource" load_steps=11 format=3]
+[gd_resource type="Resource" format=3 uid="uid://bftptsbe50ljn"]
 
-[ext_resource type="Script" path="res://assets/audio/music/music_bank.gd" id="script"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/kanashimi.mp3" id="menu"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/01_reverie.mp3" id="ch1"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/02_hiraeth.mp3" id="ch2"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/03_a_kind_of_hope.mp3" id="ch3"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/04_dreams_become_real.mp3" id="ch4"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/uchu_no_hakobune.mp3" id="level35"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/bells_and_strings_mix.ogg" id="level67"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/dark_forest_theme.mp3" id="level1315"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/cinematic_calm.wav" id="level1617"]
+[ext_resource type="AudioStream" uid="uid://c3auvmmimashs" path="res://assets/audio/music/01_reverie.mp3" id="ch1"]
+[ext_resource type="AudioStream" uid="uid://c3h2xqvffndbt" path="res://assets/audio/music/02_hiraeth.mp3" id="ch2"]
+[ext_resource type="AudioStream" uid="uid://cwtrcs3rkd4ta" path="res://assets/audio/music/03_a_kind_of_hope.mp3" id="ch3"]
+[ext_resource type="AudioStream" uid="uid://buaoinlrh3jx3" path="res://assets/audio/music/04_dreams_become_real.mp3" id="ch4"]
+[ext_resource type="AudioStream" uid="uid://dyam06dc6kdf1" path="res://assets/audio/music/uchu_no_hakobune.mp3" id="level35"]
+[ext_resource type="AudioStream" uid="uid://d80plrm8o7u6" path="res://assets/audio/music/bells_and_strings_mix.ogg" id="level67"]
+[ext_resource type="AudioStream" uid="uid://wvlwhcfocaix" path="res://assets/audio/music/dark_forest_theme.mp3" id="level1315"]
+[ext_resource type="AudioStream" uid="uid://bwnybgg6j2chr" path="res://assets/audio/music/cinematic_calm.wav" id="level1617"]
+[ext_resource type="AudioStream" uid="uid://d3phvtdy4tjd1" path="res://assets/audio/music/kanashimi.mp3" id="menu"]
+[ext_resource type="Script" uid="uid://sg2e6li0abgu" path="res://assets/audio/music/music_bank.gd" id="script"]
 
 [resource]
 script = ExtResource("script")
@@ -23,15 +23,18 @@ level_6_7 = ExtResource("level67")
 level_13_15 = ExtResource("level1315")
 level_16_17 = ExtResource("level1617")
 track_db = {
-"menu": 0.0,
 "chapter_1": 0.0,
 "chapter_2": -1.0,
 "chapter_3": -1.0,
 "chapter_4": -1.5,
+"level_13_15": 0.0,
+"level_16_17": 0.0,
 "level_3_5": 0.0,
 "level_6_7": 0.0,
-"level_13_15": 0.0,
-"level_16_17": 0.0
+"menu": 0.0
 }
 credits = Array[String](["'悲しみ' by 浜貞（はまさだ） - 音々亭（Nenetei）. Archived source: https://web.archive.org/web/20130126021707id_/http://soundarbour.sakura.ne.jp/BGM/200908/download_081901.php", "'Reverie' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'Hiraeth' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'A Kind Of Hope' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'Dreams Become Real' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'宇宙の方舟' composed and performed by 真島こころ - Pocket Sound. https://pocket-se.info/archives/879/", "'Bells and Strings' by tcarisland / Francis Lee Music - released under CC-BY 4.0. https://opengameart.org/content/bells-and-stringstcarisland-francis-lee-music", "'Dark Forest Theme' by cynicmusic - released under CC0. OpenGameArt.org", "'Cinematic Calm' by cynicmusic - released under CC0. OpenGameArt.org"])
-short_credit = "Music: '悲しみ' by 浜貞（はまさだ） - 音々亭（Nenetei）\n'Reverie' / 'Hiraeth' / 'A Kind Of Hope' / 'Dreams Become Real' by Scott Buckley - CC-BY 4.0\n'宇宙の方舟' by 真島こころ - Pocket Sound: pocket-se.info\n'Bells and Strings' / 'Dark Forest Theme' / 'Cinematic Calm' - see full credits"
+short_credit = "Music: '悲しみ' by 浜貞（はまさだ） - 音々亭（Nenetei）
+'Reverie' / 'Hiraeth' / 'A Kind Of Hope' / 'Dreams Become Real' by Scott Buckley - CC-BY 4.0
+'宇宙の方舟' by 真島こころ - Pocket Sound: pocket-se.info
+'Bells and Strings' / 'Dark Forest Theme' / 'Cinematic Calm' - see full credits"

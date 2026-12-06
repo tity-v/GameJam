@@ -35,12 +35,17 @@ func _ready() -> void:
 
 func _carrier_hand_target(carrier: Node2D) -> Vector2:
 	var portrait := carrier.get_node_or_null("Sprite") as Sprite2D
+	if portrait == null:
+		portrait = carrier.get_node_or_null("Body") as Sprite2D
 	var side := -1.0 if (portrait != null and portrait.flip_h) else 1.0
 	_vis_side = side
 	var center := Bounds.rect(carrier).get_center()
 	var walk_bob := 0.0
-	if carrier is CharacterBody2D:
-		var spd := absf((carrier as CharacterBody2D).velocity.x)
+	var motion_body: CharacterBody2D = carrier as CharacterBody2D
+	if motion_body == null and carrier.has_method("animation_motor"):
+		motion_body = carrier.call("animation_motor") as CharacterBody2D
+	if motion_body != null:
+		var spd := absf(motion_body.velocity.x)
 		if spd > 12.0:
 			walk_bob = sin(_t * 11.0) * 1.1
 	return center + Vector2(side * 7.0, 7.0 + walk_bob)
@@ -72,7 +77,7 @@ func _process(delta: float) -> void:
 		target_rot = _vis_side * -0.05
 	else:
 		target_pos = parent.global_position + Vector2(0.0, -6.0)
-		target_rot = 0.08 if parent.is_on_floor() else clampf(parent.velocity.y * 0.00055, -0.35, 0.45)
+		target_rot = 0.08 if parent.is_on_floor() else clampf(parent.velocity.y * 0.00055 + parent.velocity.x * 0.0012, -0.45, 0.45)
 
 	var jumped_far := parent.global_position.distance_to(_prev_parent_pos) > 48.0
 	if carrier != _prev_carrier:

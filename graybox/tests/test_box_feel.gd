@@ -133,7 +133,8 @@ func run() -> void:
 	check(absf(box_moved - platform_moved) < 5.0, "低摩擦箱子跟随平台（平台 %.1f px，箱子 %.1f px）" % [platform_moved, box_moved])
 
 	# ---- ⑥ 真实关卡：西侧推箱触发 K0，东侧落箱触发 KE ----
-	if change_scene_to_file("res://scenes/levels/chapterlevels/chapter_02_room_05.tscn") != OK:
+	root.get_node("Dialogue").set_process(false)
+	if change_scene_to_file("res://scenes/levels/chapter_02_room_05.tscn") != OK:
 		check(false, "加载箱子压板所在关卡")
 		print("BOX_FEEL_RESULT=FAIL")
 		quit(1)
@@ -160,7 +161,7 @@ func run() -> void:
 	# KE 左侧是尖刺，箱子应从压板上方落入。
 	var east_plate: Node2D = room.get_node("Mechanisms/KE")
 	check(not east_plate.active, "箱子落下前 KE 未触发")
-	crate.global_position = east_plate.global_position + Vector2(east_plate.block_size.x / 2, -32)
+	crate.global_position = east_plate.to_global(Vector2(east_plate.block_size.x / 2, -32))
 	crate.linear_velocity = Vector2.ZERO
 	await settle(30)
 	check(east_plate.active, "箱子落上 KE 压板触发")

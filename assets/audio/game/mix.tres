@@ -1,49 +1,113 @@
-[gd_resource type="Resource" format=3]
-[ext_resource type="Script" path="res://assets/audio/game/mix.gd" id="script"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/home_chosen.wav" id="home_chosen"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/other_click.wav" id="other_click"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/home_hover.wav" id="home_hover"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/jump.mp3" id="jump"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/land.wav" id="land"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/land_high.wav" id="land_high"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/crate_land_1.wav" id="crate_land_1"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/crate_land_2.wav" id="crate_land_2"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/crate_push.wav" id="crate_push"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/ghost_wall.wav" id="ghost_wall"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/plate_1.wav" id="plate_1"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/plate_2.wav" id="plate_2"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/plate_3.wav" id="plate_3"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/plate_4.wav" id="plate_4"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/lever.wav" id="lever"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/door_open.wav" id="door_open"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/door_close.wav" id="door_close"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/checkpoint.wav" id="checkpoint"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/echo_created.wav" id="echo_created"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/reset_room.wav" id="reset_room"]
-[ext_resource type="AudioStream" path="res://assets/audio/game/complete.wav" id="complete"]
+[gd_resource type="Resource" format=3 uid="uid://cycpwagg6xtfa"]
+
+[ext_resource type="AudioStream" uid="uid://dn83b2f75wnb7" path="res://assets/audio/game/checkpoint.wav" id="checkpoint"]
+[ext_resource type="AudioStream" uid="uid://b2meqc6rouq5v" path="res://assets/audio/game/complete.wav" id="complete"]
+[ext_resource type="AudioStream" uid="uid://dqsue44hq01tv" path="res://assets/audio/game/crate_land_1.wav" id="crate_land_1"]
+[ext_resource type="AudioStream" uid="uid://hvvs2wnybh00" path="res://assets/audio/game/crate_land_2.wav" id="crate_land_2"]
+[ext_resource type="AudioStream" uid="uid://b00hp7tpajpra" path="res://assets/audio/game/crate_push.wav" id="crate_push"]
+[ext_resource type="AudioStream" uid="uid://ord336m4ulsv" path="res://assets/audio/game/door_close.wav" id="door_close"]
+[ext_resource type="AudioStream" uid="uid://fddbqqpx7ap6" path="res://assets/audio/game/door_open.wav" id="door_open"]
+[ext_resource type="AudioStream" uid="uid://t4fhbyq6pa0h" path="res://assets/audio/game/echo_created.wav" id="echo_created"]
+[ext_resource type="AudioStream" uid="uid://ctpm58bjxtvbc" path="res://assets/audio/game/ghost_wall.wav" id="ghost_wall"]
+[ext_resource type="AudioStream" uid="uid://c2clm7gstneoa" path="res://assets/audio/game/home_chosen.wav" id="home_chosen"]
+[ext_resource type="AudioStream" uid="uid://bladr0cj7eu53" path="res://assets/audio/game/home_hover.wav" id="home_hover"]
+[ext_resource type="AudioStream" uid="uid://diwafuouktdim" path="res://assets/audio/game/jump.mp3" id="jump"]
+[ext_resource type="AudioStream" uid="uid://ds6ae8r16hy5y" path="res://assets/audio/game/land.wav" id="land"]
+[ext_resource type="AudioStream" uid="uid://dgvjfpbe5jlrt" path="res://assets/audio/game/land_high.wav" id="land_high"]
+[ext_resource type="AudioStream" uid="uid://ddo0a2bhl5ell" path="res://assets/audio/game/lever.wav" id="lever"]
+[ext_resource type="AudioStream" uid="uid://c5clitrmxs0y8" path="res://assets/audio/game/other_click.wav" id="other_click"]
+[ext_resource type="AudioStream" uid="uid://l0tiskyds8gv" path="res://assets/audio/game/plate_1.wav" id="plate_1"]
+[ext_resource type="AudioStream" uid="uid://bb1bkh8chd567" path="res://assets/audio/game/plate_2.wav" id="plate_2"]
+[ext_resource type="AudioStream" uid="uid://cn0p88hk02ynh" path="res://assets/audio/game/plate_3.wav" id="plate_3"]
+[ext_resource type="AudioStream" uid="uid://bbfi5h4fobm43" path="res://assets/audio/game/plate_4.wav" id="plate_4"]
+[ext_resource type="AudioStream" uid="uid://cxwa0pxqs6as2" path="res://assets/audio/game/reset_room.wav" id="reset_room"]
+[ext_resource type="Script" uid="uid://bdloj7wirsfgv" path="res://assets/audio/game/mix.gd" id="script"]
 
 [resource]
 script = ExtResource("script")
 sounds = {
-"home_chosen": {"stream": ExtResource("home_chosen"), "db": -4.0},
-"other_click": {"stream": ExtResource("other_click"), "db": -4.0},
-"home_hover": {"stream": ExtResource("home_hover"), "db": -14.0},
-"jump": {"stream": ExtResource("jump"), "db": -8.0},
-"land": {"stream": ExtResource("land"), "db": -8.0},
-"land_high": {"stream": ExtResource("land_high"), "db": -8.0},
-"crate_land_1": {"stream": ExtResource("crate_land_1"), "db": -8.0},
-"crate_land_2": {"stream": ExtResource("crate_land_2"), "db": -8.0},
-"crate_push": {"stream": ExtResource("crate_push"), "db": -8.0},
-"ghost_wall": {"stream": ExtResource("ghost_wall"), "db": -8.0},
-"plate_1": {"stream": ExtResource("plate_1"), "db": -8.0},
-"plate_2": {"stream": ExtResource("plate_2"), "db": -8.0},
-"plate_3": {"stream": ExtResource("plate_3"), "db": -8.0},
-"plate_4": {"stream": ExtResource("plate_4"), "db": -8.0},
-"lever": {"stream": ExtResource("lever"), "db": -8.0},
-"door_open": {"stream": ExtResource("door_open"), "db": -30.0},
-"door_close": {"stream": ExtResource("door_close"), "db": -30.0},
-"checkpoint": {"stream": ExtResource("checkpoint"), "db": -8.0},
-"echo_created": {"stream": ExtResource("echo_created"), "db": -8.0},
-"reset_room": {"stream": ExtResource("reset_room"), "db": -8.0},
-"complete": {"stream": ExtResource("complete"), "db": -8.0}
+"checkpoint": {
+"db": -8.0,
+"stream": ExtResource("checkpoint")
+},
+"complete": {
+"db": -8.0,
+"stream": ExtResource("complete")
+},
+"crate_land_1": {
+"db": -8.0,
+"stream": ExtResource("crate_land_1")
+},
+"crate_land_2": {
+"db": -8.0,
+"stream": ExtResource("crate_land_2")
+},
+"crate_push": {
+"db": -8.0,
+"stream": ExtResource("crate_push")
+},
+"door_close": {
+"db": -30.0,
+"stream": ExtResource("door_close")
+},
+"door_open": {
+"db": -30.0,
+"stream": ExtResource("door_open")
+},
+"echo_created": {
+"db": -8.0,
+"stream": ExtResource("echo_created")
+},
+"ghost_wall": {
+"db": -8.0,
+"stream": ExtResource("ghost_wall")
+},
+"home_chosen": {
+"db": -4.0,
+"stream": ExtResource("home_chosen")
+},
+"home_hover": {
+"db": -14.0,
+"stream": ExtResource("home_hover")
+},
+"jump": {
+"db": -8.0,
+"stream": ExtResource("jump")
+},
+"land": {
+"db": -8.0,
+"stream": ExtResource("land")
+},
+"land_high": {
+"db": -8.0,
+"stream": ExtResource("land_high")
+},
+"lever": {
+"db": -8.0,
+"stream": ExtResource("lever")
+},
+"other_click": {
+"db": -4.0,
+"stream": ExtResource("other_click")
+},
+"plate_1": {
+"db": -8.0,
+"stream": ExtResource("plate_1")
+},
+"plate_2": {
+"db": -8.0,
+"stream": ExtResource("plate_2")
+},
+"plate_3": {
+"db": -8.0,
+"stream": ExtResource("plate_3")
+},
+"plate_4": {
+"db": -8.0,
+"stream": ExtResource("plate_4")
+},
+"reset_room": {
+"db": -8.0,
+"stream": ExtResource("reset_room")
+}
 }

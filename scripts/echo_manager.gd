@@ -180,6 +180,9 @@ func clear_latest_echo() -> void:
 func _dispose_echo(e: Node2D) -> void:
 	if not is_instance_valid(e):
 		return
+	var held: Variant = e.get("carried_flashlight")
+	if held != null and is_instance_valid(held):
+		held.call("_drop")
 	if e.has_method("_set_active"):
 		e.call("_set_active", false)
 	e.queue_free()

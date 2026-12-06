@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://c8ikvov15d8mn"]
+[gd_scene format=4 uid="uid://djcgpd4vynm5w"]
 
 [ext_resource type="Texture2D" uid="uid://bppm4f7xwddbq" path="res://scenes/levels/background_props/building_props.png" id="background_props"]
 [ext_resource type="PackedScene" path="res://scenes/levels/old_building/base.tscn" id="base"]
