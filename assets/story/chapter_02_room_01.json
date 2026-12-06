@@ -3,82 +3,57 @@
 	{
 	  "who": "你",
 	"face": "surprise",
-	  "text": "所以，她们只是在重复我之前做过的事情？"
+	  "text": "场景变化了？"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
-	  "text": "没错。你可以把她们当成现成的工具，利用她们为自己开辟道路。"
-	},
-	{
-	  "who": "你",
-	"face": "serious",
-	  "text": "……工具？"
-	},
-	{
-	  "who": "你",
-	"face": "serious",
-	  "text": "你这话说得倒是轻巧。"
-	},
-	{
-	  "who": "你",
-	"face": "frown",
-	  "text": "那些虚影明明有温度，摸起来也和真人没什么两样。"
-	},
-	{
-	  "who": "你",
-	  "face": "blink",
-	  "text": "（但眼神却空洞得像个人偶）"
-	},
-	{
-	  "who": "???",
-	  "face": "narrator",
-	  "text": "嗯——你是在维护她们吗？"
-	},
-	{
-	  "who": "???",
-	  "face": "narrator",
-	  "text": "我还以为你一直很讨厌过去的自己呢。"
-	},
-	{
-	  "who": "???",
-	  "face": "narrator",
-	  "text": "你总是刻意避开回忆，仿佛只要看上一眼，就会被过去的窘迫刺痛。"
-	},
-	{
-	  "who": "???",
-	  "face": "narrator",
-	  "text": "你将其视为一文不值的失败。"
-	},
-	{
-	  "who": "你",
-	"face": "down",
-	  "text": "……"
-	},
-	{
-	  "who": "你",
-	"face": "frown",
-	  "text": "这跟你说的根本不是一回事。"
-	},
-	{
-	  "who": "你",
-	"face": "blink",
-	  "text": "……"
-	},
-	{
-	  "who": "你",
-	"face": "serious",
-	  "text": "你又怎么能知道我真正的想法？况且，你又是站在什么立场上评判我？"
+	  "text": "喜欢这次的风格么？"
 	},
 	{
 	  "who": "你",
 	"face": "normal",
-	  "text": "喂。"
+	  "text": "如果你问我的评价，我会回答说半斤八两。"
+	},
+	{
+	  "who": "？？？",
+	"face": "narrator",
+	  "text": "从这层楼开始，你会遇见新的挑战——"
 	},
 	{
 	  "who": "你",
-	  "face": "sigh",
-	  "text": "又不见了…"
+	"face": "speechless",
+	  "text": "（还有比尖刺更糟糕的东西吗？）"
+	},
+	{
+	  "who": "？？？",
+	  "face": "narrator",
+	  "text": "——传送门和虚影墙。"
+	},
+	{
+	  "who": "你",
+	"face": "normal",
+	  "text": "传送门我倒是能理解，虚影墙是什么意思。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "意思是只有虚影能通过。"
+	},
+	{
+	  "who": "你",
+	"face": "surprise",
+	  "text": "什么？！那我该怎么策划行动轨迹！"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "百问不如一试。"
+	},
+	{
+	  "who": "你",
+	"face": "surprise",
+	  "text": "  "
 	}
   ]
 }

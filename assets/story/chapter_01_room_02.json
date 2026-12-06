@@ -31,29 +31,49 @@
 	  "text": "她们会按照原来的路线重复行动，然后消失。"
 	},
 	{
-	  "who": "???",
-	  "face": "narrator",
-	  "text": "另外，短按Q键可以让空间停止记录你的轨迹。"
-	},
-	{
-	  "who": "???",
-	  "face": "narrator",
-	  "text": "也就是说，虚影只会复刻你按Q键之前的轨迹。"
-	},
-	{
-	  "who": "???",
-	  "face": "narrator",
-	  "text": "长按Q键能够消除虚影。"
-	},
-	{
-	  "who": "???",
-	  "face": "narrator",
-	  "text": "你有无数次尝试的机会。"
+	  "who": "你",
+	"face": "surprise",
+	  "text": "所以，她们只是在复刻我的一举一动？"
 	},
 	{
 	  "who": "你",
-	  "face": "surprise",
-	  "text": "?!"
+	"face": "normal",
+	  "text": "总感觉有很大的问题。。"
+	},
+	{
+	  "who": "你",
+	"face": "serious",
+	  "text": "一想到自己的每一步都会被记录……"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "如果你在担心不能随心所欲活动，短按Q键可以让空间停止记录你的轨迹。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "也就是说，虚影只会复刻你按Q键之前的轨迹。你不必瞻前顾后。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "同时，长按Q键能够消除虚影。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "你将有无数次尝试的机会。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "动用你的智慧，朝着终点出发吧。"
+	},
+	{
+	  "who": "你",
+	  "face": "sigh",
+	  "text": "好歹算个安慰。"
 	},
   ]
 }

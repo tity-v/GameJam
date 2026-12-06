@@ -1,0 +1,24 @@
+{
+  "lines": [
+	{
+	  "who": "你",
+	  "face": "happy",
+	  "text": "谢谢。"
+	},
+	{
+	  "who": "你",
+	  "face": "happy",
+	  "text": "没有你我绝对不会走到这儿。"
+	},
+	{
+	  "who": "你",
+	  "face": "normal",
+	  "text": "那么，"
+	},
+	{
+	  "who": "你",
+	  "face": "happy",
+	  "text": "一会儿见！"
+	}
+  ]
+}
