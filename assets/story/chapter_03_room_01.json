@@ -2,28 +2,48 @@
   "lines": [
 	{
 	  "who": "你",
-	 "face": "normal",
-	  "text": "不公平吗？"
+	 "face": "frown",
+	  "text": "好黑……"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "恭喜你解锁了新场景！"
 	},
 	{
 	  "who": "你",
-	 "face": "normal",
-	  "text": "可本来就是这样的。"
+	 "face": "speechless",
+	  "text": "这是什么值得庆祝的事吗？？？"
 	},
 	{
-	  "who": "你",
-	 "face": "normal",
-	  "text": "如果不曾摆脱过去，又怎么能成为全新的自己？"
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "如你所见，接下来的楼层会被黑暗笼罩。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "但至少你能看见自己和虚影。"
 	},
 	{
 	  "who": "你",
 	 "face": "frown",
-	  "text": "推开、践踏、否定一切旧的自己，并不算一种残忍。"
+	  "text": "好的？？"
 	},
 	{
-	  "who": "你",
-	  "face": "down",
-	  "text": "……并不算。"
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "楼层的某些地方分布着光感应器——顾名思义，你需要用光照来激活它们。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "运气好的话，你能在地上捡到手电筒。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "千万别忘了带上它们，有些时候你必须借助手电筒才能前进。"
 	}
   ]
 }
