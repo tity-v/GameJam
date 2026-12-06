@@ -50,5 +50,7 @@ strings = {
   "save_failed": "保存失败。请检查游戏数据目录。",
   "read_failed": "存档无法读取，本次使用默认值。原文件已保留。",
   "completed_level": "已完成 %s",
-  "finished_detail": "你完成了全部关卡。"
+  "finished_detail": "你完成了全部关卡。",
+  "epilogue_title": "终章 · 阶梯",
+  "replay_epilogue": "重走终章阶梯"
 }

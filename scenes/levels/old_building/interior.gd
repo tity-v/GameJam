@@ -46,6 +46,17 @@ var _openings_scanned := false
 var _window_groups: Array[Dictionary] = []
 var _hole_rects: Array[Rect2] = []
 
+func _ready() -> void:
+	var parent := get_parent()
+	if parent != null:
+		var bw := parent.get_node_or_null("BackWall") as TileMapLayer
+		if bw != null and not bw.changed.is_connected(queue_redraw):
+			bw.changed.connect(queue_redraw)
+		var world := parent.get_node_or_null("World") as TileMapLayer
+		if world != null and not world.changed.is_connected(queue_redraw):
+			world.changed.connect(queue_redraw)
+	queue_redraw()
+
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
@@ -196,10 +207,6 @@ func _draw() -> void:
 		draw_glass_walls()
 	if show_vent:
 		draw_vent()
-		draw_spall(Vector2(pier_x - 36, 393))
-		draw_spall(Vector2(vent.x + 103, 398))
-	if not has_bw and window.size.x > 0 and window.size.y > 0:
-		draw_spall(Vector2(window.position.x + 28, window.end.y + 15))
 
 func draw_tile_window_beams() -> void:
 	for idx in _window_groups.size():

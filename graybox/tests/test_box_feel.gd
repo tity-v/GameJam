@@ -133,7 +133,7 @@ func run() -> void:
 	check(absf(box_moved - platform_moved) < 5.0, "低摩擦箱子跟随平台（平台 %.1f px，箱子 %.1f px）" % [platform_moved, box_moved])
 
 	# ---- ⑥ 真实关卡：西侧推箱触发 K0，东侧落箱触发 KE ----
-	if change_scene_to_file("res://scenes/levels/chapter_02_room_05.tscn") != OK:
+	if change_scene_to_file("res://scenes/levels/chapterlevels/chapter_02_room_05.tscn") != OK:
 		check(false, "加载箱子压板所在关卡")
 		print("BOX_FEEL_RESULT=FAIL")
 		quit(1)

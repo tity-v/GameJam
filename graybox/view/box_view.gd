@@ -30,46 +30,65 @@ func _draw() -> void:
 	if parent == null or not "box_size" in parent:
 		return
 	var sz: Vector2 = parent.box_size
-	var half := sz * 0.5
-	var rect := Rect2(-half, sz)
+	var w := floorf(sz.x)
+	var h := floorf(sz.y)
+	var hx := floorf(w * 0.5)
+	var hy := floorf(h * 0.5)
 	var pal := ThemeUtil.palette(parent)
-	var border := clampf(minf(sz.x, sz.y) * 0.14, 3.0, 5.0)
-	var inner := rect.grow(-border)
+	var border := clampf(floorf(minf(w, h) * 0.14), 3.0, 5.0)
+	var ix := -hx + border
+	var iy := -hy + border
+	var iw := maxf(4.0, w - border * 2.0)
+	var ih := maxf(4.0, h - border * 2.0)
+	var step_t := floorf(_t * 12.0) / 12.0
 
-	# 1. 木板内芯（水平拼板 + 微妙明暗层次）
-	draw_rect(rect, pal.wood_mid)
-	draw_rect(inner, pal.wood_dark.lerp(pal.wood_mid, 0.65))
-	var planks := maxi(2, int(round(inner.size.y / 10.0)))
+	# 1. 像素木板内芯（整像素水平拼板 + 明暗层次）
+	ThemeUtil.draw_px_rect(self, -hx, -hy, w, h, pal.wood_mid)
+	ThemeUtil.draw_px_rect(self, ix, iy, iw, ih, pal.wood_dark.lerp(pal.wood_mid, 0.65))
+	var planks := maxi(2, int(round(ih / 10.0)))
 	for i in range(1, planks):
-		var y := inner.position.y + inner.size.y * float(i) / float(planks)
-		draw_line(Vector2(inner.position.x, y), Vector2(inner.end.x, y), Color(pal.wood_dark, 0.65), 1.0)
-		draw_line(Vector2(inner.position.x, y + 1.0), Vector2(inner.end.x, y + 1.0), Color(pal.wood_hi, 0.25), 1.0)
+		var py := floorf(iy + ih * float(i) / float(planks))
+		ThemeUtil.draw_px_rect(self, ix, py, iw, 1.0, Color(pal.wood_dark.r, pal.wood_dark.g, pal.wood_dark.b, 0.72))
+		ThemeUtil.draw_px_rect(self, ix, py + 1.0, iw, 1.0, Color(pal.wood_hi.r, pal.wood_hi.g, pal.wood_hi.b, 0.28))
 
-	# 2. 斜向加固木撑
-	if minf(sz.x, sz.y) >= 22.0:
-		draw_line(inner.position + Vector2(2, 2), inner.end - Vector2(2, 2), Color(pal.wood_dark, 0.55), 3.6)
-		draw_line(inner.position + Vector2(2, 2), inner.end - Vector2(2, 2), pal.wood_mid, 2.2)
-		draw_line(inner.position + Vector2(2, 1), inner.end - Vector2(2, 3), Color(pal.wood_hi, 0.35), 1.0)
+	# 2. 阶梯像素斜向加固木撑（取代平滑抗锯齿斜线）
+	if minf(w, h) >= 22.0 and iw > 6.0 and ih > 6.0:
+		var steps := int(maxf(iw, ih) / 2.0)
+		for si in steps:
+			var frac := float(si) / float(maxi(1, steps - 1))
+			var bx := floorf(lerpf(ix + 1.0, ix + iw - 4.0, frac))
+			var by := floorf(lerpf(iy + 1.0, iy + ih - 4.0, frac))
+			ThemeUtil.draw_px_rect(self, bx, by, 3.0, 3.0, Color(pal.wood_dark.r, pal.wood_dark.g, pal.wood_dark.b, 0.62))
+			ThemeUtil.draw_px_rect(self, bx, by, 2.0, 2.0, pal.wood_mid)
+			ThemeUtil.draw_px_rect(self, bx, by, 1.0, 1.0, Color(pal.wood_hi.r, pal.wood_hi.g, pal.wood_hi.b, 0.42))
 
-	# 3. 暗铁外框 + 四角包铁与微铆钉
-	draw_rect(rect, pal.frame_mid, false, border)
-	draw_rect(rect, pal.frame_dark, false, 1.2)
-	# 顶部亮边（呼应游戏内可站立平台的一致视觉语言）
-	draw_line(Vector2(-half.x + 1.0, -half.y + 1.0), Vector2(half.x - 1.0, -half.y + 1.0), pal.panel_hi, 1.6)
+	# 3. 暗铁像素外框 + 四角包铁与 2x2 像素铆钉
+	ThemeUtil.draw_px_rect(self, -hx, -hy, w, border, pal.frame_mid)
+	ThemeUtil.draw_px_rect(self, -hx, hy - border, w, border, pal.frame_mid)
+	ThemeUtil.draw_px_rect(self, -hx, -hy, border, h, pal.frame_mid)
+	ThemeUtil.draw_px_rect(self, hx - border, -hy, border, h, pal.frame_mid)
+	ThemeUtil.draw_px_rect(self, -hx, -hy, w, 1.0, pal.frame_dark)
+	ThemeUtil.draw_px_rect(self, -hx, hy - 1.0, w, 1.0, pal.frame_dark)
+	ThemeUtil.draw_px_rect(self, -hx, -hy, 1.0, h, pal.frame_dark)
+	ThemeUtil.draw_px_rect(self, hx - 1.0, -hy, 1.0, h, pal.frame_dark)
+	# 顶部 2px 受光亮边（呼应游戏内可站立平台的一致像素视觉语言）
+	ThemeUtil.draw_px_rect(self, -hx + 1.0, -hy + 1.0, w - 2.0, 2.0, pal.panel_hi)
 
-	var corner := clampf(minf(sz.x, sz.y) * 0.22, 4.5, 8.0)
-	for sx: float in [-1.0, 1.0]:
-		for sy: float in [-1.0, 1.0]:
-			var cx: float = sx * (half.x - corner * 0.5)
-			var cy: float = sy * (half.y - corner * 0.5)
-			draw_rect(Rect2(cx - corner * 0.5, cy - corner * 0.5, corner, corner), pal.frame_dark)
-			draw_circle(Vector2(cx, cy), 1.1, pal.frame_light)
+	var corner := clampf(floorf(minf(w, h) * 0.22), 5.0, 7.0)
+	for cx in [-hx, hx - corner]:
+		for cy in [-hy, hy - corner]:
+			ThemeUtil.draw_px_rect(self, cx, cy, corner, corner, pal.frame_dark)
+			ThemeUtil.draw_px_rect(self, cx + 1.0, cy + 1.0, corner - 2.0, corner - 2.0, pal.frame_mid)
+			ThemeUtil.draw_px_rect(self, cx + floorf(corner * 0.5) - 1.0, cy + floorf(corner * 0.5) - 1.0, 2.0, 2.0, pal.frame_light)
 
-	# 4. 推动时底角飘起的小微尘
+	# 4. 推动时底角飘起的 2x2 像素微尘（12fps 步进）
 	var push_dir: float = float(parent.get("push_action")) if "push_action" in parent else 0.0
 	if absf(push_dir) > 0.01:
-		var trail_x := -push_dir * (half.x + 2.0)
+		var trail_x := -push_dir * (hx + 2.0)
+		var dust_step := floorf(_dust_phase * 2.0) * 0.5
 		for i in 3:
-			var ph := fmod(_dust_phase * 0.35 + i * 0.33, 1.0)
-			var pos := Vector2(trail_x - push_dir * ph * 10.0, half.y - 1.5 - ph * 7.0)
-			draw_circle(pos, lerpf(2.2, 0.8, ph), Color(pal.panel_hi.r, pal.panel_hi.g, pal.panel_hi.b, (1.0 - ph) * 0.45))
+			var ph := fmod(dust_step * 0.35 + float(i) * 0.33, 1.0)
+			var dpos := ThemeUtil.snap(Vector2(trail_x - push_dir * ph * 10.0, hy - 2.0 - ph * 7.0))
+			var dsz := 3.0 if ph < 0.45 else 2.0
+			ThemeUtil.draw_px_rect(self, dpos.x, dpos.y, dsz, dsz, Color(pal.panel_hi.r, pal.panel_hi.g, pal.panel_hi.b, (1.0 - ph) * 0.55))
+			var _keep_step := step_t

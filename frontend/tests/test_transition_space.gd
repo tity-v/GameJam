@@ -90,7 +90,7 @@ func run() -> void:
 		room.free()
 
 	# 3) 转场类型是纯函数，逐个场景断言
-	check(session.transition_kind(0, 1) == "slide", "同章顺序推进 = 滑动")
+	check(session.transition_kind(0, 1) == "cut", "同章顺序推进 = 切黑")
 	check(session.transition_kind(4, 5) == "cut", "跨章 = 切黑")
 	check(session.transition_kind(3, 1) == "cut", "跳关（非相邻）= 切黑")
 	check(session.transition_kind(2, 2) == "cut", "重试同一间 = 切黑")
@@ -101,11 +101,10 @@ func run() -> void:
 	session.flow.levels[1]["link"] = "cut"
 	check(session.transition_kind(1, 2) == "cut", "目录 link=cut 覆盖自动推断")
 	session.flow.levels[1].erase("link")
-	check(session.transition_kind(1, 2) == "slide", "去掉 link 后恢复滑动")
+	check(session.transition_kind(1, 2) == "cut", "去掉 link 后仍然切黑")
 
-	check(is_equal_approx(session.SLIDE_TIME, 0.24), "滑动 0.24s")
 	check(is_equal_approx(session.CUT_FADE, 0.10), "切黑半程 0.10s")
-	check(session.transition_plan(0, 1).kind == "slide", "plan 同章为 slide")
+	check(session.transition_plan(0, 1).kind == "cut", "plan 同章为 cut")
 	check(session.transition_plan(4, 5).kind == "cut", "plan 跨章为 cut")
 	check(is_equal_approx(float(session.transition_plan(4, 5).time), 0.20), "plan 切黑总时长 0.20s")
 	session.free()

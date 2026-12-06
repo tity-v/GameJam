@@ -21,6 +21,7 @@ GameMusic="*res://scripts/game_music.gd"
 ObservationPause="*res://frontend/glue/observation_pause.gd"
 Hud="*res://scenes/ui/hud.tscn"
 PauseMenu="*res://scenes/ui/pause_menu.tscn"
+Dialogue="*res://scenes/ui/dialogue_box.tscn"
 
 [display]
 

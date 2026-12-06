@@ -17,7 +17,7 @@ const INTERIOR_VOID := [
 	Color("#060c0c"),
 	Color("#120f1c"),
 ]
-const DEPTH_ALPHAS := [0.0, 0.0, 0.0, 0.24, 0.56, 0.78]
+const DEPTH_ALPHAS := [0.0, 0.0, 0.14, 0.42, 0.68, 0.84]
 const MAX_DEPTH := 5
 
 var _world: TileMapLayer
@@ -112,18 +112,9 @@ func _draw() -> void:
 			continue
 		var pattern := hash(cell * 31 + Vector2i(chapter * 41, chapter * 59))
 		var top_left := _world.map_to_local(cell) - Vector2(16, 16)
-		# 只有外露的边才加角饰。单向平台、变体砖和机关图块完全跳过。
-		var above := _world.get_cell_source_id(cell + Vector2i.UP) == -1
-		var below := _world.get_cell_source_id(cell + Vector2i.DOWN) == -1
-		if (above or below) and posmod(pattern, 3) == 0:
-			var left := _world.get_cell_source_id(cell + Vector2i.LEFT) == -1
-			var right := _world.get_cell_source_id(cell + Vector2i.RIGHT) == -1
-			if left or right:
-				_draw_corner(top_left, left, above)
-				continue
-		# 每组砖只落一处细节。保护最上面几像素的踏面亮边。
-		if posmod(pattern, 17) == 0:
-			_draw_face(top_left, posmod(floori(pattern / 17.0), 3))
+		# 保持新版蔚蓝外层亮面干净锐利：仅稀疏点缀严格 2px 整像素对齐的砖面微裂纹/青苔小簇
+		if posmod(pattern, 23) == 0:
+			_draw_face(top_left, posmod(floori(pattern / 23.0), 3))
 
 	var void_col: Color = INTERIOR_VOID[clampi(chapter, 0, INTERIOR_VOID.size() - 1)]
 	for cell in depths.keys():
@@ -195,22 +186,16 @@ func _draw_corner(origin: Vector2, on_left: bool, on_top: bool) -> void:
 
 
 func _draw_face(origin: Vector2, style: int) -> void:
-	var shadow := Color(SHADE[chapter], 0.76)
-	var scuff := Color(DUST[chapter], 0.56)
+	var shadow := Color(SHADE[chapter], 0.65)
+	var scuff := Color(DUST[chapter], 0.42)
 	match style:
 		0:
-			var crack := PackedVector2Array([origin + Vector2(7, 12), origin + Vector2(12, 12),
-				origin + Vector2(15, 15), origin + Vector2(19, 15), origin + Vector2(24, 19)])
-			draw_polyline(crack, shadow, 1)
-			draw_line(origin + Vector2(14, 16), origin + Vector2(13, 20), shadow, 1)
-			draw_line(origin + Vector2(19, 16), origin + Vector2(23, 19), scuff, 1)
+			draw_rect(Rect2(origin + Vector2(8, 12), Vector2(6, 2)), shadow)
+			draw_rect(Rect2(origin + Vector2(14, 14), Vector2(6, 2)), shadow)
+			draw_rect(Rect2(origin + Vector2(16, 16), Vector2(4, 2)), scuff)
 		1:
-			var wear := PackedVector2Array([origin + Vector2(6, 15), origin + Vector2(19, 15),
-				origin + Vector2(19, 16), origin + Vector2(24, 16), origin + Vector2(24, 18),
-				origin + Vector2(14, 18), origin + Vector2(14, 19), origin + Vector2(6, 19)])
-			draw_colored_polygon(wear, scuff)
-			draw_rect(Rect2(origin + Vector2(10, 20), Vector2(4, 1)), shadow)
+			draw_rect(Rect2(origin + Vector2(8, 14), Vector2(10, 2)), scuff)
+			draw_rect(Rect2(origin + Vector2(12, 16), Vector2(8, 2)), shadow)
 		2:
-			draw_rect(Rect2(origin + Vector2(9, 10), Vector2(2, 10)), Color(PATINA[chapter], 0.74))
-			draw_rect(Rect2(origin + Vector2(11, 12), Vector2(4, 4)), shadow)
-			draw_rect(Rect2(origin + Vector2(15, 13), Vector2(3, 2)), scuff)
+			draw_rect(Rect2(origin + Vector2(10, 12), Vector2(2, 6)), Color(PATINA[chapter], 0.58))
+			draw_rect(Rect2(origin + Vector2(12, 14), Vector2(4, 2)), shadow)

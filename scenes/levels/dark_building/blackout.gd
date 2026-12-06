@@ -199,6 +199,8 @@ func refresh() -> void:
 			add_circle(circles, pos, torch_radii * torch_visual_scale * flicker)
 	var beam_starts := PackedVector4Array()
 	var beam_ends := PackedVector4Array()
+	var blackout_rect := _blackout_world_rect()
+	var beam_candidates: Array[Dictionary] = []
 	for sb in get_tree().get_nodes_in_group("sunbeam"):
 		if not is_instance_valid(sb) or not (sb is Node2D):
 			continue
@@ -209,7 +211,7 @@ func refresh() -> void:
 			var win_h: float = (win_v as Vector2).y if win_v is Vector2 else 30.0
 			# 为窗户头部小木牌保留紧凑透光区，避免被黑幕与窄光束遮挡而无法读取联动符文。
 			add_circle(circles, sb_node.global_position + Vector2(0.0, -floorf(win_h * 0.5) - 9.0), Vector2(10.0, 20.0))
-		if beam_starts.size() >= 8 or not bool(sb.get("opened")):
+		if not bool(sb.get("opened")):
 			continue
 		var frac: float = float(sb.get("hit_fraction"))
 		if frac <= 0.01:
@@ -222,28 +224,48 @@ func refresh() -> void:
 		var vis_len: float = p0.distance_to(p1)
 		if vis_len < 2.0:
 			continue
-		var w: float = maxf(12.0, float(sb.get("beam_width")))
-		var is_blocked: bool = bool(sb.get("blocked"))
-		var dir_n: Vector2 = (p1 - p0) / vis_len
-		var perp_n: Vector2 = Vector2(-dir_n.y, dir_n.x)
-		var win_v2: Variant = sb.get("window_size")
-		var win_sz: Vector2 = (win_v2 as Vector2) if (win_v2 is Vector2) else Vector2(w, w)
-		var win_inner_w: float = maxf(6.0, floorf(win_sz.x) - 4.0)
-		var win_inner_h: float = maxf(6.0, floorf(win_sz.y) - 4.0)
-		var proj_half: float = 0.5 * (absf(perp_n.x) * win_inner_w + absf(perp_n.y) * win_inner_h)
-		var beam_half0: float = clampf(proj_half, w * 0.38, maxf(w * 0.62, maxf(win_inner_w, win_inner_h) * 0.52))
-		var step_clk: float = floorf(clock * 12.0) / 12.0
-		var breath: float = 1.0 + 0.015 * sin(step_clk * 2.1 + p0.x * 0.03)
-		var r_in0: float = beam_half0 * 0.96 * breath
-		var r_in1: float = lerpf(beam_half0 * 0.96, beam_half0 * 1.18, frac) * breath
-		var feather: float = clampf(beam_half0 * 1.45, 18.0, 26.0)
-		var r_out0: float = r_in0 + feather
-		var r_out1: float = r_in1 + feather * (0.82 if is_blocked else 1.04)
-		# 被实体/角色遮挡时，将黑幕胶囊终点微幅回缩，避免圆头穿透遮挡物照亮其背后。
-		if is_blocked:
-			p1 -= dir_n * minf(vis_len * 0.45, r_in1 * 0.35)
-		beam_starts.append(Vector4(p0.x, p0.y, r_in0, r_out0))
-		beam_ends.append(Vector4(p1.x, p1.y, r_in1, r_out1))
+		var beam_rect := Rect2(p0, Vector2.ZERO).expand(p1).grow(maxf(24.0, float(sb.get("beam_width"))))
+		beam_candidates.append({
+			"sb": sb_node,
+			"p0": p0,
+			"p1": p1,
+			"vis_len": vis_len,
+			"frac": frac,
+			"priority": blackout_rect.intersects(beam_rect),
+		})
+	for pass_priority in [true, false]:
+		for item in beam_candidates:
+			if bool(item["priority"]) != pass_priority:
+				continue
+			if beam_starts.size() >= 8:
+				break
+			var sb_node: Node2D = item["sb"]
+			var p0: Vector2 = item["p0"]
+			var p1: Vector2 = item["p1"]
+			var vis_len: float = float(item["vis_len"])
+			var frac: float = float(item["frac"])
+			var w: float = maxf(12.0, float(sb_node.get("beam_width")))
+			var is_blocked: bool = bool(sb_node.get("blocked"))
+			var dir_n: Vector2 = (p1 - p0) / vis_len
+			var perp_n: Vector2 = Vector2(-dir_n.y, dir_n.x)
+			var win_v2: Variant = sb_node.get("window_size")
+			var win_sz: Vector2 = (win_v2 as Vector2) if (win_v2 is Vector2) else Vector2(w, w)
+			var win_inner_w: float = maxf(6.0, floorf(win_sz.x) - 4.0)
+			var win_inner_h: float = maxf(6.0, floorf(win_sz.y) - 4.0)
+			var proj_half: float = 0.5 * (absf(perp_n.x) * win_inner_w + absf(perp_n.y) * win_inner_h)
+			var beam_half0: float = clampf(proj_half, w * 0.38, maxf(w * 0.62, maxf(win_inner_w, win_inner_h) * 0.52))
+			var step_clk: float = floorf(clock * 12.0) / 12.0
+			var breath: float = 1.0 + 0.015 * sin(step_clk * 2.1 + p0.x * 0.03)
+			var r_in0: float = beam_half0 * 0.96 * breath
+			var r_in1: float = lerpf(beam_half0 * 0.96, beam_half0 * 1.18, frac) * breath
+			var feather: float = clampf(beam_half0 * 1.45, 18.0, 26.0)
+			var r_out0: float = r_in0 + feather
+			var r_out1: float = r_in1 + feather * (0.82 if is_blocked else 1.04)
+			# 被实体/角色遮挡时，将黑幕胶囊终点微幅回缩，避免圆头穿透遮挡物照亮其背后。
+			if is_blocked:
+				p1 -= dir_n * minf(vis_len * 0.45, r_in1 * 0.35)
+			beam_starts.append(Vector4(p0.x, p0.y, r_in0, r_out0))
+			beam_ends.append(Vector4(p1.x, p1.y, r_in1, r_out1))
 	# 先登记普通照明，再用剩余槽位写入感应器的表现微光。
 	material.set_shader_parameter("primary_count", circles.size())
 	for fixture in get_tree().get_nodes_in_group("decorative_light"):
@@ -261,6 +283,15 @@ func refresh() -> void:
 	beam_ends.resize(8)
 	material.set_shader_parameter("beam_starts", beam_starts)
 	material.set_shader_parameter("beam_ends", beam_ends)
+
+func _blackout_world_rect() -> Rect2:
+	if is_instance_valid(_bleed_canvas):
+		return Rect2(_bleed_canvas.global_position, _bleed_canvas.size).grow(128.0)
+	var used := get_used_rect()
+	if used.size.x > 0 and used.size.y > 0 and tile_set != null:
+		var ts := Vector2(tile_set.tile_size)
+		return Rect2(to_global(Vector2(used.position) * ts), Vector2(used.size) * ts).grow(128.0)
+	return Rect2(Vector2(-10000, -10000), Vector2(20000, 20000))
 
 func add_circle(list: PackedVector4Array, center: Vector2, radii: Vector2) -> void:
 	if list.size() < 32:

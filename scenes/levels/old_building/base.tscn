@@ -11,6 +11,7 @@
 
 [sub_resource type="ShaderMaterial" id="slabs"]
 shader = ExtResource("concrete")
+shader_parameter/chapter_style = 0
 
 [sub_resource type="ShaderMaterial" id="city_sky_mat"]
 shader = ExtResource("city_sky")
