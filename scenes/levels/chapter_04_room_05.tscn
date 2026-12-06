@@ -494,7 +494,7 @@ accepts_boxes = true
 metadata/renders_own_badges = true
 
 [node name="RespawnPoint" parent="." unique_id=1788638528 instance=ExtResource("29_ynvru")]
-position = Vector2(3210, 97)
+position = Vector2(336, 528)
 
 [node name="Player" parent="." unique_id=762473358 instance=ExtResource("30_wvll7")]
 position = Vector2(336, 532)
@@ -537,7 +537,6 @@ polygon = PackedVector2Array(0, 0, 1280, 0, 1280, 704, 0, 704)
 script = SubResource("finale_sunset")
 
 [node name="Blackout" type="TileMapLayer" parent="." unique_id=867166301]
-visible = false
 self_modulate = Color(1, 1, 1, 0)
 z_index = 20
 material = SubResource("ShaderMaterial_qqwhq")
