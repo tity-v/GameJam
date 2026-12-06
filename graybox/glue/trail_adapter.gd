@@ -1,13 +1,19 @@
 extends "res://scripts/echo_manager.gd"
 
+const SPAWN_CHECKPOINT_ID := &"spawn_checkpoint_id"
+
 var _checkpoint: Area2D
 var _progress_rank := 0
 var _room_spawn := Vector2.ZERO
+## 记录这条轨迹从哪面旗开始。其他虚影改存档时，本体这条轨迹的起点保持不变。
+var _recording_checkpoint_id := 0
 
 func activate_checkpoint(point: Area2D, actor: Node2D) -> bool:
 	var is_player := actor == _player
 	var is_echo: bool = actor.is_in_group("echo") and actor.has_method("is_active") and actor.is_active()
 	if not (is_player or is_echo) or not _recording or _player.is_dead:
+		return false
+	if is_echo and actor.get_meta(SPAWN_CHECKPOINT_ID, 0) == point.get_instance_id():
 		return false
 	if point == _checkpoint:
 		return true
@@ -28,8 +34,20 @@ func activate_checkpoint(point: Area2D, actor: Node2D) -> bool:
 	pin_start = true
 	# 虚影到旗帜时，本体可能在别处；不能截断本体当前录像，否则回放会瞬移。
 	if is_player:
+		_recording_checkpoint_id = point.get_instance_id()
 		_trail.clear()
 	return true
+
+func _add_echo(trail: PackedVector2Array) -> bool:
+	if not super._add_echo(trail):
+		return false
+	if _recording_checkpoint_id != 0:
+		_echoes.back().set_meta(SPAWN_CHECKPOINT_ID, _recording_checkpoint_id)
+	return true
+
+func _on_player_respawned() -> void:
+	_recording_checkpoint_id = _checkpoint.get_instance_id() if is_instance_valid(_checkpoint) else 0
+	super._on_player_respawned()
 
 func _checkpoint_spawn(point: Area2D, actor: Node2D) -> Vector2:
 	var position := actor.global_position
@@ -51,5 +69,6 @@ func reset_all() -> void:
 		_player.respawn_position = _room_spawn
 		_checkpoint = null
 	_progress_rank = 0
+	_recording_checkpoint_id = 0
 	pin_start = false
 	super.reset_all()
