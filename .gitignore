@@ -1,3 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+addons/godot_ai/
+
+export_presets.cfg
