@@ -40,6 +40,12 @@ const Bounds = preload("res://scripts/actor_bounds.gd")
 		if is_inside_tree():
 			_rebuild()
 
+## 摆动更新频率。30 与 60 在 2px 草叶上看不出差别，但省一半运算。
+@export_range(10.0, 60.0, 5.0) var update_hz := 30.0
+## 只更新「视口 ± 这个像素范围」内的草叶；远处冻结在静止姿态，不参与每帧运算。
+## 必须大于 0，否则屏幕边缘的草会当着玩家面停住。
+@export_range(0.0, 1600.0, 32.0) var update_padding := 480.0
+
 const PALETTES := [
 	[Color("#4b635e"), Color("#5c7670"), Color("#6f8b84"), Color("#869f97")],
 	[Color("#2c3c54"), Color("#394d68"), Color("#4a607a"), Color("#5d707e")],
@@ -72,6 +78,10 @@ var _rows: Dictionary = {}
 var _last_x: Dictionary = {}
 var _time := 0.0
 var _rebuilding := false
+## 按 update_hz 累积的时间，攒够一步才真正运算。
+var _acc := 0.0
+## 上一次实际绘制用的 x 窗口。相机移动超过 8px 才重绘，避免走动时每帧重建上万个 draw_rect。
+var _drawn_win := Rect2(-1.0e7, -1.0e7, 2.0e7, 2.0e7)
 
 
 func _ready() -> void:
@@ -154,6 +164,8 @@ func _rebuild() -> void:
 	_blades.clear()
 	_vines.clear()
 	_rows.clear()
+	# 重建后先按全量画一次，避免沿用上一套草叶的裁剪窗口。
+	_drawn_win = Rect2(-1.0e7, -1.0e7, 2.0e7, 2.0e7)
 	if not auto_populate or density <= 0.01 or _world == null or not _world.enabled:
 		_rebuilding = false
 		queue_redraw()
@@ -316,10 +328,32 @@ func _populate_span(start_x: int, end_x: int, cy: int, cover_prob: float, forbid
 		})
 
 
+## 当前需要参与摆动的本地 x 范围：视口 + update_padding 的余量。
+## 余量必须为正，否则屏幕边缘的草会当着玩家面停住；480px 约 1.5 屏宽。
+func _update_window() -> Rect2:
+	var vp := get_viewport()
+	if vp == null:
+		return Rect2(-1.0e7, -1.0e7, 2.0e7, 2.0e7)
+	var vis := vp.get_visible_rect()
+	var to_world := vp.get_canvas_transform().affine_inverse()
+	var inv_local := global_transform.affine_inverse()
+	var a := inv_local * (to_world * vis.position)
+	var b := inv_local * (to_world * vis.end)
+	return Rect2(a, b - a).abs().grow(update_padding)
+
+
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or (_blades.is_empty() and _vines.is_empty()):
 		return
-	_time += delta
+	# 摆动按 update_hz 更新：30Hz 与 60Hz 在 2px 草叶上看不出差别，运算量直接减半。
+	_acc += delta
+	if _acc < 1.0 / maxf(update_hz, 1.0):
+		return
+	var dt := _acc
+	_acc = 0.0
+	_time += dt
+	# 只算视口附近的草叶。4-5 宽 5728px、3136 片草，远处的摆动玩家根本看不见。
+	var win := _update_window()
 
 	var movers: Array[Dictionary] = []
 	var inv_xform := global_transform.affine_inverse()
@@ -336,7 +370,7 @@ func _physics_process(delta: float) -> void:
 			var id := n2.get_instance_id()
 			var cx := r_local.get_center().x
 			var prev_x: float = _last_x.get(id, cx)
-			var vx := (cx - prev_x) / maxf(delta, 0.001)
+			var vx := (cx - prev_x) / maxf(dt, 0.001)
 			_last_x[id] = cx
 			movers.append({"rect": r_local, "vx": vx})
 
@@ -352,13 +386,17 @@ func _physics_process(delta: float) -> void:
 			var id := b2.get_instance_id()
 			var cx := r_local.get_center().x
 			var prev_x: float = _last_x.get(id, cx)
-			var vx := (cx - prev_x) / maxf(delta, 0.001)
+			var vx := (cx - prev_x) / maxf(dt, 0.001)
 			_last_x[id] = cx
 			movers.append({"rect": r_local, "vx": vx})
 
 	var dirty := false
 	var amp: float = WIND_AMP[chapter]
 	var spd: float = WIND_SPEED[chapter]
+	# 相机移出 8px 就重绘一次：绘制也按窗口裁剪，走动时不再重建整关的草叶。
+	if absf(win.position.x - _drawn_win.position.x) > 8.0:
+		_drawn_win = win
+		dirty = true
 
 	for m in movers:
 		var r: Rect2 = m["rect"]
@@ -382,7 +420,7 @@ func _physics_process(delta: float) -> void:
 					b["vel"] = clampf(float(b["vel"]) + clampf(vx, -280.0, 280.0) * impulse_gain, -18.0, 18.0)
 				else:
 					var dir := -1.0 if bx < r.get_center().x else 1.0
-					b["vel"] = clampf(float(b["vel"]) + dir * 22.0 * delta, -8.0, 8.0)
+					b["vel"] = clampf(float(b["vel"]) + dir * 22.0 * dt, -8.0, 8.0)
 				_blades[idx] = b
 
 		for vi in _vines.size():
@@ -394,18 +432,22 @@ func _physics_process(delta: float) -> void:
 				v["vel"] = clampf(float(v["vel"]) + clampf(vx, -260.0, 260.0) * 0.045, -15.0, 15.0)
 				_vines[vi] = v
 
-	var damp := exp(-7.6 * delta)
+	var damp := exp(-7.6 * dt)
 	for i in _blades.size():
 		var b := _blades[i]
+		var bx_f: float = b["x"]
+		# 视口外的草叶冻结：不读也不算，留给玩家走到跟前再接管。
+		if bx_f < win.position.x or bx_f > win.end.x:
+			continue
 		var b_kind: String = b["kind"]
 		# 金属垫片(shim)不受微风自晃，仅被碰触时弹颤；线头与碎纸随风微摇
 		var local_amp := 0.0 if b_kind == "shim" else (amp * 0.55 if b_kind == "wire" else amp)
 		var target := sin(_time * spd + float(b["phase"])) * local_amp
 		var bend := float(b["bend"])
 		var vel := float(b["vel"])
-		vel += (target - bend) * 145.0 * delta
+		vel += (target - bend) * 145.0 * dt
 		vel *= damp
-		bend = clampf(bend + vel * delta, -2.4, 2.4)
+		bend = clampf(bend + vel * dt, -2.4, 2.4)
 		b["bend"] = bend
 		b["vel"] = vel
 		var step_q := roundi(bend)
@@ -416,12 +458,15 @@ func _physics_process(delta: float) -> void:
 
 	for vi in _vines.size():
 		var v := _vines[vi]
+		var vx_f: float = v["x"]
+		if vx_f < win.position.x or vx_f > win.end.x:
+			continue
 		var target := sin(_time * (spd * 0.8) + float(v["phase"])) * (amp * 1.1)
 		var bend := float(v["bend"])
 		var vel := float(v["vel"])
-		vel += (target - bend) * 95.0 * delta
-		vel *= exp(-5.2 * delta)
-		bend = clampf(bend + vel * delta, -2.5, 2.5)
+		vel += (target - bend) * 95.0 * dt
+		vel *= exp(-5.2 * dt)
+		bend = clampf(bend + vel * dt, -2.5, 2.5)
 		v["bend"] = bend
 		v["vel"] = vel
 		var step_q := roundi(bend)
@@ -448,6 +493,8 @@ func _draw() -> void:
 		var sx: float = strip["x"]
 		var sy: float = strip["y"]
 		var sw: float = strip["w"]
+		if sx > _drawn_win.end.x or sx + sw < _drawn_win.position.x:
+			continue
 		var is_wb: bool = strip["wire_base"]
 		var base_col := w_dark if is_wb else c_dark
 		var edge_col := w_mid if is_wb else c_mid
@@ -460,6 +507,8 @@ func _draw() -> void:
 
 	for b in _blades:
 		var rx: float = b["x"]
+		if rx < _drawn_win.position.x or rx > _drawn_win.end.x:
+			continue
 		var ry: float = b["y"]
 		var h_art: int = b["h"]
 		var bend: float = b["bend"]
@@ -498,6 +547,8 @@ func _draw() -> void:
 
 	for v in _vines:
 		var vx: float = v["x"]
+		if vx < _drawn_win.position.x or vx > _drawn_win.end.x:
+			continue
 		var vy: float = v["y"]
 		var vlen: int = v["len"]
 		var is_w: bool = v["is_wire"]

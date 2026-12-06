@@ -16,6 +16,7 @@ const PARALLAX_RANGE := Vector2(1.5, 1.0)
 var _floors: Array[Dictionary] = []
 var _floor_buttons: Array[Button] = []
 var _doors: Array[Button] = []
+var _page := "levels"
 var _selected := -1
 var _recent := -1
 var _door_root: Control
@@ -32,6 +33,7 @@ var _entering := false
 
 func present(model: Dictionary) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_page = str(model.get("page", "levels"))
 	_reduced_motion = model.get("reduced_motion", false)
 	$Center.hide()
 	scrim.hide()
@@ -71,24 +73,28 @@ func present(model: Dictionary) -> void:
 		progress.add_theme_font_override("font", NUMBER_FONT)
 		progress.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.focus_entered.connect(func(): _show_floor(index))
+		row.focus_entered.connect(func(): _preselect_floor(index))
 		row.mouse_entered.connect(func():
 			if not row.has_focus():
 				row.grab_focus())
 		row.pressed.connect(func():
-			if not _doors.is_empty():
-				_doors[0].grab_focus())
+			requested.emit("chapter", index))
 	if _floor_buttons.is_empty():
 		first_button = _back
 	else:
 		var initial := clampi(model.selected_floor, 0, _floor_buttons.size() - 1)
 		_marker_y = 220.0 + initial * 60.0
-		_show_floor(initial)
+		_preselect_floor(initial)
+		if _page == "chapter":
+			_show_floor(initial)
+		else:
+			_show_floor(0)
 		first_button = _floor_buttons[initial]
-		for door in _doors:
-			if door.get_meta("room_index") == _recent:
-				first_button = door
-				break
+		if _page == "chapter":
+			for door in _doors:
+				if door.get_meta("room_index") == _recent:
+					first_button = door
+					break
 	first_button.grab_focus()
 	_allow_sfx = true
 
@@ -158,7 +164,9 @@ func _button(value: String, area: Rect2) -> Button:
 	item.add_theme_color_override("font_hover_color", INK)
 	for state in ["normal", "focus", "hover", "pressed"]:
 		item.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	item.add_to_group("ui_sound_manual")
 	add_child(item)
+	item.pressed.connect(func(): get_node("/root/GameSfx").play("home_hover"))
 	item.focus_entered.connect(func():
 		if _allow_sfx:
 			get_node("/root/GameSfx").play("home_hover")
@@ -170,11 +178,10 @@ func _button(value: String, area: Rect2) -> Button:
 
 
 func _show_floor(index: int) -> void:
-	if index == _selected or _entering:
+	if _entering:
 		return
-	_selected = index
+	_preselect_floor(index)
 	for row in _floor_buttons:
-		row.add_theme_color_override("font_color", INK if row == _floor_buttons[index] else DIM)
 		row.focus_neighbor_right = NodePath()
 	for door in _doors:
 		_door_root.remove_child(door)
@@ -254,6 +261,15 @@ func _show_floor(index: int) -> void:
 		door.focus_neighbor_right = door.get_path_to(_doors[next] if next < _doors.size() and next % 5 != 0 else door)
 		door.focus_neighbor_top = door.get_path_to(_doors[slot - 5] if slot >= 5 else door)
 		door.focus_neighbor_bottom = door.get_path_to(_doors[slot + 5] if slot + 5 < _doors.size() else _back)
+	queue_redraw()
+
+
+func _preselect_floor(index: int) -> void:
+	if index == _selected:
+		return
+	_selected = index
+	for row in _floor_buttons:
+		row.add_theme_color_override("font_color", INK if row == _floor_buttons[index] else DIM)
 	queue_redraw()
 
 

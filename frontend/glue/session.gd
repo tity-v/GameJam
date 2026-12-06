@@ -183,7 +183,7 @@ func handle(command: String, value: Variant) -> void:
 				"game": set_page("pause")
 				"pause": set_page("game")
 				"settings": set_page(flow.settings_parent)
-				"chapter": set_page("levels")
+				"chapter": set_page("home")
 				"levels": set_page("home")
 				"result", "finished": leave("levels")
 		"new_game":
@@ -215,7 +215,7 @@ func handle(command: String, value: Variant) -> void:
 			if flow.page == "settings":
 				set_page(flow.settings_parent)
 			elif flow.page == "chapter":
-				set_page("levels")
+				set_page("home")
 			else:
 				set_page("home")
 		# 暂停页的「选择关卡」直接落到当前这一章，不用先回章节目录再点一次。
@@ -720,7 +720,7 @@ func _sync_music() -> void:
 	if music == null:
 		return
 	var chapter := 0 if in_epilogue else (flow.chapter_of(flow.current) if flow.current >= 0 else 0)
-	music.sync(flow.page, chapter, flow.current >= 0 or in_epilogue)
+	music.sync(flow.page, chapter, flow.current >= 0 or in_epilogue, flow.current)
 
 func redraw() -> void:
 	_sync_music()
@@ -743,10 +743,10 @@ func redraw() -> void:
 	view.present(page_model())
 
 func page_model() -> Dictionary:
-	var model := {"reduced_motion": settings.reduced_motion, "title": tr_copy(flow.page), "notice": notice}
+	var model := {"page": flow.page, "reduced_motion": settings.reduced_motion, "title": tr_copy(flow.page), "notice": notice}
 	if flow.page in ["levels", "chapter"]:
 		var recent := flow.continue_index()
-		var selected := flow.chapter if flow.page == "chapter" else flow.chapter_of(maxi(recent, 0))
+		var selected := flow.chapter if flow.page == "chapter" else 0
 		var floors: Array[Dictionary] = []
 		for chapter in flow.chapter_count():
 			var rooms: Array[Dictionary] = []

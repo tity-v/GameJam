@@ -1115,3 +1115,43 @@ python _reference/tools/make_art_templates.py
 现在睁眼帧取场景里的贴图，运行时换皮走 `set_art()`；③ 三处硬编码 28×38 的旧断言
 （`test_blocks_layout` / `test_echo_contract` / `test_echo_environment`）改成读
 `body_size` 与 `visual_height_ratio`，尺寸再改也不会假红。
+
+---
+
+## 14. 4-5 卡顿定位与植被优化（2026-12-06）
+
+用户反馈最后一关「一卡一卡」。量下来**跟显卡没关系**：把内部渲染从 1280×704 降到
+320×176（填充率 1/16）、把 Blackout / Atmosphere 两个全屏 shader 隐藏，帧时间**零变化**。
+全关后封顶 6.06ms = 165Hz 屏幕的 vsync 间隔 —— 说明瓶颈全在 GDScript。
+
+实测（RTX 5060 Laptop / 1280×704 / GL Compatibility / **165Hz** / 窗口模式）：
+
+| 项目 | 改前 | 改后 |
+|---|---|---|
+| 静置 | 13.40ms | **10.60ms** |
+| 走动 | 17.57ms，p95 33.48，81/300 帧掉 | **11.06ms**，p95 15.75，2/300 帧掉 |
+| 植被自身 | 4.33ms | **1.65ms** |
+
+**为什么是「一卡一卡」而不是持续低帧**：165Hz 每 6.06ms 一个刷新槽，13~14ms 既塞不进
+2 个槽（12.12ms）也不该拖到 3 个槽（18.18ms），于是帧间隔在 12/18ms 之间来回跳。
+静置只剩 1.7ms 余量，任何活动都会把它顶出去，变成 16.7/33.3 交替。
+
+**只改了 `scenes/levels/background_props/foliage_sway.gd`**，三处：
+
+1. `update_hz`（默认 30）+ `_acc` 累加器：摆动从每物理帧改为 30Hz。
+   **所有 `delta` 必须换成累积步长 `dt`**，包括 `vx` 估算 `(cx - prev_x) / dt` 和
+   阻尼 `exp(-7.6 * dt)` —— 否则降频后踩草推力减半、摆动变慢。
+2. `update_padding`（默认 480）+ `_update_window()`：用
+   `get_viewport().get_canvas_transform()` 反算视口本地 x 范围，窗口外的草叶直接跳过
+   （冻结在最后姿态）。4-5 宽 5728px / 3136 片草，实际参与运算 1001 片（32%）。
+   余量**不能设 0**，否则屏幕边缘的草会当着玩家面停住。
+3. `_drawn_win`：绘制也按窗口裁剪，相机移动超 8px 才 `queue_redraw()`。
+   这是走动卡顿的真正主因 —— 原来相机一动就重建整关约 1 万条 `draw_rect`。
+   `_rebuild()` 里要把 `_drawn_win` 重置为全量，否则沿用旧窗口会缺一块。
+
+**没动的**（用户要求先只改植被）：机关轮询 ≈5ms、虚影管理器 1.3ms（同一束光一帧算 3 遍）、
+帧率策略（`Engine.max_fps` 仍是跟屏幕走）。
+
+验收探针：`probe_4_5_foliage.gd`（帧时间 + 踩踏/冻结断言）、`probe_foliage_smoke.gd`
+（四章 5 关冒烟）、`probe_4_5_perf4.gd`（填充率/子系统）、`probe_4_5_perf5.gd`（逐项机关拆分）。
+**必须带窗口跑**，`--headless` 会被 6.9ms 节流且不执行 shader，测不出真实帧时间。

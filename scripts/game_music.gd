@@ -4,13 +4,12 @@ extends Node
 ## 设计要点（对应常见游戏配乐做法）：
 ## 1. 独立 Music 总线：与主音量、SFX 分开，设置页可单独调；总线上挂低通用于暂停闷音。
 ## 2. 双轨等功率交叉淡变：任何曲目切换都不硬切，包括同一首的循环接缝。
-## 3. 按章节配乐：4 首对应 4 章；主菜单复用第 1 章并压低音量，进入游戏时只提亮、不重启，
-##    使「菜单 → 第一关」是连续的同一段音乐。
+## 3. 按章节配乐：主菜单使用《悲しみ》；4 首对应 4 章；第 3–5、6–7、13–15、16–17 关使用独立曲目。
 ## 4. 同曲不重启：同章内换房、重试、开关暂停都保持播放位置，避免反复从头听。
 ## 5. 播放记忆：离开某章时记下位置，回来从原处续上（循环接缝仍从头开始）。
 ## 6. 暂停：压低音量 + 低通滤波，把「时间凝固」做成听得见的状态，而不是静音。
 ##
-## 曲库与署名见 assets/audio/music/。素材为 Scott Buckley CC BY 4.0，必须署名。
+## 曲库与署名见 assets/audio/music/。各曲按对应来源条款使用，必须保留署名记录。
 
 const BANK = preload("res://assets/audio/music/music_bank.tres")
 
@@ -18,7 +17,7 @@ const BANK = preload("res://assets/audio/music/music_bank.tres")
 const FADE := 1.05
 ## 成品母带偏响，基准压低，避免盖住 -8dB 的音效。
 const BASE_DB := -11.0
-## 菜单里第 1 章曲子只作背景，压低一档；进关后回到正常音量。
+## 菜单曲只作背景，压低一档；进关后回到正常音量。
 const MENU_DUCK_DB := -5.0
 ## 暂停时压低 + 低通。
 const PAUSE_DUCK_DB := -5.0
@@ -76,11 +75,18 @@ func _setup_bus() -> void:
 
 ## 由 session.gd 在每次页面/关卡状态变化时调用。
 ## `in_level` 表示当前是否还在某一关里（决定菜单曲还是章节曲，而不是看页面名）。
-func sync(page: String, chapter: int, in_level: bool) -> void:
-	var key := "chapter_1"
+func sync(page: String, chapter: int, in_level: bool, global_level := -1) -> void:
+	var key := "menu" if not in_level else "chapter_%d" % clampi(chapter + 1, 1, 4)
 	var menu := not in_level
 	if in_level:
-		key = "chapter_%d" % clampi(chapter + 1, 1, 4)
+		if page != "finished" and (global_level == 2 or global_level == 3 or global_level == 4):
+			key = "level_3_5"
+		elif page != "finished" and (global_level == 5 or global_level == 6):
+			key = "level_6_7"
+		elif page != "finished" and (global_level == 12 or global_level == 13 or global_level == 14):
+			key = "level_13_15"
+		elif page != "finished" and (global_level == 15 or global_level == 16):
+			key = "level_16_17"
 		# 全部通关是情绪落点：无论从哪一章提前到达，都收束到最后一首。
 		if page == "finished":
 			key = "chapter_4"
