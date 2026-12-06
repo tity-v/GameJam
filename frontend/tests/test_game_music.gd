@@ -22,42 +22,99 @@ func run() -> void:
 	expect(AudioServer.get_bus_index(&"Music") >= 0, "Music 总线存在")
 	expect(AudioServer.get_bus_effect_count(AudioServer.get_bus_index(&"Music")) > 0, "Music 总线挂了低通")
 
-	for key in ["chapter_1", "chapter_2", "chapter_3", "chapter_4"]:
+	for key in ["menu", "chapter_1", "chapter_2", "chapter_3", "chapter_4", "level_3_5", "level_6_7", "level_13_15", "level_16_17"]:
 		var stream := BANK.stream_for(key)
 		expect(stream != null, "曲库 %s 可加载" % key)
-		expect(stream.get_length() > 180.0, "曲库 %s 是完整曲目而非音效" % key)
-	expect(BANK.credits.size() == 4, "CC BY 署名四条齐全")
+		var minimum_length := 1.0 if (key == "menu" or key == "level_3_5" or key == "level_6_7" or key == "level_13_15" or key == "level_16_17") else 180.0
+		expect(stream.get_length() > minimum_length, "曲库 %s 是有效完整音频" % key)
+	expect(BANK.credits.size() == 9, "九条配乐署名齐全")
 	expect(not BANK.short_credit.is_empty(), "设置页紧凑署名非空")
 	expect(BANK.short_credit.contains("\n"), "署名按两行排版")
 	expect(BANK.short_credit.contains("CC-BY 4.0"), "署名含许可信息")
+	expect(BANK.short_credit.contains("Bells and Strings"), "设置页包含新增曲目署名")
+	expect(BANK.short_credit.contains("宇宙の方舟"), "设置页包含宇宙の方舟署名")
+	expect(BANK.short_credit.contains("Dark Forest Theme"), "设置页包含 Dark Forest 署名")
+	expect(BANK.short_credit.contains("Cinematic Calm"), "设置页包含 Cinematic Calm 署名")
 
-	# 主菜单：借用第一章曲子（压低音量）。
+	# 主菜单：使用《悲しみ》（压低音量）。
 	music.sync("home", 0, false)
 	await frames(72)
-	expect(music.current_track() == "chapter_1", "主菜单播放第一章曲")
+	expect(music.current_track() == "menu", "主菜单播放 悲しみ")
 
-	# 菜单 → 第一关：同一首，只提亮，绝不从头开始。
+	# 菜单 → 第一关：切到第一章曲，并保留菜单曲播放位置。
 	var before: int = music.track_switches()
 	music.sync("game", 0, true)
 	await frames(8)
-	expect(music.current_track() == "chapter_1", "第一章仍是同一首")
-	expect(music.track_switches() == before, "菜单进第一关不重启播放")
+	expect(music.current_track() == "chapter_1", "第一章播放章节曲")
+	expect(music.track_switches() == before + 1, "菜单进第一关切换到第一章")
 
 	# 同章换房 / 重试：也不重启。
 	music.sync("game", 0, true)
 	await frames(8)
-	expect(music.track_switches() == before, "同章换房不重启")
+	expect(music.track_switches() == before + 1, "同章换房不重启")
 
-	# 跨章：交叉淡变切到第二章曲。
-	music.sync("game", 1, true)
+	# 全局第 3–5 关共用《宇宙の方舟》。
+	music.sync("game", 0, true, 2)
 	await frames(72)
-	expect(music.current_track() == "chapter_2", "第二章切到 Hiraeth")
+	expect(music.current_track() == "level_3_5", "全局第 3 关播放 宇宙の方舟")
+	var level_3_switches: int = music.track_switches()
+	music.sync("game", 0, true, 3)
+	await frames(8)
+	expect(music.current_track() == "level_3_5", "全局第 4 关继续播放 宇宙の方舟")
+	music.sync("game", 0, true, 4)
+	await frames(8)
+	expect(music.current_track() == "level_3_5", "全局第 5 关继续播放 宇宙の方舟")
+	expect(music.track_switches() == level_3_switches, "第 3–5 关之间不重启新增曲")
+
+	# 全局第 6、7 关：第二章前两关共用新增曲目。
+	music.sync("game", 1, true, 5)
+	await frames(72)
+	expect(music.current_track() == "level_6_7", "全局第 6 关播放 Bells and Strings")
+	var level_6_switches: int = music.track_switches()
+	music.sync("game", 1, true, 6)
+	await frames(8)
+	expect(music.current_track() == "level_6_7", "全局第 7 关继续播放新增曲")
+	expect(music.track_switches() == level_6_switches, "第 6、7 关之间不重启新增曲")
+
+	# 第二章第 3 关恢复章节原曲。
+	music.sync("game", 1, true, 7)
+	await frames(72)
+	expect(music.current_track() == "chapter_2", "全局第 8 关恢复第二章原曲")
 	expect(music.track_switches() > before, "跨章确实切轨")
 	expect(not music.is_switching(), "淡变在设定时长内收完")
 
-	music.sync("game", 2, true)
+	# 第三章前两关仍使用章节原曲。
+	music.sync("game", 2, true, 10)
 	await frames(72)
-	expect(music.current_track() == "chapter_3", "第三章切到 A Kind Of Hope")
+	expect(music.current_track() == "chapter_3", "全局第 11 关播放第三章原曲")
+
+	# 全局第 13、14、15 关共用 Dark Forest Theme。
+	music.sync("game", 2, true, 12)
+	await frames(72)
+	expect(music.current_track() == "level_13_15", "全局第 13 关播放 Dark Forest Theme")
+	var level_13_switches: int = music.track_switches()
+	music.sync("game", 2, true, 13)
+	await frames(8)
+	expect(music.current_track() == "level_13_15", "全局第 14 关继续播放 Dark Forest Theme")
+	music.sync("game", 2, true, 14)
+	await frames(8)
+	expect(music.current_track() == "level_13_15", "全局第 15 关继续播放 Dark Forest Theme")
+	expect(music.track_switches() == level_13_switches, "第 13–15 关之间不重启新增曲")
+
+	# 全局第 16、17 关共用 Cinematic Calm。
+	music.sync("game", 3, true, 15)
+	await frames(72)
+	expect(music.current_track() == "level_16_17", "全局第 16 关播放 Cinematic Calm")
+	var level_16_switches: int = music.track_switches()
+	music.sync("game", 3, true, 16)
+	await frames(8)
+	expect(music.current_track() == "level_16_17", "全局第 17 关继续播放 Cinematic Calm")
+	expect(music.track_switches() == level_16_switches, "第 16、17 关之间不重启新增曲")
+
+	# 第四章第 3 关恢复章节原曲。
+	music.sync("game", 3, true, 17)
+	await frames(72)
+	expect(music.current_track() == "chapter_4", "全局第 18 关恢复第四章原曲")
 	music.sync("game", 3, true)
 	await frames(72)
 	expect(music.current_track() == "chapter_4", "第四章切到 Dreams Become Real")

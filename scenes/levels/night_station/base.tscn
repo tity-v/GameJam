@@ -12,6 +12,7 @@
 [sub_resource type="ShaderMaterial" id="slabs"]
 shader = ExtResource("surface")
 shader_parameter/night = true
+shader_parameter/chapter_style = 1
 
 [sub_resource type="ShaderMaterial" id="night"]
 shader = ExtResource("sky")

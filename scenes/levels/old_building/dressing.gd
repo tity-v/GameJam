@@ -154,6 +154,8 @@ func draw_ceiling(cols: int, bw: TileMapLayer, openings: Array[Rect2]) -> void:
 	var width := float(cols) * CELL
 	for column in range(cols):
 		var x := float(column) * CELL
+		if bw != null and bw.get_used_rect().size != Vector2i.ZERO and not _is_solid_wall_cell(column, 0, bw, openings):
+			continue
 		if _rect_hits_openings(Rect2(x, 0.0, CELL, ceiling_depth), openings):
 			continue
 		draw_rect(Rect2(x, 0.0, CELL + 0.5, ceiling_depth), Color(DARK, 0.46))

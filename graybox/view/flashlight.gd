@@ -143,22 +143,45 @@ func _draw() -> void:
 
 	var pulse := 0.5 + 0.5 * sin(_t * 2.2)
 	var boost := 1.0 + _catch_flash * 0.75
-	draw_circle(Vector2(0.0, -2.0), (13.0 + pulse * 2.0) * boost, Color(0.95, 0.82, 0.55, 0.10 + _catch_flash * 0.12))
-	draw_circle(Vector2(0.0, -2.0), (6.0 + pulse * 1.0) * boost, Color(1.0, 0.88, 0.62, 0.18 + _catch_flash * 0.18))
+	draw_circle(Vector2(0.0, -2.0), (14.0 + pulse * 2.0) * boost, Color(0.95, 0.82, 0.55, 0.10 + _catch_flash * 0.12))
+	draw_circle(Vector2(0.0, -2.0), (6.5 + pulse * 1.0) * boost, Color(1.0, 0.88, 0.62, 0.18 + _catch_flash * 0.18))
 
-	# 筒身
-	var body := PackedVector2Array([
-		Vector2(-11.0, -2.0), Vector2(5.0, -2.0),
-		Vector2(5.0, 5.0), Vector2(-11.0, 5.0),
-	])
-	draw_colored_polygon(body, Color("#3b4a46"))
-	# 灯头
+	# 柔和前照方向光锥微芒
 	draw_colored_polygon(PackedVector2Array([
-		Vector2(5.0, -4.0), Vector2(12.0, -6.0),
-		Vector2(12.0, 8.0), Vector2(5.0, 6.0),
-	]), Color("#6d8078"))
-	# 灯口高光
-	draw_rect(Rect2(11.0, -5.0, 3.0, 12.0), Color(1.0, 0.92, 0.72, clampf(0.85 + _catch_flash * 0.15, 0.0, 1.0)))
-	# 握把防滑纹
+		Vector2(12.0, -4.0), Vector2(36.0 + pulse * 4.0, -13.0),
+		Vector2(36.0 + pulse * 4.0, 14.0), Vector2(12.0, 5.0),
+	]), Color(1.0, 0.90, 0.66, 0.09 + _catch_flash * 0.08))
+
+	# 像素化复古探险手电筒：尾部挂环 + 深青锻铁握把 + 黄铜开关 + 加宽防撞灯头 + 玻璃透镜
+	var c_out := Color("#161f1d")
+	var c_body_d := Color("#2a3734")
+	var c_body_m := Color("#3d4e49")
+	var c_body_l := Color("#5b7068")
+	var c_brass_d := Color("#8c6b39")
+	var c_brass_l := Color("#d4ad63")
+	var c_lens := Color(1.0, 0.93, 0.74, clampf(0.90 + _catch_flash * 0.10, 0.0, 1.0))
+
+	# 尾挂环
+	draw_rect(Rect2(-14.0, -1.0, 2.0, 5.0), c_brass_d)
+	draw_rect(Rect2(-13.0, 0.0, 1.0, 3.0), c_brass_l)
+	# 筒身外框与顶受光棱
+	draw_rect(Rect2(-12.0, -3.0, 17.0, 9.0), c_out)
+	draw_rect(Rect2(-11.0, -2.0, 15.0, 7.0), c_body_m)
+	draw_rect(Rect2(-11.0, -2.0, 15.0, 2.0), c_body_l)
+	draw_rect(Rect2(-11.0, 3.0, 15.0, 2.0), c_body_d)
+	# 握把防滑滚花竖槽
 	for i in 3:
-		draw_rect(Rect2(-9.0 + i * 4.0, -1.0, 2.0, 3.0), Color(0.16, 0.22, 0.20))
+		draw_rect(Rect2(-9.0 + i * 4.0, -1.0, 2.0, 5.0), c_body_d)
+	# 顶部黄铜滑推开关
+	draw_rect(Rect2(0.0, -5.0, 5.0, 2.0), c_brass_d)
+	draw_rect(Rect2(1.0, -5.0, 3.0, 1.0), c_brass_l)
+	# 复古防撞灯头
+	draw_rect(Rect2(4.0, -5.0, 8.0, 13.0), c_out)
+	draw_rect(Rect2(5.0, -4.0, 6.0, 11.0), c_body_l)
+	draw_rect(Rect2(5.0, -4.0, 6.0, 2.0), Color("#7f968d"))
+	draw_rect(Rect2(5.0, 5.0, 6.0, 2.0), c_body_d)
+	draw_rect(Rect2(8.0, -5.0, 2.0, 13.0), c_brass_d)
+	draw_rect(Rect2(8.0, -4.0, 2.0, 3.0), c_brass_l)
+	# 前玻璃透镜高光
+	draw_rect(Rect2(11.0, -4.0, 2.0, 11.0), c_lens)
+	draw_rect(Rect2(11.0, -3.0, 1.0, 4.0), Color(1.0, 0.99, 0.90, 0.95))

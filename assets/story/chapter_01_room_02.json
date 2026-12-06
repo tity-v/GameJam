@@ -1,0 +1,59 @@
+{
+  "lines": [
+	{
+	  "who": "你",
+	"face": "serious",
+	  "text": "我希望你可以向我解释一下。"
+	},
+	{
+	  "who": "你",
+	"face": "normal",
+	  "text": "那些灰色的……到底是什么东西？"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "你可以称她们为『虚影』。"
+	},
+	{
+	  "who": "你",
+	"face": "frown",
+	  "text": "虚影？可她们摸起来分明拥有实体。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "她们并不是真正的实体，只是你上一次回溯前留下的行动轨迹。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "她们会按照原来的路线重复行动，然后消失。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "另外，短按Q键可以让空间停止记录你的轨迹。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "也就是说，虚影只会复刻你按Q键之前的轨迹。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "长按Q键能够消除虚影。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "你有无数次尝试的机会。"
+	},
+	{
+	  "who": "你",
+	  "face": "surprise",
+	  "text": "?!"
+	},
+  ]
+}

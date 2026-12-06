@@ -25,9 +25,9 @@
 [resource]
 script = ExtResource("script")
 sounds = {
-"home_chosen": {"stream": ExtResource("home_chosen"), "db": -8.0},
-"other_click": {"stream": ExtResource("other_click"), "db": -8.0},
-"home_hover": {"stream": ExtResource("home_hover"), "db": -18.0},
+"home_chosen": {"stream": ExtResource("home_chosen"), "db": -4.0},
+"other_click": {"stream": ExtResource("other_click"), "db": -4.0},
+"home_hover": {"stream": ExtResource("home_hover"), "db": -14.0},
 "jump": {"stream": ExtResource("jump"), "db": -8.0},
 "land": {"stream": ExtResource("land"), "db": -8.0},
 "land_high": {"stream": ExtResource("land_high"), "db": -8.0},

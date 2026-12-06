@@ -1,1 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="32" shape-rendering="crispEdges"><path fill="#121a1e" d="M0 0h32v32H0z"/><path fill="#aa865d" d="M36 0h3v32h-3zm22 0h3v32h-3z"/><path fill="#e4c997" d="M39 6h19v3H39zm0 16h19v3H39z"/><path fill="#967457" d="M76 16h6v15h-6z"/><path fill="#ea9147" d="m71 18 1-10 4 5 4-12 6 12-2 7H74z"/><path fill="#ffe4a1" d="m76 18 4-9 2 9z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="32" shape-rendering="crispEdges">
+  <!-- Cell 0 (0..31): Blackout dark tile -->
+  <rect x="0" y="0" width="32" height="32" fill="#121a1e"/>
+
+  <!-- Cell 1 (32..63): Wrought-iron & weathered timber ladder (fits Ch3 palette) -->
+  <!-- Left iron rail (x=36..39) -->
+  <rect x="36" y="0" width="4" height="32" fill="#2d3b37"/>
+  <rect x="37" y="0" width="2" height="32" fill="#4f645c"/>
+  <rect x="36" y="0" width="1" height="32" fill="#182220"/>
+  <rect x="39" y="0" width="1" height="32" fill="#182220"/>
+  <!-- Right iron rail (x=56..59) -->
+  <rect x="56" y="0" width="4" height="32" fill="#2d3b37"/>
+  <rect x="57" y="0" width="2" height="32" fill="#4f645c"/>
+  <rect x="56" y="0" width="1" height="32" fill="#182220"/>
+  <rect x="59" y="0" width="1" height="32" fill="#182220"/>
+  <!-- Top rung (y=6..9) -->
+  <rect x="40" y="6" width="16" height="4" fill="#6b543f"/>
+  <rect x="40" y="6" width="16" height="2" fill="#9a7d5c"/>
+  <rect x="40" y="9" width="16" height="1" fill="#3b2d22"/>
+  <rect x="37" y="7" width="2" height="2" fill="#82998e"/>
+  <rect x="57" y="7" width="2" height="2" fill="#82998e"/>
+  <!-- Bottom rung (y=22..25) -->
+  <rect x="40" y="22" width="16" height="4" fill="#6b543f"/>
+  <rect x="40" y="22" width="16" height="2" fill="#9a7d5c"/>
+  <rect x="40" y="25" width="16" height="1" fill="#3b2d22"/>
+  <rect x="37" y="23" width="2" height="2" fill="#82998e"/>
+  <rect x="57" y="23" width="2" height="2" fill="#82998e"/>
+
+  <!-- Cell 2 (64..95): Pixel wall-mounted iron sconce torch & layered flame -->
+  <!-- Wall mounting iron bracket -->
+  <rect x="76" y="22" width="8" height="2" fill="#1d2826"/>
+  <rect x="77" y="24" width="6" height="4" fill="#2d3b37"/>
+  <rect x="78" y="24" width="4" height="1" fill="#5e736b"/>
+  <!-- Iron cup & carved wood shaft -->
+  <rect x="77" y="16" width="6" height="14" fill="#5b4330"/>
+  <rect x="78" y="16" width="2" height="14" fill="#87664a"/>
+  <rect x="75" y="15" width="10" height="3" fill="#2b3835"/>
+  <rect x="76" y="15" width="8" height="1" fill="#5e736b"/>
+  <rect x="76" y="20" width="8" height="2" fill="#3b4c47"/>
+  <!-- Outer warm orange pixel flame -->
+  <rect x="74" y="9" width="12" height="6" fill="#d9732e"/>
+  <rect x="75" y="6" width="10" height="3" fill="#d9732e"/>
+  <rect x="77" y="3" width="6" height="3" fill="#e58635"/>
+  <rect x="79" y="1" width="2" height="2" fill="#e58635"/>
+  <!-- Mid amber pixel flame -->
+  <rect x="76" y="10" width="8" height="5" fill="#f2a94b"/>
+  <rect x="77" y="7" width="6" height="3" fill="#f2a94b"/>
+  <rect x="78" y="5" width="4" height="2" fill="#f2a94b"/>
+  <!-- Inner bright cream core -->
+  <rect x="78" y="11" width="4" height="4" fill="#ffe5a3"/>
+  <rect x="79" y="8" width="2" height="3" fill="#ffe5a3"/>
+  <!-- Tiny rising pixel sparks -->
+  <rect x="75" y="3" width="1" height="1" fill="#ffd98a"/>
+  <rect x="84" y="4" width="1" height="1" fill="#f2a94b"/>
+</svg>

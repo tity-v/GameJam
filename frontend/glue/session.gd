@@ -8,11 +8,8 @@ const THEME = preload("res://frontend/db/pixel_theme.tres")
 const MUSIC_BANK = preload("res://assets/audio/music/music_bank.tres")
 const TransitionOverlay = preload("res://frontend/view/transition_overlay.gd")
 const ConfirmDialogView = preload("res://frontend/view/confirm_dialog.gd")
-## 转场时长。0.24s 是实测「被读成有意设计」的下限（<0.15s 等于没发生）。
-const SLIDE_TIME := 0.24
 ## 切黑半程时长：黑出 0.10 + 黑入 0.10。
 const CUT_FADE := 0.10
-const CUT_MASK := Color(0.043, 0.055, 0.078, 1.0)
 const CHAPTER_TINTS := [Color("#9fd4cb"), Color("#86c9f5"), Color("#eab870"), Color("#f4b876")]
 const CHAPTER_HOURS := [9.0, 22.0, 2.0, 4.5]
 const PAGES := {
@@ -39,9 +36,9 @@ var pending: Array[Dictionary] = []
 var target_index := -1
 var target_page := ""
 var switching := false
+var in_epilogue := false
+var _target_epilogue := false
 var _arrival_lock := 0.0
-var outgoing_frame: Texture2D
-var slide_direction := Vector2.RIGHT
 var legacy_pause: Node
 var legacy_hud: CanvasLayer
 var legacy_pause_mode: ProcessMode
@@ -107,6 +104,11 @@ func lock_intro(enabled: bool) -> void:
 		_intro_paused = false
 
 func _input(event: InputEvent) -> void:
+	var dialogue := get_node_or_null("/root/Dialogue")
+	if dialogue != null and dialogue.is_open() and event.is_action_pressed(catalog.pause_action):
+		dialogue.skip()
+		get_viewport().set_input_as_handled()
+		return
 	if get_node("/root/ObservationPause").active:
 		return
 	if intro_locked:
@@ -129,29 +131,31 @@ func _process(_delta: float) -> void:
 		return
 	# 检测本帧关卡事实，再处理输入请求，最后更新界面。
 	var room := get_tree().current_scene
-	if flow.page == "game" and flow.current >= 0 and is_instance_valid(room) and room.get(catalog.completion_property) == true:
+	if flow.page == "game" and is_instance_valid(room) and room.get(catalog.completion_property) == true and (flow.current >= 0 or in_epilogue):
 		var old_panel := room.get_node_or_null(catalog.legacy_result_panel) as CanvasItem
 		if old_panel != null:
 			old_panel.hide()
 		pending.clear()
+		if in_epilogue:
+			in_epilogue = false
+			flow.page = "finished"
+			redraw()
+			return
 		# 试玩模式（catalog.preview_unlock）下不写正式存档。
 		# 这些房间是原型，通关记录会污染正式流程的解锁顺序，也会在章内列表里
 		# 挂上「已完成」——那不是真的做完了，只是有人试玩了一遍。
 		if not flow.unlock_all:
 			flow.mark_complete()
 			save_progress()
+		if flow.current == flow.levels.size() - 1 and _should_enter_epilogue():
+			launch_epilogue()
+			if switching or in_epilogue:
+				return
 		var following := flow.current + 1
 		if flow.playable(following) and flow.chapter_of(following) == flow.chapter_of(flow.current):
-			var force_clock := _should_clock_turn(flow.current, following)
-			if not force_clock and DisplayServer.get_name() != "headless" and transition_kind(flow.current, following) == "slide":
-				slide_direction = slide_axis(flow.current)
-				var frame := get_viewport().get_texture().get_image()
-				if frame != null and not frame.is_empty():
-					outgoing_frame = ImageTexture.create_from_image(frame)
 			launch(following, false, true)
 			if switching:
 				return
-			outgoing_frame = null
 		if flow.unlock_all and flow.page == "game":
 			flow.page = "finished" if flow.current == flow.levels.size() - 1 else "result"
 		redraw()
@@ -169,13 +173,13 @@ func handle(command: String, value: Variant) -> void:
 				"game": set_page("pause")
 				"pause": set_page("game")
 				"settings": set_page(flow.settings_parent)
-				"chapter": set_page("levels")
+				"chapter": set_page("home")
 				"levels": set_page("home")
 				"result", "finished": leave("levels")
 		"new_game":
 			if not flow.playable(0):
 				show_notice("load_failed")
-			elif flow.recent != "" or not flow.completed.is_empty():
+			elif flow.recent != "" or not flow.completed.is_empty() or not flow.seen_dialogues.is_empty():
 				confirm("restart_prompt", "start_confirmed")
 			else:
 				launch(0)
@@ -184,7 +188,12 @@ func handle(command: String, value: Variant) -> void:
 		"chapter": open_chapter(int(value))
 		"choose": launch(int(value))
 		"next": launch(flow.current + 1)
-		"retry": launch(flow.current)
+		"retry":
+			if in_epilogue:
+				launch_epilogue()
+			else:
+				launch(flow.current)
+		"epilogue": launch_epilogue()
 		"resume": set_page("game")
 		"open_settings":
 			flow.settings_parent = flow.page
@@ -196,7 +205,7 @@ func handle(command: String, value: Variant) -> void:
 			if flow.page == "settings":
 				set_page(flow.settings_parent)
 			elif flow.page == "chapter":
-				set_page("levels")
+				set_page("home")
 			else:
 				set_page("home")
 		# 暂停页的「选择关卡」直接落到当前这一章，不用先回章节目录再点一次。
@@ -215,7 +224,7 @@ func handle(command: String, value: Variant) -> void:
 		"clear":
 			confirm("clear_prompt", "clear_confirmed")
 		"clear_confirmed":
-			if store.write_record("progress", {"completed": [], "recent": ""}):
+			if store.write_record("progress", {"completed": [], "recent": "", "seen_dialogues": []}):
 				flow.clear_progress()
 				if flow.current >= 0:
 					leave("home")
@@ -309,10 +318,10 @@ func restore_dialog_focus() -> void:
 		if is_instance_valid(dialog_focus):
 			dialog_focus.grab_focus.call_deferred()
 
-## `auto_advance` 只有「刚打完一间、顺序进下一间」这一条路会传 true。
-## 其余入口（选关、重试、章节跳转、继续游戏）一律切黑——它们没有「空间连续」可言，
-## 硬套滑动会变成「从右边走出去却从中间冒出来」，玩家会读成 bug。
-func launch(index: int, clear_first := false, auto_advance := false) -> void:
+## 选关、顺序过关与重试统一切黑，时钟过场按章节和目标时刻触发。
+func launch(index: int, clear_first := false, _auto_advance := false) -> void:
+	in_epilogue = false
+	_target_epilogue = false
 	if not flow.playable(index):
 		show_notice("load_failed")
 		return
@@ -330,11 +339,7 @@ func launch(index: int, clear_first := false, auto_advance := false) -> void:
 	var previous_page := flow.page
 	var from_index := flow.current
 	var use_clock := _should_clock_turn(from_index, index)
-	var kind := transition_kind(from_index, index) if auto_advance else "cut"
-	if kind == "slide" and not use_clock:
-		swap_room(room, index, clear_first, previous_page)
-	else:
-		cut_into_room(room, index, clear_first, previous_page, from_index, use_clock)
+	cut_into_room(room, index, clear_first, previous_page, from_index, use_clock)
 
 ## 真正换场景。解暂停放在这里，切黑的那 0.20s 里旧房间仍保持暂停/静止。
 func swap_room(room: Node, index: int, clear_first: bool, previous_page: String) -> void:
@@ -387,12 +392,70 @@ func _swap_to_blank(page: String) -> void:
 	target_page = page
 	switching = true
 
+func _should_enter_epilogue() -> bool:
+	var epi_path := str(catalog.get("epilogue_scene"))
+	if epi_path.is_empty() or flow.levels.is_empty():
+		return false
+	var last_id := str(flow.levels[flow.levels.size() - 1].get("id", ""))
+	if last_id != "level_20":
+		return false
+	return ResourceLoader.exists(epi_path, "PackedScene")
+
+
+func launch_epilogue() -> void:
+	var epi_path := str(catalog.get("epilogue_scene"))
+	if epi_path.is_empty() or not ResourceLoader.exists(epi_path, "PackedScene"):
+		show_notice("load_failed")
+		return
+	var packed := load(epi_path) as PackedScene
+	var room := packed.instantiate() if packed != null else null
+	if room == null or not has_completion_property(room):
+		if room != null:
+			room.free()
+		show_notice("load_failed")
+		return
+	var previous_page := flow.page
+	if DisplayServer.get_name() == "headless":
+		swap_epilogue(room, previous_page)
+		return
+	switching = true
+	var overlay := TransitionOverlay.new()
+	add_child(overlay)
+	overlay.play_fade(func():
+		_arrival_lock = CUT_FADE
+		swap_epilogue(room, previous_page))
+
+
+func swap_epilogue(room: Node, previous_page: String) -> void:
+	apply_pause(false)
+	if get_tree().change_scene_to_node(room) != OK:
+		room.free()
+		apply_pause(previous_page == "pause")
+		show_notice("load_failed")
+		return
+	_target_epilogue = true
+	target_index = -1
+	switching = true
+
+
 func scene_arrived() -> void:
 	if not switching:
 		return
 	switching = false
 	notice = ""
-	if target_index >= 0:
+	if _target_epilogue:
+		_target_epilogue = false
+		in_epilogue = true
+		flow.current = maxi(flow.levels.size() - 1, 0)
+		flow.page = "game"
+		var epi_room := get_tree().current_scene
+		var epi_panel := epi_room.get_node_or_null(catalog.legacy_result_panel) as CanvasItem
+		if epi_panel != null:
+			epi_panel.modulate.a = 0.0
+		lock_player(_arrival_lock)
+		_arrival_lock = 0.0
+	elif target_index >= 0:
+		in_epilogue = false
 		flow.begin(target_index)
 		var room := get_tree().current_scene
 		var panel := room.get_node_or_null(catalog.legacy_result_panel) as CanvasItem
@@ -400,17 +463,16 @@ func scene_arrived() -> void:
 			panel.modulate.a = 0.0
 		lock_player(_arrival_lock)
 		_arrival_lock = 0.0
-		if outgoing_frame != null:
-			slide_into_room()
 		target_index = -1
 		save_progress()
 	else:
+		in_epilogue = false
 		flow.current = -1
 		flow.page = target_page
 		target_page = ""
 	redraw()
 
-## 跨章与第 4 章走时钟过场，其余非主界面切关走圆圈遮罩；无头模式直接切。
+## 跨章与第 4 章在黑幕上拨转时钟，其他换关使用整屏黑幕。
 func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: String, from_index := -1, use_clock := false) -> void:
 	if DisplayServer.get_name() == "headless":
 		swap_room(room, index, clear_first, previous_page)
@@ -441,31 +503,11 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 			settings.reduced_motion
 		)
 		return
-	if previous_page == "home":
-		var mask := ColorRect.new()
-		mask.color = Color(CUT_MASK, 0.0)
-		mask.position = Vector2.ZERO
-		mask.size = get_viewport().get_visible_rect().size
-		mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(mask)
-		var fade := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		fade.tween_property(mask, "color:a", 1.0, CUT_FADE)
-		fade.tween_callback(swap_room.bind(room, index, clear_first, previous_page))
-		fade.tween_property(mask, "color:a", 0.0, CUT_FADE)
-		fade.tween_callback(mask.queue_free)
-		return
-	var iris := TransitionOverlay.new()
-	add_child(iris)
-	var iris_lock := TransitionOverlay.iris_reveal_time(settings.reduced_motion)
-	iris.play_iris(
-		from_uv,
-		func():
-			_arrival_lock = iris_lock
-			swap_room(room, index, clear_first, previous_page),
-		func(): return _player_screen_uv(),
-		tint,
-		settings.reduced_motion
-	)
+	var overlay := TransitionOverlay.new()
+	add_child(overlay)
+	overlay.play_fade(func():
+		_arrival_lock = CUT_FADE
+		swap_room(room, index, clear_first, previous_page))
 
 func _should_clock_turn(from_index: int, to_index: int) -> bool:
 	if not flow.exists_at(to_index):
@@ -533,23 +575,13 @@ func _player_screen_uv() -> Vector2:
 	var pos := (player.get_global_transform_with_canvas() * Vector2(16.0, 22.0))
 	return Vector2(clampf(pos.x / vp.x, 0.05, 0.95), clampf(pos.y / vp.y, 0.05, 0.95))
 
-## 转场语法的唯一判定点：只有「同一章、顺序推进」才滑动，其余一律切黑。
+## 所有关卡入口统一使用整屏黑幕。
 ## 纯函数、不看场景，方便在 `frontend/tests/` 里直接断言。
-func transition_kind(from_index: int, to_index: int) -> String:
-	if from_index < 0 or to_index != from_index + 1:
-		return "cut"
-	if not flow.exists_at(from_index) or not flow.exists_at(to_index):
-		return "cut"
-	if flow.chapter_of(from_index) != flow.chapter_of(to_index):
-		return "cut"
-	if str(flow.levels[from_index].get("link", "")) == "cut":
-		return "cut"
-	return "slide"
+func transition_kind(_from_index: int, _to_index: int) -> String:
+	return "cut"
 
 func transition_plan(from_index: int, to_index: int) -> Dictionary:
-	if transition_kind(from_index, to_index) == "cut":
-		return {"kind": "cut", "dir": Vector2.RIGHT, "time": CUT_FADE * 2.0}
-	return {"kind": "slide", "dir": slide_axis(from_index), "time": SLIDE_TIME}
+	return {"kind": transition_kind(from_index, to_index), "dir": Vector2.RIGHT, "time": CUT_FADE * 2.0}
 
 ## 滑动方向由「出口在哪一侧」决定。目录里给某关写 `"link": "h"` / `"v"` 可以强制轴。
 func slide_axis(from_index: int) -> Vector2:
@@ -562,7 +594,7 @@ func slide_axis(from_index: int) -> Vector2:
 		return Vector2.DOWN if dir.y >= 0.0 else Vector2.UP
 	return dir
 
-## 滑动那 0.24s 锁住玩家：此时人已经站在新房间里，只是被旧截图盖着。
+## 新房间揭幕期间锁住玩家输入。
 func lock_player(seconds: float) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player != null and player.has_method("lock_input"):
@@ -596,24 +628,6 @@ func exit_direction(room: Node) -> Vector2:
 		return Vector2.DOWN if offset.y > 0 else Vector2.UP
 	return Vector2.LEFT if offset.x < 0 else Vector2.RIGHT
 
-func slide_into_room() -> void:
-	var previous := TextureRect.new()
-	previous.texture = outgoing_frame
-	outgoing_frame = null
-	previous.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	previous.size = get_viewport().get_visible_rect().size
-	previous.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(previous)
-	var camera := get_viewport().get_camera_2d()
-	var slide := create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	var travel := previous.size * slide_direction
-	slide.tween_property(previous, "position", -travel, SLIDE_TIME)
-	if camera != null:
-		var resting_offset := camera.offset
-		camera.offset -= travel / camera.zoom
-		slide.tween_property(camera, "offset", resting_offset, SLIDE_TIME)
-	slide.chain().tween_callback(previous.queue_free)
-	lock_player(SLIDE_TIME)
 
 func tr_copy(key: String) -> String:
 	return str(copy.get(key, key))
@@ -630,8 +644,8 @@ func _sync_music() -> void:
 	var music := get_node_or_null("/root/GameMusic")
 	if music == null:
 		return
-	var chapter := flow.chapter_of(flow.current) if flow.current >= 0 else 0
-	music.sync(flow.page, chapter, flow.current >= 0)
+	var chapter := 0 if in_epilogue else (flow.chapter_of(flow.current) if flow.current >= 0 else 0)
+	music.sync(flow.page, chapter, flow.current >= 0 or in_epilogue, flow.current)
 
 func redraw() -> void:
 	_sync_music()
@@ -654,10 +668,10 @@ func redraw() -> void:
 	view.present(page_model())
 
 func page_model() -> Dictionary:
-	var model := {"reduced_motion": settings.reduced_motion, "title": tr_copy(flow.page), "notice": notice}
+	var model := {"page": flow.page, "reduced_motion": settings.reduced_motion, "title": tr_copy(flow.page), "notice": notice}
 	if flow.page in ["levels", "chapter"]:
 		var recent := flow.continue_index()
-		var selected := flow.chapter if flow.page == "chapter" else flow.chapter_of(maxi(recent, 0))
+		var selected := flow.chapter if flow.page == "chapter" else 0
 		var floors: Array[Dictionary] = []
 		for chapter in flow.chapter_count():
 			var rooms: Array[Dictionary] = []
@@ -713,7 +727,7 @@ func page_model() -> Dictionary:
 			footer.append(button("back", "go_back"))
 		"pause":
 			model.overlay = true
-			model.detail = flow.levels[flow.current].title
+			model.detail = tr_copy("epilogue_title") if in_epilogue else flow.levels[flow.current].title
 			buttons.append_array([button("resume", "resume"), button("retry", "retry"), button("settings", "open_settings"), button("level_select", "pause_chapter"), button("menu", "home")])
 		"settings":
 			model.overlay = flow.settings_parent == "pause"
@@ -737,6 +751,8 @@ func page_model() -> Dictionary:
 			footer.append_array([button("level_select", "leave_chapter"), button("menu", "home")])
 		"finished":
 			model.detail = tr_copy("finished_detail")
+			if _should_enter_epilogue():
+				buttons.append(button("replay_epilogue", "epilogue"))
 			buttons.append(button("retry", "retry"))
 			footer.append_array([button("level_list", "levels"), button("menu", "home")])
 	return model
@@ -749,7 +765,7 @@ func read_progress() -> void:
 		notice = tr_copy("read_failed")
 
 func save_progress() -> void:
-	if not store.write_record("progress", {"completed": flow.completed, "recent": flow.recent}):
+	if not store.write_record("progress", {"completed": flow.completed, "recent": flow.recent, "seen_dialogues": flow.seen_dialogues}):
 		notice = tr_copy("save_failed")
 
 func read_settings() -> void:

@@ -25,8 +25,11 @@ func play(key: String):
 	player.play()
 func watch_ui(node):
 	if node is BaseButton:
+		if node.is_in_group("ui_sound_manual"):
+			return
 		node.pressed.connect(func():
-			if not node.is_in_group("home_ui_button"): play("other_click"))
+			if not node.is_in_group("home_ui_button") and not node.is_in_group("ui_sound_manual"):
+				play("other_click"))
 var crossings := {}
 func _physics_process(_dt):
 	if get_tree().paused: return
