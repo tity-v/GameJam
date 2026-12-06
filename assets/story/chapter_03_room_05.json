@@ -1,0 +1,54 @@
+{
+  "lines": [
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "你的旅程已过大半。"
+	},
+	{
+	  "who": "你",
+	 "face": "frown",
+	  "text": "感谢提醒？"
+	},
+	{
+	  "who": "你",
+	  "face": "normal",
+	  "text": "……"
+	},
+	{
+	  "who": "你",
+	 "face": "serious",
+	  "text": "我一直想问一个问题。"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "？"
+	},
+	{
+	  "who": "你",
+	 "face": "serious",
+	  "text": "你的声音，听上去很耳熟。"
+	},
+	{
+	  "who": "你",
+	 "face": "normal",
+	  "text": "我想知道你是否是……"
+	},
+	{
+	  "who": "???",
+	  "face": "narrator",
+	  "text": "我会在楼顶等你。"
+	},
+	{
+	  "who": "你",
+	 "face": "sigh",
+	  "text": "好吧，很合理。"
+	},
+	{
+	  "who": "你",
+	 "face": "happy",
+	  "text": "所有答案，都要留到最后，是吗？"
+	}
+  ]
+}

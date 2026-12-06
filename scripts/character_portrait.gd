@@ -81,11 +81,19 @@ var _show_landing := false
 var _landing_time := 0.0
 var _body_size := Vector2(22, 44)
 var _custom_art := false
+## 托举跑动 / 托举待机：把 480×480 的帧按文件名排序放进这两个文件夹即可，空着就退回第 20 帧。
+var _lift_idle: Array = []
+var _lift_run: Array = []
+const LIFT_IDLE_DIR := "res://assets/echo/lift_idle"
+const LIFT_RUN_DIR := "res://assets/echo/lift_run"
+const LIFT_ANCHOR_X := 195.0
 
 func _ready() -> void:
 	if animation_profile == "echo":
 		_open = ECHO_FRAMES[0]
 		_blink = _open
+		_lift_idle = _load_frames(LIFT_IDLE_DIR)
+		_lift_run = _load_frames(LIFT_RUN_DIR)
 	else:
 		_open = texture if texture != null else DEFAULT_OPEN
 		if blink_texture != null:
@@ -187,6 +195,33 @@ func _show_echo_frame(frame: Texture2D, index: int) -> void:
 	position = Vector2(_body_size.x * 0.5 - center_x * ratio, _body_size.y - anchor.y * ratio)
 
 
+## 读取文件夹里的 png（按文件名排序），空文件夹返回空数组。
+func _load_frames(dir_path: String) -> Array:
+	var out: Array = []
+	var d := DirAccess.open(dir_path)
+	if d == null:
+		return out
+	var names: Array = []
+	for f in d.get_files():
+		if f.get_extension().to_lower() == "png":
+			names.append(f)
+	names.sort()
+	for n in names:
+		var tex = load(dir_path + "/" + n)
+		if tex != null:
+			out.append(tex)
+	return out
+
+
+## 托举帧单独的画法：锚点固定用第 20 帧的 195，美术只要保证人物位置和第 20 帧一致。
+func _show_lift_frame(frame: Texture2D) -> void:
+	var ratio := _body_size.y * visual_height_ratio / 420.0
+	var center_x := frame.get_width() - LIFT_ANCHOR_X if flip_h else LIFT_ANCHOR_X
+	texture = frame
+	scale = Vector2.ONE * ratio
+	position = Vector2(_body_size.x * 0.5 - center_x * ratio, _body_size.y - 480.0 * ratio)
+
+
 func _physics_process_echo(delta: float) -> void:
 	var actor := get_parent()
 	if actor == null or (actor.has_method("is_active") and not actor.is_active()):
@@ -199,9 +234,21 @@ func _physics_process_echo(delta: float) -> void:
 	if absf(direction) < 0.01:
 		direction = motor.velocity.x
 	if actor.has_method("is_supporting_actor") and actor.is_supporting_actor():
-		_walk_time = 0.0
 		_reset_jump_pose()
-		_show_echo_frame(ECHO_FRAMES[19], 19)
+		var carrying_move := absf(direction) > 0.4
+		if carrying_move and not _lift_run.is_empty():
+			_walk_time += delta
+			flip_h = direction < 0.0
+			var li := int(_walk_time * walk_fps) % _lift_run.size()
+			_show_lift_frame(_lift_run[li])
+		elif not carrying_move and not _lift_idle.is_empty():
+			_walk_time = 0.0
+			elapsed = fmod(elapsed + delta, 1.0)
+			var lj := int(elapsed * 6.0) % _lift_idle.size()
+			_show_lift_frame(_lift_idle[lj])
+		else:
+			_walk_time = 0.0
+			_show_echo_frame(ECHO_FRAMES[19], 19)
 		return
 	var jump_index := _jump_frame(motor, delta)
 	if jump_index >= 0:
