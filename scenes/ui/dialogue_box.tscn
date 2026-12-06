@@ -2,25 +2,24 @@
 
 [ext_resource type="Script" uid="uid://bjwks4ceri4pu" path="res://scripts/dialogue.gd" id="1_dlg"]
 [ext_resource type="Texture2D" uid="uid://byb4i8o2wvrua" path="res://assets/actors/office_character/portraits/normal.png" id="2_6iboe"]
+[ext_resource type="Script" path="res://scripts/pixel_frame.gd" id="3_frame"]
+[ext_resource type="Shader" path="res://scenes/ui/pixel_portrait.gdshader" id="4_shader"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_box"]
-bg_color = Color(0.039, 0.039, 0.039, 0.97)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.16, 0.16, 0.16, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_box"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
-bg_color = Color(0.055, 0.055, 0.055, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_frame"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_portrait"]
+shader = ExtResource("4_shader")
+shader_parameter/cell_px = 3.0
+shader_parameter/rect_size = Vector2(144, 144)
+shader_parameter/bob = 0.0
+shader_parameter/flash = 0.0
+shader_parameter/levels = 20.0
 
 [node name="DialogueBox" type="CanvasLayer" unique_id=1093364127]
 process_mode = 3
@@ -31,27 +30,34 @@ script = ExtResource("1_dlg")
 offset_left = 140.0
 offset_top = 24.0
 offset_right = 1140.0
-offset_bottom = 246.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_box")
+offset_bottom = 248.0
+pivot_offset = Vector2(500, 112)
+theme_override_styles/panel = SubResource("StyleBoxEmpty_box")
+script = ExtResource("3_frame")
 
 [node name="Margin" type="MarginContainer" parent="Panel" unique_id=782283278]
 layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 26
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 56
+theme_override_constants/margin_bottom = 24
 
 [node name="HBox" type="HBoxContainer" parent="Panel/Margin" unique_id=693705351]
 layout_mode = 2
-theme_override_constants/separation = 22
+theme_override_constants/separation = 24
 
 [node name="PortraitFrame" type="PanelContainer" parent="Panel/Margin/HBox" unique_id=1878739440]
-custom_minimum_size = Vector2(164, 164)
+custom_minimum_size = Vector2(168, 168)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_frame")
+script = ExtResource("3_frame")
+fill = Color(0.03, 0.04, 0.06, 1)
+drop_shadow = false
+dither_rows = 0
 
 [node name="Portrait" type="TextureRect" parent="Panel/Margin/HBox/PortraitFrame" unique_id=93009813]
+material = SubResource("ShaderMaterial_portrait")
 layout_mode = 2
 texture = ExtResource("2_6iboe")
 expand_mode = 1
@@ -60,11 +66,12 @@ stretch_mode = 5
 [node name="VBox" type="VBoxContainer" parent="Panel/Margin/HBox" unique_id=2126024489]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="Name" type="Label" parent="Panel/Margin/HBox/VBox" unique_id=684260793]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.76, 0.52, 1)
+size_flags_horizontal = 0
+theme_override_colors/font_color = Color(0.92, 0.82, 0.58, 1)
 theme_override_font_sizes/font_size = 24
 text = "回声"
 
@@ -72,7 +79,10 @@ text = "回声"
 custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/default_color = Color(0.88, 0.88, 0.88, 1)
+theme_override_colors/default_color = Color(0.88, 0.92, 0.97, 1)
+theme_override_colors/font_shadow_color = Color(0.016, 0.022, 0.035, 1)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/normal_font_size = 24
 bbcode_enabled = true
 fit_content = true
@@ -80,7 +90,7 @@ scroll_active = false
 
 [node name="Hint" type="Label" parent="Panel/Margin/HBox/VBox" unique_id=751180266]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.45, 0.45, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.42, 0.5, 0.6, 1)
+theme_override_font_sizes/font_size = 24
 text = "空格 / 回车 继续"
 horizontal_alignment = 2

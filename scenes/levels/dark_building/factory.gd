@@ -60,10 +60,9 @@ func _draw() -> void:
 	plate(0,33,1280,7,IRON)
 	plate(0,80,1280,9,BLACK)
 	pipe(0,102,1280,17)
-	for i in 85:
-		var x := rng.randi_range(0,1276)
-		var y := rng.randi_range(128,625)
-		plate(x,y,rng.randi_range(1,4),rng.randi_range(3,28),Color("#19262478"))
+	# 清理随机竖条噪点，改为 4 根规整低调的厂房暗立柱阴影线
+	for px in [184, 472, 760, 1048]:
+		plate(px, 118, 6, 510, Color(0.06, 0.11, 0.11, 0.35))
 	match bay:
 		1: # 装卸卷帘门和停用的控制箱。
 			plate(310,231,432,363,BLACK)

@@ -12,6 +12,8 @@ const Bounds = preload("res://scripts/actor_bounds.gd")
 const ComponentEcho = preload("res://graybox/glue/component_echo.gd")
 
 @export var activation_paths: Array[NodePath] = []
+## 多段长关中用于防止低序位存档旗被旧区段残留虚影回拨；默认 0 保持原行为。
+@export var progress_rank := 0
 var _saved_contacts: Dictionary[int, bool] = {}
 
 func _physics_process(_delta: float) -> void:

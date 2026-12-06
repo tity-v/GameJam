@@ -1,6 +1,7 @@
 extends "res://scripts/echo_manager.gd"
 
 var _checkpoint: Area2D
+var _progress_rank := 0
 var _room_spawn := Vector2.ZERO
 
 func activate_checkpoint(point: Area2D, actor: Node2D) -> bool:
@@ -10,11 +11,16 @@ func activate_checkpoint(point: Area2D, actor: Node2D) -> bool:
 		return false
 	if point == _checkpoint:
 		return true
+	var rank_v: Variant = point.get("progress_rank")
+	var rank: int = int(rank_v) if rank_v != null else 0
+	if is_instance_valid(_checkpoint) and rank < _progress_rank:
+		return false
 	if is_instance_valid(_checkpoint):
 		_checkpoint.set_lit(false)
 	else:
 		_room_spawn = _player.respawn_position
 	_checkpoint = point
+	_progress_rank = rank
 	point.set_lit(true)
 	get_node("/root/GameSfx").play("checkpoint")
 	# 使用接触旗帜时的实际站位，保留这段轨迹与后续机关的空间对齐。
@@ -44,5 +50,6 @@ func reset_all() -> void:
 		_checkpoint.set_lit(false)
 		_player.respawn_position = _room_spawn
 		_checkpoint = null
+	_progress_rank = 0
 	pin_start = false
 	super.reset_all()

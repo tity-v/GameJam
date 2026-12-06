@@ -21,21 +21,27 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	var iron_dark := Color("#161f1d")
 	for side: float in [-1.0, 0.0, 1.0]:
 		var tx := floorf(side * 10.0)
-		ThemeUtil.draw_px_rect(self, tx - 1.0, -6.0, 2.0, 4.0, IRON)
-		ThemeUtil.draw_px_rect(self, tx - 1.0 + side * 2.0, -2.0, 2.0, 2.0, IRON)
+		ThemeUtil.draw_px_rect(self, tx - 2.0, -7.0, 4.0, 5.0, iron_dark)
+		ThemeUtil.draw_px_rect(self, tx - 1.0, -7.0, 2.0, 5.0, IRON)
+		ThemeUtil.draw_px_rect(self, tx - 2.0 + side * 2.0, -2.0, 4.0, 2.0, iron_dark)
+		ThemeUtil.draw_px_rect(self, tx - 1.0 + side * 2.0, -2.0, 2.0, 2.0, EDGE)
 
-	ThemeUtil.draw_px_rect(self, -14.0, -18.0, 28.0, 4.0, IRON)
-	ThemeUtil.draw_px_rect(self, -12.0, -14.0, 24.0, 4.0, IRON)
-	ThemeUtil.draw_px_rect(self, -10.0, -10.0, 20.0, 4.0, IRON)
-	ThemeUtil.draw_px_rect(self, -14.0, -18.0, 28.0, 1.0, EDGE)
-	ThemeUtil.draw_px_rect(self, -10.0, -7.0, 20.0, 1.0, EDGE)
-	ThemeUtil.draw_px_rect(self, -12.0, -17.0, 24.0, 2.0, COAL)
+	# 雕边像素锻铁火盆盆体 + 四点铆钉 + 深炭盆口
+	ThemeUtil.draw_px_rect(self, -15.0, -20.0, 30.0, 5.0, iron_dark)
+	ThemeUtil.draw_px_rect(self, -14.0, -19.0, 28.0, 3.0, EDGE)
+	ThemeUtil.draw_px_rect(self, -13.0, -15.0, 26.0, 5.0, IRON)
+	ThemeUtil.draw_px_rect(self, -11.0, -10.0, 22.0, 4.0, IRON)
+	ThemeUtil.draw_px_rect(self, -9.0, -6.0, 18.0, 2.0, iron_dark)
+	ThemeUtil.draw_px_rect(self, -12.0, -18.0, 24.0, 2.0, COAL)
+	for rx in [-10.0, 0.0, 10.0]:
+		ThemeUtil.draw_px_rect(self, rx - 1.0, -14.0, 2.0, 2.0, iron_dark)
 
 	var ember := COAL.lerp(FLAME, _fade * 0.65)
-	for i in 3:
-		ThemeUtil.draw_px_rect(self, -8.0 + float(i) * 7.0, -18.0, 3.0, 2.0, ember)
+	for i in 4:
+		ThemeUtil.draw_px_rect(self, -10.0 + float(i) * 6.0, -20.0, 3.0, 2.0, ember)
 
 	var parent := get_parent()
 	var badges := ThemeUtil.get_badges(parent, "light_link")
@@ -52,7 +58,7 @@ func _draw() -> void:
 	var step_t := step_f / 12.0
 	if _can_power:
 		ThemeUtil.draw_px_glow_box(self, Vector2(0.0, -21.0), int(14.0 * _fade), int(12.0 * _fade), Color(WARM.r, WARM.g, WARM.b, 0.14 * _fade))
-		draw_arc(Vector2(0.0, -22.0), 13.0 + sin(_t * 6.0) * 1.0, 0.0, TAU, 16, Color(SPARK.r, SPARK.g, SPARK.b, 0.45), 1.5, false)
+		ThemeUtil.draw_px_ring(self, Vector2(0.0, -22.0), int(roundf(13.0 + sin(step_t * 6.0))), Color(SPARK.r, SPARK.g, SPARK.b, 0.45), 2)
 	else:
 		ThemeUtil.draw_px_glow_box(self, Vector2(0.0, -21.0), int(10.0 * _fade), int(9.0 * _fade), Color(FLAME.r, FLAME.g, FLAME.b, 0.28 * _fade))
 	var fh := floorf(22.0 * _fade)

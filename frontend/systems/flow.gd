@@ -6,6 +6,7 @@ const ROOMS_PER_CHAPTER := 5
 var levels: Array[Dictionary] = []
 var completed: Array[String] = []
 var recent := ""
+var seen_dialogues: Array[String] = []
 var current := -1
 var page := "home"
 var settings_parent := "home"
@@ -111,10 +112,17 @@ func begin(index: int) -> void:
 func clear_progress() -> void:
 	completed.clear()
 	recent = ""
+	seen_dialogues.clear()
 
 func restore(data: Dictionary) -> bool:
 	var saved_completed: Variant = data.get("completed", [])
 	var saved_recent: Variant = data.get("recent", "")
+	var saved_dialogues: Variant = data.get("seen_dialogues", [])
+	if not (saved_dialogues is Array or saved_dialogues is PackedStringArray):
+		return false
+	for story in saved_dialogues:
+		if not story is String:
+			return false
 	if not (saved_completed is Array or saved_completed is PackedStringArray) or not saved_recent is String:
 		return false
 	var valid_ids := {}
@@ -126,4 +134,5 @@ func restore(data: Dictionary) -> bool:
 		if valid_ids.has(id) and not completed.has(id):
 			completed.append(id)
 	recent = saved_recent if valid_ids.has(saved_recent) else ""
+	seen_dialogues.assign(saved_dialogues)
 	return true
