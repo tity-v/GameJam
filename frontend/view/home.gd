@@ -233,9 +233,9 @@ func activate(item: Dictionary) -> void:
 	if entry_tween != null:
 		entry_tween.kill()
 	flash_image.modulate.a = 1.0
-	await get_tree().create_timer(0.045).timeout
+	await get_tree().create_timer(0.22).timeout
 	var flash_out := create_tween()
-	flash_out.tween_property(flash_image, "modulate:a", 0.0, 0.08)
+	flash_out.tween_property(flash_image, "modulate:a", 0.0, 0.28)
 	await flash_out.finished
 	requested.emit(item.command, item.get("value"))
 	# A new-game confirmation may keep this page alive beneath its dialog.

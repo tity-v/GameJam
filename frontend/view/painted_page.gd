@@ -395,6 +395,8 @@ func add_settings(model: Dictionary) -> void:
 	tabs.add_theme_color_override("font_selected_color", INK)
 	tabs.add_theme_color_override("font_unselected_color", DIM)
 	tabs.add_theme_color_override("font_hovered_color", INK)
+	var tab_bar := tabs.get_tab_bar()
+	tab_bar.tab_hovered.connect(func(_index: int): get_node("/root/GameSfx").play("home_hover"))
 	content.add_child(tabs)
 
 	var thumbs := _slider_thumbs()
@@ -430,6 +432,8 @@ func add_settings(model: Dictionary) -> void:
 		slider.ticks_on_borders = true
 		slider.value = model.get(key, 100.0)
 		row.add_child(slider)
+		_bind_setting_control(slider)
+		slider.drag_started.connect(func(): get_node("/root/GameSfx").play("home_hover"))
 		var number := Label.new()
 		number.custom_minimum_size.x = 48
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -503,6 +507,7 @@ func switch(group: Container, label: String, key: String, enabled: bool) -> void
 	toggle.mouse_entered.connect(func():
 		if not toggle.has_focus():
 			toggle.grab_focus())
+	_bind_setting_control(toggle)
 	toggle.toggled.connect(func(v: bool):
 		if key == "reduced_motion":
 			animate = not v
@@ -511,6 +516,16 @@ func switch(group: Container, label: String, key: String, enabled: bool) -> void
 				_clock_mat.set_shader_parameter("motion", float(animate))
 		requested.emit(key, v))
 	group.add_child(toggle)
+
+
+func _bind_setting_control(control: Control) -> void:
+	control.add_to_group("ui_sound_manual")
+	control.mouse_entered.connect(func():
+		if control.focus_mode != Control.FOCUS_NONE:
+			control.grab_focus())
+	control.focus_entered.connect(func(): get_node("/root/GameSfx").play("home_hover"))
+	if control is BaseButton:
+		(control as BaseButton).pressed.connect(func(): get_node("/root/GameSfx").play("home_hover"))
 
 
 func add_button(parent: Container, item: Dictionary) -> void:
@@ -523,6 +538,9 @@ func add_button(parent: Container, item: Dictionary) -> void:
 			btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			btn.add_theme_font_override("font", BODY_FONT)
 			btn.add_theme_font_size_override("font_size", 24)
+			if tabs != null:
+				btn.add_to_group("ui_sound_manual")
+				btn.pressed.connect(func(): get_node("/root/GameSfx").play("home_hover"))
 			btn.mouse_entered.connect(func():
 				if not btn.disabled and not btn.has_focus():
 					btn.grab_focus())

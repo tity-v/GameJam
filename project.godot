@@ -27,6 +27,8 @@ Dialogue="*res://scenes/ui/dialogue_box.tscn"
 
 window/size/viewport_width=1280
 window/size/viewport_height=704
+window/size/window_width_override=1920
+window/size/window_height_override=1080
 window/stretch/mode="viewport"
 
 [editor_plugins]
