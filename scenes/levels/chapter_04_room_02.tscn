@@ -125,7 +125,7 @@ metadata/renders_own_badges = true
 
 [node name="P_crypt" parent="Mechanisms" unique_id=1920102002 instance=ExtResource("plate")]
 process_physics_priority = 10
-position = Vector2(592, 636)
+position = Vector2(552, 634)
 accepts_boxes = true
 block_size = Vector2(88, 8)
 metadata/renders_own_badges = true
@@ -153,7 +153,8 @@ plate_paths = Array[NodePath]([NodePath("../S_out")])
 
 [node name="P_vault" parent="Mechanisms" unique_id=1426860902 instance=ExtResource("plate")]
 process_physics_priority = 10
-position = Vector2(848, 636)
+position = Vector2(812, 635)
+scale = Vector2(1.9200001, 1)
 accepts_boxes = true
 block_size = Vector2(40, 8)
 metadata/renders_own_badges = true
@@ -246,6 +247,7 @@ position = Vector2(319, 447)
 script = ExtResource("growth")
 
 [node name="Blackout" type="TileMapLayer" parent="." unique_id=867166301]
+visible = false
 self_modulate = Color(1, 1, 1, 0)
 z_index = 20
 material = SubResource("ShaderMaterial_1qg2v")
