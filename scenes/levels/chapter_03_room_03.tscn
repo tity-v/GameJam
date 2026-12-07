@@ -91,7 +91,6 @@ collision_enabled = false
 navigation_enabled = false
 
 [node name="Blackout" type="TileMapLayer" parent="." index="12" unique_id=1305523550]
-visible = false
 self_modulate = Color(1, 1, 1, 0)
 z_index = 20
 material = SubResource("mist")
@@ -245,6 +244,3 @@ position = Vector2(460, 640)
 script = ExtResource("spawn_backdrop_script")
 style = 2
 chapter = 2
-
-[connection signal="body_entered" from="World/@Area2D@29761" to="World/@Area2D@29761" method="_on_body_entered"]
-[connection signal="body_entered" from="World/@Area2D@29762" to="World/@Area2D@29762" method="_on_body_entered"]
