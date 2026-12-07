@@ -7,10 +7,20 @@ extends CanvasLayer
 var _mat: ShaderMaterial
 var _tween: Tween
 
+var _shown := false
+
 func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_mat = _cg.material as ShaderMaterial
+
+func _process(_delta: float) -> void:
+	if _shown:
+		return
+	var lvl := get_parent()
+	if lvl != null and lvl.get("won") == true:
+		_shown = true
+		show_cg()
 
 func show_cg() -> void:
 	visible = true
