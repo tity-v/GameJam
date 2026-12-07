@@ -199,13 +199,6 @@ func add_settings(model: Dictionary) -> void:
 	guide.text = model.keys
 	guide.theme_type_variation = "Detail"
 	content.add_child(guide)
-	var credits := Label.new()
-	credits.text = model.get("music_credits", "")
-	credits.visible = not credits.text.is_empty()
-	credits.theme_type_variation = "Detail"
-	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(credits)
-
 func add_toggle(label: String, command: String, enabled: bool) -> void:
 	var toggle := CheckButton.new()
 	toggle.text = label

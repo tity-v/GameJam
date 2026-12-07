@@ -19,6 +19,7 @@
 [ext_resource type="Script" uid="uid://bfnq3bywmsat3" path="res://scripts/camera_follow.gd" id="17_cam"]
 [ext_resource type="Script" uid="uid://8vpuq72jadvn" path="res://scenes/levels/background_props/spawn_backdrop.gd" id="18_spawn_bd"]
 [ext_resource type="Script" uid="uid://cewajclcqxrds" path="res://scenes/levels/epilogue/stair_pillars.gd" id="19_pillars"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambience/wind_loop.wav" id="20_wind"]
 [ext_resource type="PackedScene" uid="uid://bg87fpqpteu6k" path="res://scenes/ui/dialogue_trigger.tscn" id="20_dialogue"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
@@ -35,6 +36,10 @@ script = ExtResource("1_ctrl")
 spawn_point = NodePath("RespawnPoint")
 player = NodePath("Player")
 metadata/atmosphere_off = true
+
+[node name="FinalWind" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("20_wind")
+bus = &"Music"
 
 [node name="SkyLayer" type="CanvasLayer" parent="." unique_id=1208907395]
 layer = -10

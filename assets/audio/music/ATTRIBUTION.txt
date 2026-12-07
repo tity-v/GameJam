@@ -4,6 +4,7 @@ MUSIC ATTRIBUTION / 配乐署名
 The main-menu track is from the archived Nenetei BGM materials.
 The four chapter tracks are from the Scott Buckley Creative Commons Music Library.
 The additional level tracks are from Pocket Sound and OpenGameArt.org.
+The ending track is 'I know your dream' / demo free ver. by D'elf (T. Takahashi).
 The Scott Buckley and Bells and Strings tracks are licensed under Creative Commons
 Attribution 4.0 International (CC BY 4.0). Dark Forest Theme and Cinematic Calm
 are CC0. The Pocket Sound track requires a Pocket Sound credit/link.
@@ -24,9 +25,12 @@ Required credit format (one line per track):
 'Bells and Strings' by tcarisland / Francis Lee Music - released under CC-BY 4.0. https://opengameart.org/content/bells-and-stringstcarisland-francis-lee-music
 'Dark Forest Theme' by cynicmusic - released under CC0. OpenGameArt.org
 'Cinematic Calm' by cynicmusic - released under CC0. OpenGameArt.org
+'I know your dream' / demo free ver. by D'elf (T. Takahashi) - d-elf.com:
+https://www.d-elf.com/hip-hop-free-bgm
+'I_know_your_dream_final_loop.mp3' is an edited loop version of the same track.
 
-The same credits are stored in music_bank.tres (credits) and shown in the
-in-game Settings page, so they travel with the build.
+The same credits are stored in music_bank.tres (credits) for audit/reference,
+and the relevant lines are shown in the ending credits.
 
 Restrictions that matter for a game release:
 - Do not sell or redistribute the music on its own; it must be synchronised
@@ -57,3 +61,10 @@ Nenetei note:
   releases. Credit is not mandatory under the archived terms, but is included
   here as a courtesy.
   Preserve this attribution and the archived source URL when redistributing the game.
+
+D'elf note:
+  The official page permits editing and partial use of the downloaded MP3.
+  For commercial use, keep the creator credit or a link to d-elf.com in the
+  work. This project includes both the creator/title credit and the site link
+  in the ending credits. The ending loop is used only as in-game BGM and is not
+  redistributed as a standalone audio file.

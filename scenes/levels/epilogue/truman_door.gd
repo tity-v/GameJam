@@ -25,6 +25,9 @@ func _physics_process(_delta: float) -> void:
 	for actor in get_tree().get_nodes_in_group("player"):
 		if Bounds.available(actor) and area.intersects(Bounds.rect(actor)):
 			_triggered = true
+			var music := get_node_or_null("/root/GameMusic")
+			if music != null and music.has_method("finish_final_stairs"):
+				music.finish_final_stairs()
 			var level := get_tree().current_scene
 			if level != null and level.has_method("complete"):
 				level.complete()

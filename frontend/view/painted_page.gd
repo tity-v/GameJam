@@ -33,6 +33,7 @@ var _parallax := Vector2.ZERO
 var _clock_data: Dictionary = {}
 var _clock_mat: ShaderMaterial
 var _clock_root: Control
+var _is_ending_page := false
 
 
 static func _make_thumb(fill: Color, border: Color) -> ImageTexture:
@@ -154,10 +155,15 @@ func present(model: Dictionary) -> void:
 	var raw_clock: Variant = model.get("clock", {})
 	_clock_data = raw_clock if raw_clock is Dictionary else {}
 	var is_overlay: bool = model.get("overlay", false)
+	_is_ending_page = model.get("page", "") == "finished"
 	var parent_model := model.duplicate()
 	parent_model.overlay = true
 	super.present(parent_model)
 	scrim.color = Color(0.025, 0.036, 0.052, 0.62) if is_overlay else Color(0.025, 0.036, 0.052, 0.14)
+	if _is_ending_page:
+		# 片尾标题保持一行，避免 “Self” 被挤到下一行。
+		heading.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_present_ending_credits()
 
 	var title_echo := Label.new()
 	title_echo.text = heading.text
@@ -176,18 +182,106 @@ func present(model: Dictionary) -> void:
 		var entry := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel()
 		entry.tween_method(func(v: float): pigment.set_shader_parameter("sweep", v), 0.0, 1.0, 0.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		entry.tween_property(panel, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-
-
 func _draw_panel_edges() -> void:
 	pass
 
 
+func _present_ending_credits() -> void:
+	var rail := Control.new()
+	rail.name = "EndingCredits"
+	rail.position = Vector2(748, 112)
+	rail.size = Vector2(440, 420)
+	rail.z_index = 4
+	rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(rail)
+
+	var blocks := [
+		{"title": "制作", "body": "策划：tity、郦道元"},
+		{"title": "制作", "body": "程序：懒虫 Eternity"},
+		{"title": "设计", "body": "游戏设计：tity"},
+		{"title": "设计", "body": "关卡设计：懒虫 Eternity、郦道元"},
+		{"title": "内容", "body": "美术：mintio"},
+		{"title": "内容", "body": "剧情 / 文案：mintio"},
+		{"title": "音乐版权", "body": "《悲しみ》— 浜貞（はまさだ） / 音々亭（Nenetei）"},
+		{"title": "音乐版权", "body": "《Reverie》— Scott Buckley / CC BY 4.0"},
+		{"title": "音乐版权", "body": "《Hiraeth》— Scott Buckley / CC BY 4.0"},
+		{"title": "音乐版权", "body": "《A Kind Of Hope》— Scott Buckley / CC BY 4.0"},
+		{"title": "音乐版权", "body": "《Dreams Become Real》— Scott Buckley / CC BY 4.0"},
+		{"title": "音乐版权", "body": "《宇宙の方舟》— 真島こころ / Pocket Sound"},
+		{"title": "音乐版权", "body": "《Bells and Strings》— tcarisland / Francis Lee Music / CC BY 4.0"},
+		{"title": "音乐版权", "body": "《Dark Forest Theme》— cynicmusic / CC0 / OpenGameArt.org"},
+		{"title": "音乐版权", "body": "《Cinematic Calm》— cynicmusic / CC0 / OpenGameArt.org"},
+		{"title": "音乐版权", "body": "《I know your dream》— D’elf（T. Takahashi）"},
+		{"title": "音效版权", "body": "Mixkit Sound Effects"},
+		{"title": "音效版权", "body": "SFXMint"},
+		{"title": "其他素材", "body": "Fusion Pixel Font、Noto Sans SC"},
+		{"title": "其他素材", "body": "SIL Open Font License 1.1"},
+		{"title": "", "body": "感谢你走到这里"},
+	]
+
+	var timeline := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	var y := 0.0
+	for index in blocks.size():
+		var item: Dictionary = blocks[index]
+		var group := VBoxContainer.new()
+		group.position = Vector2(0, 170)
+		group.size = Vector2(440, 80)
+		group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		group.modulate.a = 0.0
+		group.alignment = BoxContainer.ALIGNMENT_CENTER
+		group.add_theme_constant_override("separation", 8)
+		rail.add_child(group)
+
+		var title := Label.new()
+		title.text = str(item.title)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.add_theme_font_override("font", BODY_FONT)
+		title.add_theme_font_size_override("font_size", 16)
+		title.add_theme_color_override("font_color", Color(INK, 0.84))
+		title.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		title.visible = not title.text.is_empty()
+		group.add_child(title)
+
+		var body := Label.new()
+		body.text = str(item.body)
+		body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		body.add_theme_font_override("font", BODY_FONT)
+		body.add_theme_font_size_override("font_size", 20 if title.text.is_empty() else 17)
+		body.add_theme_color_override("font_color", Color(ACCENT, 0.96) if title.text.is_empty() else Color(DIM, 0.96))
+		body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		group.add_child(body)
+
+		if animate:
+			timeline.tween_interval(0.24 if index == 0 else 0.18)
+			timeline.tween_property(group, "modulate:a", 1.0, 0.48).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			timeline.tween_interval(0.86 if index < blocks.size() - 1 else 0.70)
+			timeline.tween_property(group, "modulate:a", 0.0, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			timeline.tween_callback(group.queue_free)
+		else:
+			group.position.y = y
+			group.modulate.a = 1.0
+			y += 42.0
+
+	if animate:
+		timeline.tween_callback(_show_ending_illustration)
+	else:
+		_show_ending_illustration()
+
+
+func _show_ending_illustration() -> void:
+	if not is_inside_tree():
+		return
+	_is_ending_page = false
+	super._present_illustration()
+
+
 func _present_illustration() -> void:
+	if _is_ending_page:
+		return
 	if not _clock_data.is_empty():
 		_present_clock(_clock_data)
 		return
 	super._present_illustration()
-
 
 func _present_clock(clock: Dictionary) -> void:
 	var hours: float = float(clock.get("hours", 9.0))
@@ -447,21 +541,6 @@ func add_settings(model: Dictionary) -> void:
 			number.text = "%d%%" % v
 			requested.emit(key, v))
 	switch(audio, "静音", "mute", model.muted)
-	var credits_text := str(model.get("music_credits", ""))
-	if not credits_text.is_empty():
-		var credits := Label.new()
-		credits.text = credits_text
-		credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		credits.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		credits.add_theme_font_override("font", BODY_FONT)
-		credits.add_theme_font_size_override("font_size", 12)
-		credits.add_theme_color_override("font_color", DIM)
-		var credits_inset := MarginContainer.new()
-		credits_inset.add_theme_constant_override("margin_left", 16)
-		credits_inset.add_theme_constant_override("margin_right", 16)
-		credits_inset.add_child(credits)
-		audio.add_child(credits_inset)
-
 	var screen := section("画面")
 	switch(screen, "全屏显示", "fullscreen", model.fullscreen)
 	switch(screen, "垂直同步", "vsync", model.vsync)

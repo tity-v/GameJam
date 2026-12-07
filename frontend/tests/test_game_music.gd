@@ -22,12 +22,12 @@ func run() -> void:
 	expect(AudioServer.get_bus_index(&"Music") >= 0, "Music 总线存在")
 	expect(AudioServer.get_bus_effect_count(AudioServer.get_bus_index(&"Music")) > 0, "Music 总线挂了低通")
 
-	for key in ["menu", "chapter_1", "chapter_2", "chapter_3", "chapter_4", "level_3_5", "level_6_7", "level_13_15", "level_16_17"]:
+	for key in ["menu", "chapter_1", "chapter_2", "chapter_3", "chapter_4", "level_3_5", "level_6_7", "level_13_15", "level_16_17", "final_stairs_loop", "final_original"]:
 		var stream := BANK.stream_for(key)
 		expect(stream != null, "曲库 %s 可加载" % key)
-		var minimum_length := 1.0 if (key == "menu" or key == "level_3_5" or key == "level_6_7" or key == "level_13_15" or key == "level_16_17") else 180.0
+		var minimum_length := 1.0 if (key == "menu" or key == "level_3_5" or key == "level_6_7" or key == "level_13_15" or key == "level_16_17" or key == "final_stairs_loop") else 180.0
 		expect(stream.get_length() > minimum_length, "曲库 %s 是有效完整音频" % key)
-	expect(BANK.credits.size() == 9, "九条配乐署名齐全")
+	expect(BANK.credits.size() == 10, "十条配乐署名齐全")
 	expect(not BANK.short_credit.is_empty(), "设置页紧凑署名非空")
 	expect(BANK.short_credit.contains("\n"), "署名按两行排版")
 	expect(BANK.short_credit.contains("CC-BY 4.0"), "署名含许可信息")
@@ -35,6 +35,7 @@ func run() -> void:
 	expect(BANK.short_credit.contains("宇宙の方舟"), "设置页包含宇宙の方舟署名")
 	expect(BANK.short_credit.contains("Dark Forest Theme"), "设置页包含 Dark Forest 署名")
 	expect(BANK.short_credit.contains("Cinematic Calm"), "设置页包含 Cinematic Calm 署名")
+	expect(BANK.credits[9].contains("I know your dream"), "曲库包含结尾曲署名")
 
 	# 主菜单：使用《悲しみ》（压低音量）。
 	music.sync("home", 0, false)
@@ -44,13 +45,13 @@ func run() -> void:
 	# 菜单 → 第一关：切到第一章曲，并保留菜单曲播放位置。
 	var before: int = music.track_switches()
 	music.sync("game", 0, true)
-	await frames(8)
+	await frames(72)
 	expect(music.current_track() == "chapter_1", "第一章播放章节曲")
 	expect(music.track_switches() == before + 1, "菜单进第一关切换到第一章")
 
 	# 同章换房 / 重试：也不重启。
 	music.sync("game", 0, true)
-	await frames(8)
+	await frames(72)
 	expect(music.track_switches() == before + 1, "同章换房不重启")
 
 	# 全局第 3–5 关共用《宇宙の方舟》。
@@ -59,10 +60,10 @@ func run() -> void:
 	expect(music.current_track() == "level_3_5", "全局第 3 关播放 宇宙の方舟")
 	var level_3_switches: int = music.track_switches()
 	music.sync("game", 0, true, 3)
-	await frames(8)
+	await frames(72)
 	expect(music.current_track() == "level_3_5", "全局第 4 关继续播放 宇宙の方舟")
 	music.sync("game", 0, true, 4)
-	await frames(8)
+	await frames(72)
 	expect(music.current_track() == "level_3_5", "全局第 5 关继续播放 宇宙の方舟")
 	expect(music.track_switches() == level_3_switches, "第 3–5 关之间不重启新增曲")
 
@@ -72,7 +73,7 @@ func run() -> void:
 	expect(music.current_track() == "level_6_7", "全局第 6 关播放 Bells and Strings")
 	var level_6_switches: int = music.track_switches()
 	music.sync("game", 1, true, 6)
-	await frames(8)
+	await frames(72)
 	expect(music.current_track() == "level_6_7", "全局第 7 关继续播放新增曲")
 	expect(music.track_switches() == level_6_switches, "第 6、7 关之间不重启新增曲")
 
@@ -94,10 +95,10 @@ func run() -> void:
 	expect(music.current_track() == "level_13_15", "全局第 13 关播放 Dark Forest Theme")
 	var level_13_switches: int = music.track_switches()
 	music.sync("game", 2, true, 13)
-	await frames(8)
+	await frames(72)
 	expect(music.current_track() == "level_13_15", "全局第 14 关继续播放 Dark Forest Theme")
 	music.sync("game", 2, true, 14)
-	await frames(8)
+	await frames(72)
 	expect(music.current_track() == "level_13_15", "全局第 15 关继续播放 Dark Forest Theme")
 	expect(music.track_switches() == level_13_switches, "第 13–15 关之间不重启新增曲")
 
@@ -107,7 +108,7 @@ func run() -> void:
 	expect(music.current_track() == "level_16_17", "全局第 16 关播放 Cinematic Calm")
 	var level_16_switches: int = music.track_switches()
 	music.sync("game", 3, true, 16)
-	await frames(8)
+	await frames(72)
 	expect(music.current_track() == "level_16_17", "全局第 17 关继续播放 Cinematic Calm")
 	expect(music.track_switches() == level_16_switches, "第 16、17 关之间不重启新增曲")
 
@@ -123,6 +124,27 @@ func run() -> void:
 	music.sync("finished", 2, true)
 	await frames(72)
 	expect(music.current_track() == "chapter_4", "全部通关收束到第四首")
+
+	# 终章：前 1 级静音，第 2 级起渐强，第 11 级达到最大，进门后等循环结束再接原曲。
+	music.start_final_stairs()
+	await frames(72)
+	expect(music.current_track() == "final_stairs_loop", "终章播放无 Rap 循环")
+	expect(music.finale_gain_db() <= -79.0, "终章起始保持静音")
+	music.set_final_stairs_step(0)
+	expect(music.finale_gain_db() <= -79.0, "第 1 级台阶保持静音")
+	music.set_final_stairs_step(1)
+	expect(absf(music.finale_gain_db() + 26.0) < 0.01, "第 2 级台阶从低音量开始")
+	music.set_final_stairs_step(10)
+	expect(absf(music.finale_gain_db()) < 0.01, "第 11 级台阶达到最大音量")
+	music.finish_final_stairs()
+	expect(music.current_track() == "final_stairs_loop", "进门后仍继续播放无 Rap 循环")
+	# 无声测试环境不可靠地推进 MP3 播放头，这里直接模拟当前循环自然结束的回调。
+	music.call("_on_finished", music._players[music._active])
+	expect(music.current_track() == "final_original", "循环结束后从原曲断开点继续播放")
+	expect(absf(music.playhead() - 8.360) < 0.35, "原曲从循环断开点开始播放")
+	music.sync("finished", 2, true)
+	await frames(4)
+	expect(music.current_track() == "final_original", "终章原曲不被结算页覆盖")
 
 	# 暂停：低通收紧 + 压低音量；恢复后打开。
 	var open_cutoff: float = music.lowpass_cutoff()

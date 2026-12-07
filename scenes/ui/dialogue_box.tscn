@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://caomxl0secvi1"]
 
 [ext_resource type="Script" uid="uid://bjwks4ceri4pu" path="res://scripts/dialogue.gd" id="1_dlg"]
-[ext_resource type="Texture2D" uid="uid://byb4i8o2wvrua" path="res://assets/actors/office_character/portraits/normal.png" id="2_6iboe"]
+[ext_resource type="Texture2D" uid="uid://bo5w8liuvrlrk" path="res://assets/actors/office_character/portraits/normal.png" id="2_6iboe"]
 [ext_resource type="Script" path="res://scripts/pixel_frame.gd" id="3_frame"]
 [ext_resource type="Shader" path="res://scenes/ui/pixel_portrait.gdshader" id="4_shader"]
 

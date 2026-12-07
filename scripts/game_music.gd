@@ -26,6 +26,7 @@ const OPEN_CUTOFF := 20000.0
 const PAUSE_RAMP := 0.25
 const SILENCE_DB := -80.0
 const SILENT_KEY := "__silent__"
+const FINAL_ORIGINAL_CUT := 8.360
 
 var _players: Array[AudioStreamPlayer] = []
 var _active := 0
@@ -48,6 +49,10 @@ var _music_volume := 100.0
 ## 切轨次数。用于回归测试断言「同章换房不重启」。
 var _switch_count := 0
 var _last_finish_msec := 0
+var _finale_active := false
+var _finale_original := false
+var _finale_exit_pending := false
+var _finale_gain_db := SILENCE_DB
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -80,6 +85,14 @@ func sync(page: String, chapter: int, in_level: bool, global_level := -1) -> voi
 	if page == "epilogue":
 		stop_music()
 		return
+	if _finale_active and page == "finished":
+		_menu = false
+		_context_gain_db = 0.0
+		return
+	_finale_active = false
+	_finale_original = false
+	_finale_exit_pending = false
+	_finale_gain_db = SILENCE_DB
 	var key := "menu" if not in_level else "chapter_%d" % clampi(chapter + 1, 1, 4)
 	var menu := not in_level
 	if in_level:
@@ -97,6 +110,40 @@ func sync(page: String, chapter: int, in_level: bool, global_level := -1) -> voi
 	_menu = menu
 	_context_gain_db = MENU_DUCK_DB if menu else 0.0
 	_switch_to(key)
+
+func start_final_stairs() -> void:
+	if _finale_active and not _finale_original:
+		return
+	_finale_active = true
+	_finale_original = false
+	_finale_exit_pending = false
+	_finale_gain_db = SILENCE_DB
+	_menu = false
+	_context_gain_db = 0.0
+	_switching = false
+	_pending_key = ""
+	_pending_force = false
+	_current_key = ""
+	_next_key = ""
+	for player in _players:
+		player.stop()
+		player.volume_db = SILENCE_DB
+	_switch_to("final_stairs_loop", true)
+
+func set_final_stairs_step(step_idx: int) -> void:
+	if not _finale_active or _finale_original:
+		return
+	if step_idx < 1:
+		_finale_gain_db = SILENCE_DB
+		return
+	var progress := clampf(float(step_idx - 1) / 9.0, 0.0, 1.0)
+	_finale_gain_db = lerpf(-26.0, 0.0, progress)
+
+func finish_final_stairs() -> void:
+	if not _finale_active or _finale_original:
+		return
+	# 让当前无 Rap 循环自然播完，再在同一播放轨上从原曲断开点接回。
+	_finale_exit_pending = true
 
 func set_paused(paused: bool) -> void:
 	_paused = paused
@@ -176,9 +223,14 @@ func _finish_switch() -> void:
 		else:
 			_switch_to(key, force)
 
-## 曲子自然播完时，用「自我交叉淡变」接回开头，抹掉 MP3 首尾的硬接缝。
+## 普通曲目自然播完时回到开头；终章循环在文件本身的结尾自然接回开头。
 func _on_finished(player: AudioStreamPlayer) -> void:
 	if _switching or _current_key.is_empty() or player != _players[_active]:
+		return
+	if _finale_original:
+		return
+	if _finale_exit_pending and _current_key == "final_stairs_loop":
+		_play_original_from_cut(player)
 		return
 	# 无头/异常音频驱动可能让流瞬间「播完」，这里防抖避免自我淡变空转。
 	var now := Time.get_ticks_msec()
@@ -187,6 +239,21 @@ func _on_finished(player: AudioStreamPlayer) -> void:
 	_last_finish_msec = now
 	_positions[_current_key] = 0.0
 	_switch_to(_current_key, true)
+
+func _play_original_from_cut(player: AudioStreamPlayer) -> void:
+	var stream := BANK.stream_for("final_original")
+	if stream == null:
+		return
+	_finale_original = true
+	_finale_exit_pending = false
+	_finale_gain_db = 0.0
+	_current_key = "final_original"
+	_next_key = ""
+	_switching = false
+	_positions["final_original"] = FINAL_ORIGINAL_CUT
+	player.stream = stream
+	player.volume_db = SILENCE_DB
+	player.play(FINAL_ORIGINAL_CUT)
 
 func _process(delta: float) -> void:
 	if _switching:
@@ -208,7 +275,8 @@ func _apply_gains() -> void:
 		var angle := _blend * PI * 0.5
 		w_active = cos(angle)
 		w_other = sin(angle)
-	var duck := BASE_DB + _context_gain_db - PAUSE_DUCK_DB * _pause_blend
+	var finale_gain := _finale_gain_db if _finale_active else 0.0
+	var duck := BASE_DB + _context_gain_db + finale_gain - PAUSE_DUCK_DB * _pause_blend
 	if _current_key.is_empty():
 		_players[_active].volume_db = SILENCE_DB
 	else:
@@ -240,3 +308,6 @@ func lowpass_cutoff() -> float:
 
 func track_switches() -> int:
 	return _switch_count
+
+func finale_gain_db() -> float:
+	return _finale_gain_db

@@ -1,0 +1,6 @@
+Wind ambience source: “Wind blowing ambience” (Mixkit sound effect ID 2658)
+Source page: https://mixkit.co/free-sound-effects/wind/
+Download page: https://mixkit.co/free-sound-effects/download/2658/?context=item+grid
+Direct preview used for editing: https://assets.mixkit.co/active_storage/sfx/2658/2658-preview.mp3
+License: Mixkit Sound Effects Free License; commercial use permitted under the license. Attribution is not required, but this source is recorded here for transparency.
+Processing: trimmed (2s–52s) and processed with a 3-second cyclic crossfade loop for in-game ambience.

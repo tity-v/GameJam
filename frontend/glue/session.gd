@@ -5,7 +5,6 @@ const Flow = preload("res://frontend/systems/flow.gd")
 const Store = preload("res://frontend/glue/store.gd")
 const DEFAULT_CATALOG = preload("res://frontend/db/catalog.tres")
 const THEME = preload("res://frontend/db/pixel_theme.tres")
-const MUSIC_BANK = preload("res://assets/audio/music/music_bank.tres")
 const TransitionOverlay = preload("res://frontend/view/transition_overlay.gd")
 const ConfirmDialogView = preload("res://frontend/view/confirm_dialog.gd")
 ## 转场时长。0.24s 是实测「被读成有意设计」的下限（<0.15s 等于没发生）。
@@ -118,6 +117,13 @@ func _input(event: InputEvent) -> void:
 	if dialogue != null and dialogue.is_open():
 		return
 	if get_node("/root/ObservationPause").active:
+		return
+	# 临时调试快捷键：在任意关卡中按 F10，直接进入终章场景。
+	if event is InputEventKey and event.pressed and not event.echo \
+			and event.physical_keycode == KEY_F10 \
+			and not switching and flow.page == "game" and not in_epilogue:
+		launch_epilogue()
+		get_viewport().set_input_as_handled()
 		return
 	if intro_locked:
 		# 开场序列期间把 ESC 吞掉：既不打开暂停页，也不解除暂停。
@@ -828,7 +834,7 @@ func page_model() -> Dictionary:
 			buttons.append_array([button("resume", "resume"), button("retry", "retry"), button("settings", "open_settings"), button("level_select", "pause_chapter"), button("menu", "home")])
 		"settings":
 			model.overlay = flow.settings_parent == "pause"
-			model.settings = settings.merged({"volume_label": tr_copy("volume"), "mute_label": tr_copy("mute"), "fullscreen_label": tr_copy("fullscreen"), "keys": tr_copy("controls") + "\n" + tr_copy("keys"), "music_credits": MUSIC_BANK.short_credit})
+			model.settings = settings.merged({"volume_label": tr_copy("volume"), "mute_label": tr_copy("mute"), "fullscreen_label": tr_copy("fullscreen"), "keys": tr_copy("controls") + "\n" + tr_copy("keys")})
 			model.clock = settings_clock_info()
 			if model.overlay and flow.current >= 0:
 				model.settings.recover_button = button("recover_components", "recover_components")

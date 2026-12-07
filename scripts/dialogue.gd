@@ -12,12 +12,15 @@ extends CanvasLayer
 ## 开场自动播：assets/story/<房间文件名>.json 每个存档只出现一次。
 
 const STORY_DIR := "res://assets/story/"
+const FIRST_ROOM_STORY := STORY_DIR + "chapter_01_room_01.json"
 const PORTRAIT_DIR := "res://assets/actors/office_character/portraits/"
 const GROUP := &"dialogue_blocking"
 const META := &"dialogue_active"
 const PopEffect := preload("res://scripts/dialogue_pop_effect.gd")
 const ConfirmDialogView := preload("res://frontend/view/confirm_dialog.gd")
 const COPY := preload("res://frontend/db/copy.tres")
+const FIRST_ROOM_ENTRY_HOLD := 3.0
+const FIRST_ROOM_ENTRY_FADE := 1.6
 
 ## 打字节奏（字/秒）与标点停顿（秒）
 const CPS := 36.0
@@ -86,10 +89,12 @@ var _blip_cooldown := 0.0
 var _is_protagonist := false
 var _blip_last_step := 0
 var _rng := RandomNumberGenerator.new()
+var _first_room_entry_overlay: ColorRect
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	get_tree().scene_changed.connect(_watch_scene)
 	_trailing_comma = RegEx.new()
 	_trailing_comma.compile(",\\s*([}\\]])")
 	_default_portrait = _portrait.texture
@@ -111,6 +116,7 @@ func _ready() -> void:
 	_skip_confirm.cancel_button_text = COPY.strings["cancel"]
 	_skip_confirm.confirmed.connect(skip)
 	add_child(_skip_confirm)
+	_watch_scene()
 
 func _speaker_voice(line: Dictionary) -> String:
 	var voice := str(line.get("voice", ""))
@@ -188,6 +194,8 @@ func _watch_scene() -> void:
 	var story := STORY_DIR + key + ".json"
 	if not FileAccess.file_exists(story) or _has_seen_story(story):
 		return
+	if story == FIRST_ROOM_STORY:
+		_create_first_room_entry_overlay()
 	print("[Dialogue] 安排开场: " + story)
 	_play_when_settled(story, scene)
 
@@ -198,9 +206,40 @@ func _play_when_settled(story: String, expected_scene: Node) -> void:
 		var frontend := get_tree().get_first_node_in_group("frontend")
 		var frontend_busy: bool = frontend != null and (frontend.switching or frontend.intro_locked)
 		if not get_tree().has_group("scene_transition") and not frontend_busy and not get_tree().paused:
+			if story == FIRST_ROOM_STORY:
+				await _play_first_room_entry()
 			play_file(story)
 			return
 		await get_tree().process_frame
+
+func _play_first_room_entry() -> void:
+	if not is_instance_valid(_first_room_entry_overlay):
+		_create_first_room_entry_overlay()
+	var overlay := _first_room_entry_overlay
+
+	get_tree().paused = true
+	var fade := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	fade.tween_interval(FIRST_ROOM_ENTRY_HOLD)
+	fade.tween_property(overlay, "modulate:a", 0.0, FIRST_ROOM_ENTRY_FADE)
+	await fade.finished
+	overlay.queue_free()
+	_first_room_entry_overlay = null
+	_panel.visible = true
+	get_tree().paused = false
+
+func _create_first_room_entry_overlay() -> void:
+	if is_instance_valid(_first_room_entry_overlay):
+		return
+	# 对话框本身默认隐藏，场景刚切入时就先盖住画面，避免露出第一帧。
+	visible = true
+	_panel.visible = false
+	var overlay := ColorRect.new()
+	overlay.color = Color.BLACK
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.z_index = 100
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(overlay)
+	_first_room_entry_overlay = overlay
 
 func play_file(path: String) -> void:
 	if _has_seen_story(path):

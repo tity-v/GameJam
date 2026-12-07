@@ -9,6 +9,8 @@
 [ext_resource type="AudioStream" uid="uid://wvlwhcfocaix" path="res://assets/audio/music/dark_forest_theme.mp3" id="level1315"]
 [ext_resource type="AudioStream" uid="uid://bwnybgg6j2chr" path="res://assets/audio/music/cinematic_calm.wav" id="level1617"]
 [ext_resource type="AudioStream" uid="uid://d3phvtdy4tjd1" path="res://assets/audio/music/kanashimi.mp3" id="menu"]
+[ext_resource type="AudioStream" uid="uid://2mysfncu37y0" path="res://assets/audio/music/I_know_your_dream_final_loop.mp3" id="final_loop"]
+[ext_resource type="AudioStream" uid="uid://byxpp6xyowfs6" path="res://assets/audio/music/I_know_your_dream.mp3" id="final_original"]
 [ext_resource type="Script" uid="uid://sg2e6li0abgu" path="res://assets/audio/music/music_bank.gd" id="script"]
 
 [resource]
@@ -22,18 +24,22 @@ level_3_5 = ExtResource("level35")
 level_6_7 = ExtResource("level67")
 level_13_15 = ExtResource("level1315")
 level_16_17 = ExtResource("level1617")
+final_stairs_loop = ExtResource("final_loop")
+final_original = ExtResource("final_original")
 track_db = {
 "chapter_1": 0.0,
 "chapter_2": -1.0,
 "chapter_3": -1.0,
 "chapter_4": -1.5,
+"final_original": 0.0,
+"final_stairs_loop": 0.0,
 "level_13_15": 0.0,
 "level_16_17": 0.0,
 "level_3_5": 0.0,
 "level_6_7": 0.0,
 "menu": 0.0
 }
-credits = Array[String](["'悲しみ' by 浜貞（はまさだ） - 音々亭（Nenetei）. Archived source: https://web.archive.org/web/20130126021707id_/http://soundarbour.sakura.ne.jp/BGM/200908/download_081901.php", "'Reverie' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'Hiraeth' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'A Kind Of Hope' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'Dreams Become Real' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'宇宙の方舟' composed and performed by 真島こころ - Pocket Sound. https://pocket-se.info/archives/879/", "'Bells and Strings' by tcarisland / Francis Lee Music - released under CC-BY 4.0. https://opengameart.org/content/bells-and-stringstcarisland-francis-lee-music", "'Dark Forest Theme' by cynicmusic - released under CC0. OpenGameArt.org", "'Cinematic Calm' by cynicmusic - released under CC0. OpenGameArt.org"])
+credits = Array[String](["'悲しみ' by 浜貞（はまさだ） - 音々亭（Nenetei）. Archived source: https://web.archive.org/web/20130126021707id_/http://soundarbour.sakura.ne.jp/BGM/200908/download_081901.php", "'Reverie' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'Hiraeth' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'A Kind Of Hope' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'Dreams Become Real' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au", "'宇宙の方舟' composed and performed by 真島こころ - Pocket Sound. https://pocket-se.info/archives/879/", "'Bells and Strings' by tcarisland / Francis Lee Music - released under CC-BY 4.0. https://opengameart.org/content/bells-and-stringstcarisland-francis-lee-music", "'Dark Forest Theme' by cynicmusic - released under CC0. OpenGameArt.org", "'Cinematic Calm' by cynicmusic - released under CC0. OpenGameArt.org", "'I know your dream' / demo free ver. by D'elf (T. Takahashi) - d-elf.com. The ending loop is an edited version of the same track."])
 short_credit = "Music: '悲しみ' by 浜貞（はまさだ） - 音々亭（Nenetei）
 'Reverie' / 'Hiraeth' / 'A Kind Of Hope' / 'Dreams Become Real' by Scott Buckley - CC-BY 4.0
 '宇宙の方舟' by 真島こころ - Pocket Sound: pocket-se.info

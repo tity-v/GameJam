@@ -11,4 +11,4 @@ script = ExtResource("paint")
 illustration = ExtResource("2")
 illustration_motion = 2
 opened_illustration = ExtResource("3")
-panel_width = 530.0
+panel_width = 600.0

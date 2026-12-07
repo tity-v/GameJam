@@ -11,6 +11,8 @@ extends Resource
 @export var level_6_7: AudioStream
 @export var level_13_15: AudioStream
 @export var level_16_17: AudioStream
+@export var final_stairs_loop: AudioStream
+@export var final_original: AudioStream
 ## 每首相对基准音量的微调（dB）。成品母带响度不同，这里留一处可调的配平点。
 @export var track_db: Dictionary = {}
 ## 法律要求的逐曲署名，工程内留档（与 ATTRIBUTION.txt 一致）。
@@ -29,6 +31,8 @@ func stream_for(key: String) -> AudioStream:
 		"level_6_7": return level_6_7
 		"level_13_15": return level_13_15
 		"level_16_17": return level_16_17
+		"final_stairs_loop": return final_stairs_loop
+		"final_original": return final_original
 	return null
 
 func db_for(key: String) -> float:
