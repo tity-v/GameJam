@@ -67,6 +67,7 @@ var _fading := false
 var _fade_time := 0.0
 var _stasis := false
 var _supporting_actor := false
+var _supporters: Dictionary = {}
 
 func _ready() -> void:
 	preload("res://scripts/replay_rules.gd").mark_ghost(self)
@@ -142,6 +143,7 @@ func reset() -> void:
 	_fade_time = 0
 	_stasis = false
 	_supporting_actor = false
+	_supporters.clear()
 	input_axis = 0
 	last_delta = Vector2.ZERO
 	_body.modulate = Color.WHITE
@@ -209,6 +211,7 @@ func die() -> void:
 	_fading = true
 	_stasis = false
 	_supporting_actor = false
+	_supporters.clear()
 	if _body != null:
 		_body.modulate = Color(1.0, 1.0, 1.0, _body.modulate.a)
 	if is_instance_valid(carried_flashlight):
@@ -224,12 +227,26 @@ func is_gone() -> bool:
 	return not _active
 
 
-func set_supporting_actor(value: bool) -> void:
-	_supporting_actor = value
+func set_supporting_actor(value: bool, supporter: Object = null) -> void:
+	if supporter == null:
+		_supporting_actor = value
+		if not value:
+			_supporters.clear()
+		return
+	var sid := supporter.get_instance_id()
+	if value:
+		_supporters[sid] = true
+	else:
+		_supporters.erase(sid)
 
 
 func is_supporting_actor() -> bool:
-	return _supporting_actor and _active and not _fading
+	if not _active or _fading:
+		return false
+	for sid in _supporters.keys():
+		if not is_instance_id_valid(sid):
+			_supporters.erase(sid)
+	return _supporting_actor or not _supporters.is_empty()
 
 
 func body_rect() -> Rect2:

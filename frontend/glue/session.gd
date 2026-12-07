@@ -13,6 +13,11 @@ const SLIDE_TIME := 0.24
 ## 切黑半程时长：黑出 0.10 + 黑入 0.10。
 const CUT_FADE := 0.10
 const CUT_MASK := Color(0.043, 0.055, 0.078, 1.0)
+const EPILOGUE_MASK := Color(0.95, 0.97, 0.99, 1.0)
+const EPILOGUE_FADE_IN := 0.90
+const EPILOGUE_WHITE_HOLD_BEFORE := 0.95
+const EPILOGUE_WHITE_HOLD_AFTER := 0.45
+const EPILOGUE_FADE_OUT := 1.30
 const CHAPTER_TINTS := [Color("#9fd4cb"), Color("#86c9f5"), Color("#eab870"), Color("#f4b876")]
 const CHAPTER_HOURS := [9.0, 22.0, 2.0, 4.5]
 const PAGES := {
@@ -430,22 +435,35 @@ func launch_epilogue() -> void:
 			room.free()
 		show_notice("load_failed")
 		return
+	var music := get_node_or_null("/root/GameMusic")
+	if music != null and music.has_method("stop_music"):
+		music.stop_music()
 	var previous_page := flow.page
 	if DisplayServer.get_name() == "headless":
 		swap_epilogue(room, previous_page)
 		return
 	switching = true
 	var mask := ColorRect.new()
-	mask.color = Color(0.75, 0.85, 0.91, 0.0)
-	mask.position = Vector2.ZERO
+	mask.color = Color(EPILOGUE_MASK.r, EPILOGUE_MASK.g, EPILOGUE_MASK.b, 0.0)
+	mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mask.size = get_viewport().get_visible_rect().size
+	mask.z_index = 100
 	mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(mask)
 	mask.add_to_group("scene_transition")
-	var fade := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	fade.tween_property(mask, "color:a", 1.0, 0.25)
-	fade.tween_callback(swap_epilogue.bind(room, previous_page))
-	fade.tween_property(mask, "color:a", 0.0, 0.35)
+	var fade_in := 0.50 if settings.reduced_motion else EPILOGUE_FADE_IN
+	var hold_before := 0.45 if settings.reduced_motion else EPILOGUE_WHITE_HOLD_BEFORE
+	var hold_after := 0.25 if settings.reduced_motion else EPILOGUE_WHITE_HOLD_AFTER
+	var fade_out := 0.65 if settings.reduced_motion else EPILOGUE_FADE_OUT
+	var fade := create_tween().set_trans(Tween.TRANS_SINE)
+	fade.tween_property(mask, "color:a", 1.0, fade_in).set_ease(Tween.EASE_IN_OUT)
+	fade.tween_interval(hold_before)
+	fade.tween_callback(func():
+		_arrival_lock = hold_after + fade_out * 0.6
+		swap_epilogue(room, previous_page)
+	)
+	fade.tween_interval(hold_after)
+	fade.tween_property(mask, "color:a", 0.0, fade_out).set_ease(Tween.EASE_OUT)
 	fade.tween_callback(mask.queue_free)
 
 
@@ -719,8 +737,12 @@ func _sync_music() -> void:
 	var music := get_node_or_null("/root/GameMusic")
 	if music == null:
 		return
-	var chapter := 0 if in_epilogue else (flow.chapter_of(flow.current) if flow.current >= 0 else 0)
-	music.sync(flow.page, chapter, flow.current >= 0 or in_epilogue, flow.current)
+	if in_epilogue or _target_epilogue:
+		if music.has_method("stop_music"):
+			music.stop_music()
+		return
+	var chapter := flow.chapter_of(flow.current) if flow.current >= 0 else 0
+	music.sync(flow.page, chapter, flow.current >= 0, flow.current)
 
 func redraw() -> void:
 	_sync_music()

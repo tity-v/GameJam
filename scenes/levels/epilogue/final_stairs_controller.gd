@@ -71,6 +71,9 @@ func _advance_step_checkpoint(step_idx: int, step_x: float, step_top_y: float) -
 	if spawn_point != null:
 		spawn_point.global_position = next_spawn
 	var echo_mgr := get_node_or_null("EchoManager")
-	if echo_mgr != null and echo_mgr.has_method("clear_all"):
-		# 只清掉旧台阶残留虚影并重新录当前台阶起点，不瞬移玩家本人
-		echo_mgr.call("clear_all")
+	if echo_mgr != null:
+		if echo_mgr.has_method("retire_all"):
+			# 让旧台阶虚影按普通虚影节奏平滑淡出并重开本台阶录制，不瞬间蒸发也不误弹重置提示
+			echo_mgr.call("retire_all")
+		elif echo_mgr.has_method("clear_all"):
+			echo_mgr.call("clear_all")

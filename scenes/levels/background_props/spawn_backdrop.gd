@@ -223,7 +223,7 @@ func _draw_ch4_doorway() -> void:
 
 
 func _draw_campsite() -> void:
-	# 紧凑无黑框营地组合 [-14..+12 art = 52px 宽]：柔和斜脊帆布小帐篷 + 微型石圈篝火
+	# 放大版无黑框营地组合 [-21..+21 art = 86px 宽]：帆布帐篷 + 石圈篝火（底部严格齐平 ay = -1，紧贴实心砖顶面）
 	var tent_sh := Color("#232142")
 	var tent_mid := Color("#3a3763")
 	var tent_lit := Color("#54507a")
@@ -258,46 +258,71 @@ func _draw_campsite() -> void:
 		flame_o = Color("#966246")
 		flame_i = Color("#9c7a52")
 
-	# 1. 左侧柔和无硬框帆布小帐篷 (-14..+2 art = 32px 宽)
-	for row in range(14):
+	# 1. 左侧无硬框斜脊帆布帐篷 (-20..+5 art = 52px 宽，高 48px)
+	for row in range(22):
 		var ay := -1 - row
-		var inset := (row * 7) / 13
-		var x0 := -14 + inset
-		var w := 16 - inset * 2
+		var inset := int(float(row * 12) / 21.0)
+		var x0 := -20 + inset
+		var w := 26 - inset * 2
 		if w <= 0:
 			break
 		_p2(x0, ay, w, 1, tent_mid)
-		if w >= 2:
-			_p2(x0, ay, 2, 1, tent_lit)
-			_p2(x0 + w - 2, ay, 2, 1, tent_sh)
-	# 微凸顶木桩与地钉
-	_p2(-7, -15, 2, 2, wood_c)
-	for row in range(8):
+		var edge_w := 3 if (row < 11 and w >= 6) else 2
+		if w >= edge_w * 2:
+			_p2(x0, ay, edge_w, 1, tent_lit)
+			_p2(x0 + w - edge_w, ay, edge_w, 1, tent_sh)
+		elif w >= 2:
+			_p2(x0, ay, 1, 1, tent_lit)
+			_p2(x0 + w - 1, ay, 1, 1, tent_sh)
+		if row >= 4 and row <= 16 and w >= 10:
+			_p2(-2, ay, 1, 1, tent_sh)
+	# 顶部支撑木桩与门洞暗部
+	_p2(-8, -24, 2, 3, wood_c)
+	for row in range(14):
 		var ay := -1 - row
-		var dw := 8 - row
+		var dw := 14 - row
 		if dw > 0:
-			_p2(-6 - dw / 2, ay, dw, 1, tent_in)
-	_p2(-15, -2, 1, 2, wood_c)
-	_p2(2, -2, 1, 2, wood_c)
+			var dx := -7 - int(float(dw) * 0.5)
+			_p2(dx, ay, dw, 1, tent_in)
+			if row < 5:
+				_p2(dx - 1, ay, 1, 1, tent_lit)
+				_p2(dx + dw, ay, 1, 1, tent_sh)
+	_p2(-21, -2, 1, 2, wood_c)
+	_p2(6, -2, 1, 2, wood_c)
 
-	# 2. 右侧微型石圈小篝火 (+5..+12 art = +10..+24px)
-	_p2(6, -2, 5, 2, wood_c)
-	_p2(5, -2, 2, 2, stone_d)
-	_p2(8, -2, 2, 2, stone_l)
+	# 2. 右侧石圈篝火 (+10..+21 art = +20..+44px，火焰最高至 -26px)
+	_p2(11, -3, 10, 2, wood_c)
+	_p2(13, -4, 6, 1, wood_c)
+	_p2(12, -2, 8, 1, wood_c)
 	_p2(10, -2, 2, 2, stone_d)
-	_p2(7, -3, 3, 1, ember_c)
+	_p2(12, -2, 2, 2, stone_l)
+	_p2(14, -2, 3, 2, stone_d)
+	_p2(17, -2, 2, 2, stone_l)
+	_p2(19, -2, 2, 2, stone_d)
+	_p2(11, -3, 2, 1, stone_l)
+	_p2(18, -3, 2, 1, stone_d)
+	_p2(13, -4, 6, 2, ember_c)
+	_p2(14, -5, 4, 1, ember_c)
 
 	match _flame_frame:
 		0:
-			_p2(8, -5, 2, 2, flame_o)
-			_p2(8, -6, 1, 1, flame_i)
-			_p2(9, -5, 1, 2, flame_i)
+			_p2(13, -8, 6, 4, flame_o)
+			_p2(14, -10, 4, 2, flame_o)
+			_p2(15, -12, 2, 2, flame_o)
+			_p2(14, -7, 4, 3, flame_i)
+			_p2(15, -10, 2, 3, flame_i)
+			_p2(16, -13, 1, 1, flame_i)
 		1:
-			_p2(8, -5, 2, 2, flame_o)
-			_p2(9, -7, 1, 2, flame_o)
-			_p2(8, -4, 1, 1, flame_i)
-			_p2(9, -7, 1, 1, flame_i)
+			_p2(13, -8, 6, 4, flame_o)
+			_p2(14, -11, 4, 3, flame_o)
+			_p2(16, -12, 1, 1, flame_o)
+			_p2(14, -8, 3, 4, flame_i)
+			_p2(15, -10, 2, 2, flame_i)
+			_p2(14, -13, 1, 1, flame_i)
 		2:
-			_p2(7, -5, 2, 2, flame_o)
-			_p2(9, -6, 1, 3, flame_o)
-			_p2(8, -6, 1, 2, flame_i)
+			_p2(13, -8, 6, 4, flame_o)
+			_p2(14, -10, 3, 2, flame_o)
+			_p2(16, -11, 2, 3, flame_o)
+			_p2(15, -8, 3, 4, flame_i)
+			_p2(15, -10, 2, 2, flame_i)
+			_p2(17, -13, 1, 1, flame_i)

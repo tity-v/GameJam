@@ -25,6 +25,7 @@ const PAUSE_CUTOFF := 900.0
 const OPEN_CUTOFF := 20000.0
 const PAUSE_RAMP := 0.25
 const SILENCE_DB := -80.0
+const SILENT_KEY := "__silent__"
 
 var _players: Array[AudioStreamPlayer] = []
 var _active := 0
@@ -76,6 +77,9 @@ func _setup_bus() -> void:
 ## 由 session.gd 在每次页面/关卡状态变化时调用。
 ## `in_level` 表示当前是否还在某一关里（决定菜单曲还是章节曲，而不是看页面名）。
 func sync(page: String, chapter: int, in_level: bool, global_level := -1) -> void:
+	if page == "epilogue":
+		stop_music()
+		return
 	var key := "menu" if not in_level else "chapter_%d" % clampi(chapter + 1, 1, 4)
 	var menu := not in_level
 	if in_level:
@@ -101,6 +105,32 @@ func set_level(value: float) -> void:
 	_music_volume = clampf(value, 0.0, 100.0)
 	if _music_bus >= 0:
 		AudioServer.set_bus_volume_linear(_music_bus, _music_volume / 100.0)
+
+func stop_music() -> void:
+	if _switching:
+		if _next_key.is_empty():
+			_pending_key = ""
+			_pending_force = false
+			return
+		_pending_key = SILENT_KEY
+		_pending_force = false
+		return
+	if _current_key.is_empty():
+		_pending_key = ""
+		_pending_force = false
+		return
+	if is_instance_valid(_players[_active]):
+		_positions[_current_key] = _players[_active].get_playback_position()
+	var other := 1 - _active
+	_players[other].stop()
+	_players[other].stream = null
+	_players[other].volume_db = SILENCE_DB
+	_next_key = ""
+	_switching = true
+	_blend = 0.0
+	_pending_key = ""
+	_pending_force = false
+	_switch_count += 1
 
 func _switch_to(key: String, force_restart := false) -> void:
 	var stream := BANK.stream_for(key)
@@ -141,7 +171,10 @@ func _finish_switch() -> void:
 		var force := _pending_force
 		_pending_key = ""
 		_pending_force = false
-		_switch_to(key, force)
+		if key == SILENT_KEY:
+			stop_music()
+		else:
+			_switch_to(key, force)
 
 ## 曲子自然播完时，用「自我交叉淡变」接回开头，抹掉 MP3 首尾的硬接缝。
 func _on_finished(player: AudioStreamPlayer) -> void:
@@ -176,9 +209,12 @@ func _apply_gains() -> void:
 		w_active = cos(angle)
 		w_other = sin(angle)
 	var duck := BASE_DB + _context_gain_db - PAUSE_DUCK_DB * _pause_blend
-	_players[_active].volume_db = linear_to_db(maxf(w_active, 0.0001)) + duck + BANK.db_for(_current_key)
+	if _current_key.is_empty():
+		_players[_active].volume_db = SILENCE_DB
+	else:
+		_players[_active].volume_db = linear_to_db(maxf(w_active, 0.0001)) + duck + BANK.db_for(_current_key)
 	var other := 1 - _active
-	if _switching:
+	if _switching and not _next_key.is_empty():
 		_players[other].volume_db = linear_to_db(maxf(w_other, 0.0001)) + duck + BANK.db_for(_next_key)
 	else:
 		_players[other].volume_db = SILENCE_DB
