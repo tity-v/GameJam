@@ -287,7 +287,7 @@ metadata/celeste_prop = true
 [node name="SpawnBackdrop" type="Node2D" parent="." unique_id=1672509274]
 z_index = -2
 texture_filter = 1
-position = Vector2(384, 288)
+position = Vector2(400, 288)
 script = ExtResource("spawn_backdrop_script")
 style = 4
 chapter = 3

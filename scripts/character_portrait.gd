@@ -76,6 +76,7 @@ var _open: Texture2D
 var _blink: Texture2D
 var elapsed := 0.0
 var _walk_time := 0.0
+var _lift_idle_time := 0.0
 var _airborne := false
 var _show_landing := false
 var _landing_time := 0.0
@@ -84,16 +85,21 @@ var _custom_art := false
 ## 托举跑动 / 托举待机：把 480×480 的帧按文件名排序放进这两个文件夹即可，空着就退回第 20 帧。
 var _lift_idle: Array = []
 var _lift_run: Array = []
+var _lift_idle_anchors: Array[Vector2] = []
+var _lift_run_anchors: Array[Vector2] = []
 const LIFT_IDLE_DIR := "res://assets/echo/lift_idle"
 const LIFT_RUN_DIR := "res://assets/echo/lift_run"
 const LIFT_ANCHOR_X := 195.0
 
 func _ready() -> void:
 	if animation_profile == "echo":
+		process_physics_priority = 10
 		_open = ECHO_FRAMES[0]
 		_blink = _open
 		_lift_idle = _load_frames(LIFT_IDLE_DIR)
 		_lift_run = _load_frames(LIFT_RUN_DIR)
+		_lift_idle_anchors = _measure_lift_anchors(_lift_idle)
+		_lift_run_anchors = _measure_lift_anchors(_lift_run)
 	else:
 		_open = texture if texture != null else DEFAULT_OPEN
 		if blink_texture != null:
@@ -213,13 +219,30 @@ func _load_frames(dir_path: String) -> Array:
 	return out
 
 
-## 托举帧单独的画法：锚点固定用第 20 帧的 195，美术只要保证人物位置和第 20 帧一致。
-func _show_lift_frame(frame: Texture2D) -> void:
+func _measure_lift_anchor(frame: Texture2D) -> Vector2:
+	if frame != null:
+		var img := frame.get_image()
+		if img != null and not img.is_empty():
+			var used := img.get_used_rect()
+			if used.size.x > 0 and used.size.y > 0:
+				return Vector2(float(used.position.x) + float(used.size.x) * 0.5, float(used.end.y))
+	return Vector2(LIFT_ANCHOR_X, 480.0)
+
+
+func _measure_lift_anchors(frames: Array) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for frame in frames:
+		out.append(_measure_lift_anchor(frame as Texture2D))
+	return out
+
+
+## 托举帧按每帧真实包围盒底边中心对齐碰撞框，避免序列帧构图偏移造成左右抽搐。
+func _show_lift_frame(frame: Texture2D, anchor := Vector2(LIFT_ANCHOR_X, 480.0)) -> void:
 	var ratio := _body_size.y * visual_height_ratio / 420.0
-	var center_x := frame.get_width() - LIFT_ANCHOR_X if flip_h else LIFT_ANCHOR_X
+	var center_x := frame.get_width() - anchor.x if flip_h else anchor.x
 	texture = frame
 	scale = Vector2.ONE * ratio
-	position = Vector2(_body_size.x * 0.5 - center_x * ratio, _body_size.y - 480.0 * ratio)
+	position = Vector2(_body_size.x * 0.5 - center_x * ratio, _body_size.y - anchor.y * ratio)
 
 
 func _physics_process_echo(delta: float) -> void:
@@ -230,36 +253,48 @@ func _physics_process_echo(delta: float) -> void:
 	if motor == null:
 		return
 	var step: Vector2 = actor.get("last_delta")
-	var direction := step.x
-	if absf(direction) < 0.01:
-		direction = motor.velocity.x
+	var move_x := step.x
+	var facing_x := step.x if absf(step.x) >= 0.01 else motor.velocity.x * delta
 	if actor.has_method("is_supporting_actor") and actor.is_supporting_actor():
 		_reset_jump_pose()
-		var carrying_move := absf(direction) > 0.4
+		var carrying_move := absf(move_x) > 0.4
 		if carrying_move and not _lift_run.is_empty():
+			_lift_idle_time = 0.0
 			_walk_time += delta
-			flip_h = direction < 0.0
+			flip_h = move_x < 0.0
 			var li := int(_walk_time * walk_fps) % _lift_run.size()
-			_show_lift_frame(_lift_run[li])
+			var anchor: Vector2 = _lift_run_anchors[li] if li < _lift_run_anchors.size() else Vector2(LIFT_ANCHOR_X, 480.0)
+			_show_lift_frame(_lift_run[li], anchor)
 		elif not carrying_move and not _lift_idle.is_empty():
 			_walk_time = 0.0
-			elapsed = fmod(elapsed + delta, 1.0)
-			var lj := int(elapsed * 6.0) % _lift_idle.size()
-			_show_lift_frame(_lift_idle[lj])
+			var lj := 0
+			if _lift_idle.size() == 2:
+				var period := maxf(blink_interval, blink_duration + 0.1)
+				_lift_idle_time = fmod(_lift_idle_time + delta, period)
+				lj = 1 if _lift_idle_time >= period - blink_duration else 0
+			elif _lift_idle.size() > 2:
+				_lift_idle_time = fmod(_lift_idle_time + delta, float(_lift_idle.size()) / 4.0)
+				lj = int(_lift_idle_time * 4.0) % _lift_idle.size()
+			else:
+				_lift_idle_time = 0.0
+			var anchor: Vector2 = _lift_idle_anchors[lj] if lj < _lift_idle_anchors.size() else Vector2(LIFT_ANCHOR_X, 480.0)
+			_show_lift_frame(_lift_idle[lj], anchor)
 		else:
 			_walk_time = 0.0
+			_lift_idle_time = 0.0
 			_show_echo_frame(ECHO_FRAMES[19], 19)
 		return
+	_lift_idle_time = 0.0
 	var jump_index := _jump_frame(motor, delta)
 	if jump_index >= 0:
 		_walk_time = 0.0
-		if absf(direction) > 0.4:
-			flip_h = direction < 0.0
+		if absf(facing_x) > 0.4:
+			flip_h = facing_x < 0.0
 		_show_echo_frame(ECHO_FRAMES[10 + jump_index], 10 + jump_index)
 		return
-	if absf(direction) > 0.4 and absf(step.y) < 0.8:
+	if absf(move_x) > 0.4 and absf(step.y) < 0.8:
 		_walk_time += delta
-		flip_h = direction < 0.0
+		flip_h = move_x < 0.0
 		var index := 4 + int(_walk_time * walk_fps) % 6
 		_show_echo_frame(ECHO_FRAMES[index], index)
 		return

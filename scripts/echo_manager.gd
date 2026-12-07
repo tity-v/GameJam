@@ -25,6 +25,7 @@ const Q_HOLD_SECONDS := 0.5
 var _player: Node2D
 var _trail := PackedVector2Array()
 var _echoes: Array[Node2D] = []
+var _retiring: Array[Node2D] = []
 var _recording := false
 var recording_paused := false
 var _q_hold := -1.0
@@ -69,6 +70,17 @@ func _physics_process(_delta: float) -> void:
 	for e in _echoes:
 		if is_instance_valid(e):
 			e.advance(_delta)
+	for i in range(_retiring.size() - 1, -1, -1):
+		var r: Node2D = _retiring[i]
+		if not is_instance_valid(r) or r.is_gone():
+			if is_instance_valid(r):
+				r.queue_free()
+			_retiring.remove_at(i)
+			continue
+		r.advance(_delta)
+		if r.is_gone():
+			r.queue_free()
+			_retiring.remove_at(i)
 	_sync_sunbeam_stasis()
 
 func _sync_sunbeam_stasis() -> void:
@@ -218,11 +230,30 @@ func clear_all() -> void:
 	for e in _echoes:
 		_dispose_echo(e)
 	_echoes.clear()
+	for r in _retiring:
+		_dispose_echo(r)
+	_retiring.clear()
 	_clear_current_trail()
 	# 死亡动画中按 R：录制本来就停着，别把它打开
 	if _player != null and not _player.is_dead:
 		_recording = true
 	_notify_hud(removed)
+
+
+## 平滑退场当前场上虚影并重开本段录制（用于不中断手感的阶段推进，如终章登阶）。
+func retire_all() -> void:
+	for e in _echoes:
+		if not is_instance_valid(e):
+			continue
+		if e.has_method("is_active") and e.is_active():
+			e.die()
+			_retiring.append(e)
+		else:
+			_dispose_echo(e)
+	_echoes.clear()
+	_clear_current_trail()
+	if _player != null and not _player.is_dead:
+		_recording = true
 
 
 func _notify_hud(removed: int) -> void:

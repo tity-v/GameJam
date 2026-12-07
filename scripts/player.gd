@@ -481,25 +481,25 @@ func _set_support(next: Node2D) -> void:
 	if _support == next:
 		return
 	if _support != null and is_instance_valid(_support) and _support.has_method("set_supporting_actor"):
-		_support.call("set_supporting_actor", false)
+		_support.call("set_supporting_actor", false, self)
 	_support = next
 	if _support != null and _support.has_method("set_supporting_actor"):
-		_support.call("set_supporting_actor", true)
+		_support.call("set_supporting_actor", true, self)
 
 
 ## 记录下一帧要跟着谁走：只有「站在头上」（碰撞法线朝上）且对方是虚影才算
 func _refresh_support() -> void:
-	_set_support(null)
-	if not is_on_floor():
-		return
-	for i in get_slide_collision_count():
-		var c := get_slide_collision(i)
-		if c.get_normal().y > -0.7:
-			continue
-		var body := c.get_collider()
-		if body is Node2D and body.is_in_group("echo"):
-			_set_support(body)
-			return
+	var next_support: Node2D = null
+	if is_on_floor():
+		for i in get_slide_collision_count():
+			var c := get_slide_collision(i)
+			if c.get_normal().y > -0.7:
+				continue
+			var body := c.get_collider()
+			if body is Node2D and body.is_in_group("echo"):
+				next_support = body
+				break
+	_set_support(next_support)
 
 
 ## 死亡：立刻停掉输入，之后只受重力与摩擦影响（原版行为），并淡出、画叉。
