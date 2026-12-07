@@ -57,7 +57,7 @@ drop_shadow = false
 dither_rows = 0
 
 [node name="Portrait" type="TextureRect" parent="Panel/Margin/HBox/PortraitFrame" unique_id=93009813]
-material = SubResource("ShaderMaterial_portrait")
+texture_filter = 2
 layout_mode = 2
 texture = ExtResource("2_6iboe")
 expand_mode = 1
