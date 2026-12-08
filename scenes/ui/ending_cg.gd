@@ -13,6 +13,7 @@ func _ready() -> void:
 	_mat = _cg.material as ShaderMaterial
 
 func show_cg() -> void:
+	add_to_group(&"ending_cg_active")
 	visible = true
 	if _mat != null:
 		_mat.set_shader_parameter("blur_uv", 0.012)
@@ -26,13 +27,16 @@ func show_cg() -> void:
 	var tw := create_tween()
 	tw.tween_property(_hint, "modulate:a", 1.0, 0.6).set_delay(3.4)
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	var pressed := event.is_action_pressed("ui_accept") or event.is_action_pressed("pause")
-	if event is InputEventMouseButton and event.pressed:
-		pressed = true
+	if event is InputEventKey:
+		pressed = event.pressed and not event.echo
+	elif event is InputEventMouseButton:
+		pressed = event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	if not pressed:
 		return
 	get_viewport().set_input_as_handled()
 	visible = false
+	remove_from_group(&"ending_cg_active")

@@ -72,8 +72,11 @@ func _process(_delta: float) -> void:
 ## 进门的瞬间收掉风声：黑门之后是结局画面，不再需要爬阶梯的风。
 ## 沿当前音量淡出再停，避免尾声里「啪」地一下断掉。
 func complete() -> void:
+	if won or resetting:
+		return
 	super.complete()
 	_fade_out_wind()
+	$EndingCG.show_cg()
 
 
 func _fade_out_wind() -> void:

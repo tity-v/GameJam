@@ -5,6 +5,7 @@ const ROOMS_PER_CHAPTER := 5
 
 var levels: Array[Dictionary] = []
 var completed: Array[String] = []
+var skipped: Array[String] = []
 var recent := ""
 var seen_dialogues: Array[String] = []
 var current := -1
@@ -36,7 +37,11 @@ func unlocked(index: int) -> bool:
 		return false
 	if unlock_all:
 		return true
-	return index == 0 or completed.has(str(levels[index].id)) or completed.has(str(levels[index - 1].id))
+	if index == 0:
+		return true
+	var id := str(levels[index].id)
+	var previous_id := str(levels[index - 1].id)
+	return completed.has(id) or skipped.has(id) or completed.has(previous_id) or skipped.has(previous_id)
 
 func playable(index: int) -> bool:
 	return available(index) and unlocked(index)
@@ -70,12 +75,14 @@ func chapter_count() -> int:
 	@warning_ignore("integer_division")
 	return (levels.size() + ROOMS_PER_CHAPTER - 1) / ROOMS_PER_CHAPTER
 
-## 关卡选择页每格的状态，取值与 `copy.tres` 的键同名：done / ready / locked / missing。
+## 关卡选择页每格的状态，取值与 copy.tres 的键同名。
 func room_state(index: int) -> String:
 	if not available(index):
 		return "missing"
 	if completed.has(str(levels[index].id)):
 		return "done"
+	if skipped.has(str(levels[index].id)):
+		return "skipped"
 	return "ready" if unlocked(index) else "locked"
 
 ## 关卡选择页的短名：目录标题去掉「第 N 章 · 」；「房间 3/5」这类占位名收敛成「房间 3」。
@@ -102,7 +109,13 @@ func mark_complete() -> void:
 	var id := str(levels[current].id)
 	if not completed.has(id):
 		completed.append(id)
+	skipped.erase(id)
 	page = "finished" if current == levels.size() - 1 else "result"
+
+func mark_skipped(index: int) -> void:
+	var id := str(levels[index].id)
+	if not completed.has(id) and not skipped.has(id):
+		skipped.append(id)
 
 func begin(index: int) -> void:
 	current = index
@@ -111,11 +124,13 @@ func begin(index: int) -> void:
 
 func clear_progress() -> void:
 	completed.clear()
+	skipped.clear()
 	recent = ""
 	seen_dialogues.clear()
 
 func restore(data: Dictionary) -> bool:
 	var saved_completed: Variant = data.get("completed", [])
+	var saved_skipped: Variant = data.get("skipped", [])
 	var saved_recent: Variant = data.get("recent", "")
 	var saved_dialogues: Variant = data.get("seen_dialogues", [])
 	if not (saved_dialogues is Array or saved_dialogues is PackedStringArray):
@@ -125,6 +140,8 @@ func restore(data: Dictionary) -> bool:
 			return false
 	if not (saved_completed is Array or saved_completed is PackedStringArray) or not saved_recent is String:
 		return false
+	if not (saved_skipped is Array or saved_skipped is PackedStringArray):
+		return false
 	var valid_ids := {}
 	for level in levels:
 		valid_ids[level.id] = true
@@ -133,6 +150,11 @@ func restore(data: Dictionary) -> bool:
 			return false
 		if valid_ids.has(id) and not completed.has(id):
 			completed.append(id)
+	for id in saved_skipped:
+		if not id is String:
+			return false
+		if valid_ids.has(id) and not completed.has(id) and not skipped.has(id):
+			skipped.append(id)
 	recent = saved_recent if valid_ids.has(saved_recent) else ""
 	seen_dialogues.assign(saved_dialogues)
 	return true
