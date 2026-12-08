@@ -7,6 +7,9 @@
 [ext_resource type="AudioStream" uid="uid://b00hp7tpajpra" path="res://assets/audio/game/crate_push.wav" id="crate_push"]
 [ext_resource type="AudioStream" uid="uid://ord336m4ulsv" path="res://assets/audio/game/door_close.wav" id="door_close"]
 [ext_resource type="AudioStream" uid="uid://fddbqqpx7ap6" path="res://assets/audio/game/door_open.wav" id="door_open"]
+[ext_resource type="AudioStream" uid="uid://dep5tj5gvhare" path="res://assets/audio/game/footstep_1.ogg" id="footstep_1"]
+[ext_resource type="AudioStream" uid="uid://b2kgftrt8tubj" path="res://assets/audio/game/footstep_2.ogg" id="footstep_2"]
+[ext_resource type="AudioStream" uid="uid://bgwjhj7vcdnd8" path="res://assets/audio/game/footstep_3.ogg" id="footstep_3"]
 [ext_resource type="AudioStream" uid="uid://t4fhbyq6pa0h" path="res://assets/audio/game/echo_created.wav" id="echo_created"]
 [ext_resource type="AudioStream" uid="uid://ctpm58bjxtvbc" path="res://assets/audio/game/ghost_wall.wav" id="ghost_wall"]
 [ext_resource type="AudioStream" uid="uid://c2clm7gstneoa" path="res://assets/audio/game/home_chosen.wav" id="home_chosen"]
@@ -53,6 +56,18 @@ sounds = {
 "door_open": {
 "db": -30.0,
 "stream": ExtResource("door_open")
+},
+"footstep_1": {
+"db": -14.0,
+"stream": ExtResource("footstep_1")
+},
+"footstep_2": {
+"db": -14.0,
+"stream": ExtResource("footstep_2")
+},
+"footstep_3": {
+"db": -14.0,
+"stream": ExtResource("footstep_3")
 },
 "echo_created": {
 "db": -8.0,

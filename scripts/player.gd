@@ -89,6 +89,13 @@ var _forced_on_floor := -1
 ## 脚下踩着的虚影（如果踩的是地面则为 null）
 var _support: Node2D
 
+## 脚步音效：按累计移动距离触发，3 个音色轮换。
+## 走约三格（72px）才响一下，低于 80px/s 的慢速挪动/原地不累计，避免声音一直萦绕。
+var _foot_dist := 0.0
+var _foot_index := 0
+const FOOTSTEP_INTERVAL := 72.0
+const FOOTSTEP_MIN_SPEED := 80.0
+
 ## 一段加减速的起点、终点、进度，用来把直线换成凹形（见 _approach_speed）
 var _ramp_from := 0.0
 var _ramp_to := 0.0
@@ -264,12 +271,29 @@ func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_release
 			get_node("/root/GameSfx").play("land_high" if drop >= 256.0 else "land")
 	_refresh_support()
 	_after_move(axis)
+	_tick_footsteps(delta, on_ground)
 
 
 ## 给子类（`echo_motor.gd`）留的钩子。玩家自己不做任何额外处理：
 ## 玩家有手有脚，想上台阶自己跳；虚影只有录像里的按键，需要特殊照顾。
 func _after_move(_axis: float) -> void:
 	pass
+
+
+## 脚步音效：按累计移动距离触发，虚影（echo）不播。
+func _tick_footsteps(delta: float, on_ground: bool) -> void:
+	if not is_in_group("player"):
+		return
+	if not on_ground or absf(velocity.x) < FOOTSTEP_MIN_SPEED:
+		_foot_dist = 0.0
+		return
+	_foot_dist += absf(velocity.x) * delta
+	if _foot_dist >= FOOTSTEP_INTERVAL:
+		_foot_dist -= FOOTSTEP_INTERVAL
+		_foot_index = (_foot_index + 1) % 3
+		var sfx := get_node_or_null("/root/GameSfx")
+		if sfx != null:
+			sfx.call("play", "footstep_%d" % (_foot_index + 1))
 
 
 ## 录制起点可能在空中或加速途中，保留当时的短时运动状态。
@@ -572,6 +596,8 @@ func _place_at_spawn(smooth_camera := false) -> void:
 	is_dead = false
 	_death_time = 0.0
 	velocity = Vector2.ZERO
+	_foot_dist = 0.0
+	_foot_index = 0
 	_coyote = 0.0
 	_buffer = 0.0
 	_ramp_on = false
