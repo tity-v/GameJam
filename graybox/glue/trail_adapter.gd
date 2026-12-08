@@ -7,6 +7,7 @@ var _progress_rank := 0
 var _room_spawn := Vector2.ZERO
 ## 记录这条轨迹从哪面旗开始。其他虚影改存档时，本体这条轨迹的起点保持不变。
 var _recording_checkpoint_id := 0
+var _trail_before_checkpoint: Dictionary = {}
 
 func activate_checkpoint(point: Area2D, actor: Node2D) -> bool:
 	var is_player := actor == _player
@@ -34,9 +35,40 @@ func activate_checkpoint(point: Area2D, actor: Node2D) -> bool:
 	pin_start = true
 	# 虚影到旗帜时，本体可能在别处；不能截断本体当前录像，否则回放会瞬移。
 	if is_player:
+		# 触旗后立即死亡时，仍可重放本轮已经录下的操作。
+		if is_recording() and _trail.size() >= 2:
+			_trail_before_checkpoint = {
+				"trail": _trail,
+				"origin": _origin,
+				"velocity": _velocity,
+				"motion": _motion,
+				"checkpoint_id": _recording_checkpoint_id,
+			}
 		_recording_checkpoint_id = point.get_instance_id()
-		_trail.clear()
+		_trail = PackedVector2Array()
 	return true
+
+func _on_player_died() -> void:
+	if is_recording() and _trail.size() < 2 and not _trail_before_checkpoint.is_empty():
+		_trail = _trail_before_checkpoint.trail
+		_origin = _trail_before_checkpoint.origin
+		_velocity = _trail_before_checkpoint.velocity
+		_motion = _trail_before_checkpoint.motion
+		_recording_checkpoint_id = _trail_before_checkpoint.checkpoint_id
+	super._on_player_died()
+
+func _clear_current_trail() -> void:
+	super._clear_current_trail()
+	_trail_before_checkpoint.clear()
+
+func toggle_recording_pause() -> void:
+	var was_paused := recording_paused
+	super.toggle_recording_pause()
+	if was_paused and not recording_paused:
+		# 恢复录制从当前位置开始，只在仍与旗重叠时把它记为出生旗。
+		_recording_checkpoint_id = 0
+		if is_instance_valid(_checkpoint) and _checkpoint.overlaps_body(_player):
+			_recording_checkpoint_id = _checkpoint.get_instance_id()
 
 func _add_echo(trail: PackedVector2Array) -> bool:
 	if not super._add_echo(trail):

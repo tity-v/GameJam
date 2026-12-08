@@ -141,7 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if q_released:
 		if _q_hold >= 0.0:
 			_q_hold = -1.0
-			pause_recording()
+			toggle_recording_pause()
 		return
 	get_node("/root/GameSfx").play("reset_room")
 	reset_all()
@@ -168,15 +168,18 @@ func pause_recording() -> void:
 	if not is_instance_valid(_player) or _player.is_dead or bool(_player.get("input_locked")) or not _recording:
 		return
 	if recording_paused:
-		_flash_hud("本次记录已暂停，下次死亡后自动恢复")
 		return
 	_set_recording_paused(true)
 	_clear_current_trail()
 	get_tree().call_group("color_recorder", "restart_capture")
-	_flash_hud("已暂停本次记录，下次死亡不生成虚影")
+	_flash_hud("已暂停记录，再按 Q 继续")
 
 func toggle_recording_pause() -> void:
-	pause_recording()
+	if not recording_paused:
+		pause_recording()
+	elif _recording and is_instance_valid(_player) and not _player.is_dead and not bool(_player.get("input_locked")):
+		_set_recording_paused(false)
+		_flash_hud("已从当前位置继续记录")
 
 func clear_latest_echo() -> void:
 	if _echoes.is_empty():
