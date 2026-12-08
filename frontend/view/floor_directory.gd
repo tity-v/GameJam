@@ -68,14 +68,18 @@ func present(model: Dictionary) -> void:
 		var floor_data := _floors[index]
 		var row := _button(floor_data.name, Rect2(90, 204 + index * 60, 260, 46))
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.disabled = floor_data.locked
 		_floor_buttons.append(row)
 		var progress := _label(floor_data.progress, Vector2(304, 219 + index * 60), 12, Color("#a6b8be"))
 		progress.add_theme_font_override("font", NUMBER_FONT)
 		progress.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if row.disabled:
+			var status := _label(floor_data.locked_label, Vector2(347, 217 + index * 60), 13, DIM)
+			status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.focus_entered.connect(func(): _preselect_floor(index))
 		row.mouse_entered.connect(func():
-			if not row.has_focus():
+			if not row.disabled and not row.has_focus():
 				row.grab_focus())
 		row.pressed.connect(func():
 			requested.emit("chapter", index))
@@ -89,7 +93,7 @@ func present(model: Dictionary) -> void:
 			_show_floor(initial)
 		else:
 			_show_floor(0)
-		first_button = _floor_buttons[initial]
+		first_button = _floor_buttons[initial] if not _floor_buttons[initial].disabled else _back
 		if _page == "chapter":
 			for door in _doors:
 				if door.get_meta("room_index") == _recent:
@@ -162,7 +166,7 @@ func _button(value: String, area: Rect2) -> Button:
 	item.add_theme_color_override("font_color", DIM)
 	item.add_theme_color_override("font_focus_color", INK)
 	item.add_theme_color_override("font_hover_color", INK)
-	for state in ["normal", "focus", "hover", "pressed"]:
+	for state in ["normal", "focus", "hover", "pressed", "disabled"]:
 		item.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	item.add_to_group("ui_sound_manual")
 	add_child(item)
@@ -200,19 +204,32 @@ func _show_floor(index: int) -> void:
 		var row := slot / 5
 		var door := _button("%02d" % room.number, Rect2(424.0 + column * 144.0, top_y + row * row_step, 118.0, button_height))
 		door.reparent(_door_root, false)
+		door.disabled = room.disabled
+		door.tooltip_text = room.status
 		door.add_theme_font_override("font", NUMBER_FONT)
 		door.add_theme_font_size_override("font_size", 24)
 		var number_style := StyleBoxEmpty.new()
 		number_style.content_margin_top = 114 if two_rows else 202
-		for state in ["normal", "focus", "hover", "pressed"]:
+		for state in ["normal", "focus", "hover", "pressed", "disabled"]:
 			door.add_theme_stylebox_override(state, number_style)
+		if door.disabled or room.state == "skipped":
+			var status := Label.new()
+			status.text = room.status
+			status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			status.position = Vector2(0.0, button_height + 1.0)
+			status.size.x = door.size.x
+			status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			status.add_theme_font_override("font", FONT)
+			status.add_theme_font_size_override("font_size", 16)
+			status.add_theme_color_override("font_color", DIM)
+			door.add_child(status)
 		door.set_meta("room_index", room.index)
 		door.set_meta("hover_t", 0.0)
 		door.set_meta("is_opening", false)
 		door.set_meta("opening_t", 0.0)
 		door.draw.connect(func(): _draw_door(door, room.done))
 		door.mouse_entered.connect(func():
-			if not _entering and not door.has_focus():
+			if not _entering and not door.disabled and not door.has_focus():
 				door.grab_focus())
 		door.pressed.connect(func():
 			if _entering:
@@ -247,20 +264,22 @@ func _show_floor(index: int) -> void:
 				door.position.y = final_y + 4.0
 				_reveal.tween_property(door, "position:y", final_y, 0.10).set_delay(delay)
 			_reveal.tween_property(door, "modulate:a", 1.0, 0.10).set_delay(delay)
-	for row in _floor_buttons.size():
-		var button := _floor_buttons[row]
-		button.focus_neighbor_top = button.get_path_to(_floor_buttons[maxi(0, row - 1)])
-		button.focus_neighbor_bottom = button.get_path_to(_floor_buttons[row + 1] if row + 1 < _floor_buttons.size() else _back)
-		if row == index and not _doors.is_empty():
-			button.focus_neighbor_right = button.get_path_to(_doors[0])
-	_back.focus_neighbor_top = _back.get_path_to(_floor_buttons.back())
-	for slot in _doors.size():
-		var door := _doors[slot]
-		door.focus_neighbor_left = door.get_path_to(_floor_buttons[index] if slot % 5 == 0 else _doors[slot - 1])
+	var floors := _floor_buttons.filter(func(button: Button): return not button.disabled)
+	var doors := _doors.filter(func(button: Button): return not button.disabled)
+	for row in floors.size():
+		var button: Button = floors[row]
+		button.focus_neighbor_top = button.get_path_to(floors[maxi(0, row - 1)])
+		button.focus_neighbor_bottom = button.get_path_to(floors[row + 1] if row + 1 < floors.size() else _back)
+		if button == _floor_buttons[index] and not doors.is_empty():
+			button.focus_neighbor_right = button.get_path_to(doors[0])
+	_back.focus_neighbor_top = NodePath() if floors.is_empty() else _back.get_path_to(floors.back())
+	for slot in doors.size():
+		var door: Button = doors[slot]
+		door.focus_neighbor_left = door.get_path_to(_floor_buttons[index] if slot % 5 == 0 else doors[slot - 1])
 		var next := slot + 1
-		door.focus_neighbor_right = door.get_path_to(_doors[next] if next < _doors.size() and next % 5 != 0 else door)
-		door.focus_neighbor_top = door.get_path_to(_doors[slot - 5] if slot >= 5 else door)
-		door.focus_neighbor_bottom = door.get_path_to(_doors[slot + 5] if slot + 5 < _doors.size() else _back)
+		door.focus_neighbor_right = door.get_path_to(doors[next] if next < doors.size() and next % 5 != 0 else door)
+		door.focus_neighbor_top = door.get_path_to(doors[slot - 5] if slot >= 5 else door)
+		door.focus_neighbor_bottom = door.get_path_to(doors[slot + 5] if slot + 5 < doors.size() else _back)
 	queue_redraw()
 
 
@@ -280,6 +299,9 @@ func _draw_door(door: Button, done: bool) -> void:
 	var lift := 2.0 if door.is_pressed() else -roundf(hover_t * 1.5)
 	var art_size := Vector2(56, 104) if door.size.y < 160 else Vector2(98, 182)
 	var art := Rect2(Vector2(roundf((door.size.x - art_size.x) / 2.0), 12.0 + lift), art_size)
+	if door.disabled:
+		door.draw_texture_rect(DOOR_READY, art, false, Color(0.58, 0.58, 0.58, 0.65))
+		return
 	var boost := 1.0 + 0.14 * hover_t
 	if is_opening:
 		if not done:

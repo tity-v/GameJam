@@ -1,5 +1,5 @@
 extends Node2D
-## 主角头顶像素简笔画暂停时钟：点按 Q 暂停本次录制时弹出呼吸与微停摆动效，下次死亡或重置恢复录制时淡出消失。
+## 主角头顶的暂停时钟：暂停录制时显示，继续录制时淡出。
 
 enum State { HIDDEN, ENTERING, ACTIVE, EXITING }
 

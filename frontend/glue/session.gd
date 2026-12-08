@@ -45,6 +45,7 @@ var target_page := ""
 var switching := false
 var in_epilogue := false
 var _target_epilogue := false
+var _pending_skip_index := -1
 var _arrival_lock := 0.0
 var outgoing_frame: Texture2D
 var slide_direction := Vector2.RIGHT
@@ -113,6 +114,8 @@ func lock_intro(enabled: bool) -> void:
 		_intro_paused = false
 
 func _input(event: InputEvent) -> void:
+	if get_tree().has_group(&"ending_cg_active"):
+		return
 	var dialogue := get_node_or_null("/root/Dialogue")
 	if dialogue != null and dialogue.is_open():
 		return
@@ -141,7 +144,7 @@ func request(command: String, value: Variant = null) -> void:
 		pending.append({"command": command, "value": value})
 
 func _process(_delta: float) -> void:
-	if dialog == null or switching:
+	if dialog == null or switching or get_tree().has_group(&"ending_cg_active"):
 		return
 	# 检测本帧关卡事实，再处理输入请求，最后更新界面。
 	var room := get_tree().current_scene
@@ -200,7 +203,7 @@ func handle(command: String, value: Variant) -> void:
 		"new_game":
 			if not flow.playable(0):
 				show_notice("load_failed")
-			elif flow.recent != "" or not flow.completed.is_empty() or not flow.seen_dialogues.is_empty():
+			elif flow.recent != "" or not flow.completed.is_empty() or not flow.skipped.is_empty() or not flow.seen_dialogues.is_empty():
 				confirm("restart_prompt", "start_confirmed")
 			else:
 				launch(0)
@@ -222,6 +225,12 @@ func handle(command: String, value: Variant) -> void:
 		"recover_components":
 			if flow.page == "settings" and flow.settings_parent == "pause" and flow.current >= 0:
 				recover_components()
+		"skip_room":
+			if flow.page == "settings" and can_skip_room():
+				confirm("skip_room_prompt", "skip_room_confirmed")
+		"skip_room_confirmed":
+			if flow.page == "settings" and can_skip_room():
+				skip_room()
 		"go_back":
 			if flow.page == "settings":
 				set_page(flow.settings_parent)
@@ -245,7 +254,7 @@ func handle(command: String, value: Variant) -> void:
 		"clear":
 			confirm("clear_prompt", "clear_confirmed")
 		"clear_confirmed":
-			if store.write_record("progress", {"completed": [], "recent": "", "seen_dialogues": []}):
+			if store.write_record("progress", {"completed": [], "skipped": [], "recent": "", "seen_dialogues": []}):
 				flow.clear_progress()
 				if flow.current >= 0:
 					leave("home")
@@ -258,6 +267,22 @@ func handle(command: String, value: Variant) -> void:
 			if not store.write_record("settings", settings):
 				show_notice("save_failed")
 		"quit": get_tree().quit()
+
+func can_skip_room() -> bool:
+	if flow.settings_parent != "pause" or in_epilogue or not flow.exists_at(flow.current):
+		return false
+	var next := flow.current + 1
+	return flow.available(next) if flow.exists_at(next) else _should_enter_epilogue()
+
+func skip_room() -> void:
+	_pending_skip_index = flow.current
+	var next := flow.current + 1
+	if flow.exists_at(next):
+		launch(next)
+	else:
+		launch_epilogue()
+	if not switching:
+		_pending_skip_index = -1
 
 func recover_components() -> void:
 	var room := get_tree().current_scene
@@ -345,7 +370,8 @@ func restore_dialog_focus() -> void:
 func launch(index: int, clear_first := false, auto_advance := false) -> void:
 	in_epilogue = false
 	_target_epilogue = false
-	if not flow.playable(index):
+	var skipping_to_next := _pending_skip_index >= 0 and index == _pending_skip_index + 1 and flow.available(index)
+	if not flow.playable(index) and not skipping_to_next:
 		show_notice("load_failed")
 		return
 	var path := str(flow.levels[index].scene)
@@ -373,13 +399,19 @@ func swap_room(room: Node, index: int, clear_first: bool, previous_page: String)
 	apply_pause(false)
 	if get_tree().change_scene_to_node(room) != OK:
 		room.free()
-		apply_pause(previous_page == "pause")
-		show_notice("load_failed")
+		_room_swap_failed(previous_page)
 		return
 	if clear_first:
 		flow.clear_progress()
 	target_index = index
 	switching = true
+
+func _room_swap_failed(previous_page: String) -> void:
+	_pending_skip_index = -1
+	_arrival_lock = 0.0
+	switching = false
+	apply_pause(previous_page == "pause" or (previous_page == "settings" and flow.settings_parent == "pause"))
+	show_notice("load_failed")
 
 func has_completion_property(room: Node) -> bool:
 	for property in room.get_property_list():
@@ -477,8 +509,7 @@ func swap_epilogue(room: Node, previous_page: String) -> void:
 	apply_pause(false)
 	if get_tree().change_scene_to_node(room) != OK:
 		room.free()
-		apply_pause(previous_page == "pause")
-		show_notice("load_failed")
+		_room_swap_failed(previous_page)
 		return
 	_target_epilogue = true
 	target_index = -1
@@ -490,6 +521,10 @@ func scene_arrived() -> void:
 		return
 	switching = false
 	notice = ""
+	var remember_skip := _pending_skip_index >= 0 and not flow.unlock_all
+	if remember_skip:
+		flow.mark_skipped(_pending_skip_index)
+	_pending_skip_index = -1
 	if _target_epilogue:
 		_target_epilogue = false
 		in_epilogue = true
@@ -501,6 +536,8 @@ func scene_arrived() -> void:
 			epi_panel.modulate.a = 0.0
 		lock_player(_arrival_lock)
 		_arrival_lock = 0.0
+		if remember_skip:
+			save_progress()
 	elif target_index >= 0:
 		in_epilogue = false
 		flow.begin(target_index)
@@ -780,11 +817,14 @@ func page_model() -> Dictionary:
 			var rooms: Array[Dictionary] = []
 			var indices := flow.chapter_rooms(chapter)
 			for index in indices:
-				if flow.playable(index):
-					rooms.append({"index": index, "name": flow.room_label(index),
-						"number": index - indices[0] + 1, "done": flow.room_state(index) == "done"})
+				var state := flow.room_state(index)
+				rooms.append({"index": index, "name": flow.room_label(index),
+					"number": index - indices[0] + 1, "done": state == "done",
+					"disabled": not flow.playable(index), "status": tr_copy(state), "state": state})
+			var chapter_data := flow.chapter_card(chapter)
 			floors.append({"name": tr_copy("chapter") % (chapter + 1), "rooms": rooms,
-				"progress": "%d/%d" % [flow.chapter_card(chapter).count, indices.size()]})
+				"progress": "%d/%d" % [chapter_data.count, indices.size()],
+				"locked": chapter_data.entry < 0, "locked_label": tr_copy("locked")})
 		model.directory = floors
 		model.selected_floor = selected
 		model.recent_room = recent
@@ -838,6 +878,8 @@ func page_model() -> Dictionary:
 			model.clock = settings_clock_info()
 			if model.overlay and flow.current >= 0:
 				model.settings.recover_button = button("recover_components", "recover_components")
+			if can_skip_room():
+				model.settings.skip_button = button("skip_room", "skip_room")
 			buttons.append(button("clear", "clear"))
 			footer.append(button("back", "go_back"))
 		"result":
@@ -853,7 +895,7 @@ func page_model() -> Dictionary:
 			buttons.append(button("retry", "retry"))
 			footer.append_array([button("level_select", "leave_chapter"), button("menu", "home")])
 		"finished":
-			model.detail = tr_copy("finished_detail")
+			model.detail = tr_copy("finished_detail" if flow.skipped.is_empty() else "finished_with_skips")
 			if _should_enter_epilogue():
 				buttons.append(button("replay_epilogue", "epilogue"))
 			buttons.append(button("retry", "retry"))
@@ -868,7 +910,7 @@ func read_progress() -> void:
 		notice = tr_copy("read_failed")
 
 func save_progress() -> void:
-	if not store.write_record("progress", {"completed": flow.completed, "recent": flow.recent, "seen_dialogues": flow.seen_dialogues}):
+	if not store.write_record("progress", {"completed": flow.completed, "skipped": flow.skipped, "recent": flow.recent, "seen_dialogues": flow.seen_dialogues}):
 		notice = tr_copy("save_failed")
 
 func read_settings() -> void:

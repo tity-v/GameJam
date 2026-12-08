@@ -93,4 +93,3 @@ levels = Array[Dictionary]([{
 "title": "第 4 章 · 迎光大厅"
 }])
 epilogue_scene = "res://scenes/levels/epilogue/final_stairs.tscn"
-preview_unlock = true

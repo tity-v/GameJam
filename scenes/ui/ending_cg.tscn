@@ -11,7 +11,7 @@ shader_parameter/fade = 1.0
 
 [node name="EndingCG" type="CanvasLayer"]
 process_mode = 3
-layer = 100
+layer = 110
 script = ExtResource("1_cg")
 
 [node name="Root" type="Control" parent="."]

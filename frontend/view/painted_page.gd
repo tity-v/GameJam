@@ -550,6 +550,8 @@ func add_settings(model: Dictionary) -> void:
 	switch(controls, "进入关卡时暂停", "start_paused", model.start_paused)
 	if model.has("recover_button"):
 		add_button(controls, model.recover_button)
+	if model.has("skip_button"):
+		add_button(controls, model.skip_button)
 	var guide := Label.new()
 	guide.text = model.keys.trim_prefix("操作说明\n")
 	guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

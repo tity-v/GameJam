@@ -313,11 +313,11 @@ func run() -> void:
 	manager.reset_all()
 	await frames(4)
 	expect(item.carrier == null and rise.position.is_equal_approx(start.position),"重置恢复道具和升降台")
-	await verify_final_room_flashlight()
+	await verify_final_room_light_components()
 	print("LIGHT COMPONENTS FAILURES ", fails)
 	quit(1 if fails else 0)
 
-func verify_final_room_flashlight() -> void:
+func verify_final_room_light_components() -> void:
 	root.get_node("Dialogue").set_process(false)
 	var result := change_scene_to_file("res://scenes/levels/chapter_04_room_05.tscn")
 	expect(result == OK, "加载第四章第五关")
@@ -353,3 +353,37 @@ func verify_final_room_flashlight() -> void:
 	player.respawn()
 	await frames(6)
 	expect(lamp.carrier == null and absf(lamp.global_position.x - drop.x) < 1.0, "第四章第五关主角复活后手电仍留在死亡处")
+	await verify_final_wall_beam(player, manager)
+
+func verify_final_wall_beam(player: CharacterBody2D, manager: Node) -> void:
+	manager.reset_all()
+	await frames(7)
+	var parts := current_scene.get_node("Mechanisms")
+	var beam := parts.get_node("SB_C")
+	var sensor := parts.get_node("S_Seal")
+	var box := parts.get_node("FinalBox")
+	var box_start: Vector2 = box.global_position
+	expect(beam.hit_kind == &"box" and not sensor.active, "石箱在窗下时遮住终段光束")
+	box.teleport_to(box_start + Vector2(52, 0))
+	await frames(9)
+	expect(not beam.blocked and sensor.active, "移开石箱后窗光穿过虚影墙照亮下方感应器")
+
+	var echo := preload("res://scenes/echo/echo.tscn").instantiate() as Node2D
+	var replay := PackedVector2Array()
+	for i in 85:
+		replay.append(Vector2.RIGHT)
+	manager.add_child(echo)
+	echo.setup_actions(replay, Vector2(4217, -145), Vector2.ZERO, player, player.capture_motion(), false, false)
+	echo.reset()
+	manager._echoes.append(echo)
+	for i in 34:
+		await frames(1)
+		if echo.is_stasis():
+			break
+	expect(beam.hit_echo == echo and echo.is_stasis(), "虚影从侧面进入虚影墙下的窗光时被冻结")
+	var frozen_at: int = echo.frame_index
+	await frames(8)
+	expect(echo.frame_index == frozen_at, "窗光持续照射时虚影暂停重放")
+	box.teleport_to(box_start)
+	await frames(8)
+	expect(beam.hit_kind == &"box" and not echo.is_stasis() and echo.frame_index > frozen_at, "石箱重新遮光后虚影继续重放")
