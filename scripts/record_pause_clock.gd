@@ -1,5 +1,5 @@
 extends Node2D
-## 主角头顶的暂停时钟：暂停录制时显示，继续录制时淡出。
+## 主角头顶的暂停时钟：本轮暂停记录时显示，复活或重置后淡出。
 
 enum State { HIDDEN, ENTERING, ACTIVE, EXITING }
 

@@ -61,15 +61,6 @@ func _clear_current_trail() -> void:
 	super._clear_current_trail()
 	_trail_before_checkpoint.clear()
 
-func toggle_recording_pause() -> void:
-	var was_paused := recording_paused
-	super.toggle_recording_pause()
-	if was_paused and not recording_paused:
-		# 恢复录制从当前位置开始，只在仍与旗重叠时把它记为出生旗。
-		_recording_checkpoint_id = 0
-		if is_instance_valid(_checkpoint) and _checkpoint.overlaps_body(_player):
-			_recording_checkpoint_id = _checkpoint.get_instance_id()
-
 func _add_echo(trail: PackedVector2Array) -> bool:
 	if not super._add_echo(trail):
 		return false
