@@ -1,0 +1,61 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/ending_cg.gd" id="1_cg"]
+[ext_resource type="Texture2D" path="res://assets/ui/ending_cg.jpg" id="2_tex"]
+[ext_resource type="Shader" path="res://scenes/ui/ending_cg.gdshader" id="3_sh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cg"]
+shader = ExtResource("3_sh")
+shader_parameter/blur_uv = 0.0
+shader_parameter/fade = 1.0
+
+[node name="EndingCG" type="CanvasLayer"]
+process_mode = 3
+layer = 100
+script = ExtResource("1_cg")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Bg" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Cg" type="TextureRect" parent="Root"]
+material = SubResource("ShaderMaterial_cg")
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_tex")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Hint" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -44.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.85, 0.88, 0.92, 1)
+theme_override_font_sizes/font_size = 18
+text = "按任意键继续"
+horizontal_alignment = 1
