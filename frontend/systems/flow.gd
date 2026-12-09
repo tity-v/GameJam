@@ -13,7 +13,7 @@ var page := "home"
 var settings_parent := "home"
 ## 关卡选择页当前打开的是哪一章（0 起）。
 var chapter := 0
-## 试玩模式：跳过顺序解锁（由 catalog.preview_unlock 下发）。只影响能否进入，不改完成记录。
+## 目录直达与试玩都可跳过顺序解锁。是否记录通关由会话的试玩开关决定。
 var unlock_all := false
 
 func setup(entries: Array[Dictionary]) -> bool:

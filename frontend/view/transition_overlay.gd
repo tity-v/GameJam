@@ -110,7 +110,7 @@ func _sync_clock_uniforms() -> void:
 
 
 static func iris_reveal_time(reduced: bool) -> float:
-	return 0.09 if reduced else 0.18
+	return 0.12 if reduced else 0.24
 
 static func clock_pre_hold_time(reduced: bool) -> float:
 	return 0.05 if reduced else 0.14
@@ -122,7 +122,7 @@ static func clock_hold_time(reduced: bool) -> float:
 	return 0.24 if reduced else 0.52
 
 static func clock_open_time(reduced: bool) -> float:
-	return 0.14 if reduced else 0.26
+	return 0.18 if reduced else 0.33
 
 static func clock_arrival_time(reduced: bool) -> float:
 	return clock_pre_hold_time(reduced) + clock_turn_time(reduced) + clock_hold_time(reduced) + clock_open_time(reduced)
@@ -132,18 +132,20 @@ func play_iris(
 	swap_cb: Callable,
 	to_uv_cb: Callable,
 	tint := Color("#a5c9c3"),
-	reduced_motion := false
+	reduced_motion := false,
+	mask_color := INK_BG
 ) -> void:
 	if _running:
 		return
 	_running = true
 	_accent = tint
 	_sync_layout()
+	_iris_mat.set_shader_parameter("bg_color", Vector3(mask_color.r, mask_color.g, mask_color.b))
 	_iris_mat.set_shader_parameter("rim_color", Vector3(tint.r, tint.g, tint.b))
 	_iris_mat.set_shader_parameter("rim_strength", 0.34)
 	_set_iris(1.42, from_uv)
 
-	var close_t := 0.08 if reduced_motion else 0.16
+	var close_t := 0.10 if reduced_motion else 0.21
 	var open_t := iris_reveal_time(reduced_motion)
 
 	var tw_close := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -196,7 +198,7 @@ func play_clock_turn(
 	_iris_mat.set_shader_parameter("rim_strength", 0.36)
 	_set_iris(1.42, from_uv)
 
-	var close_t := 0.12 if reduced_motion else 0.24
+	var close_t := 0.15 if reduced_motion else 0.30
 	var pre_hold_t := clock_pre_hold_time(reduced_motion)
 	var turn_t := clock_turn_time(reduced_motion)
 	var hold_t := clock_hold_time(reduced_motion)

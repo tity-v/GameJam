@@ -1,0 +1,102 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://frontend/view/chapter_tower.gd" id="1"]
+[ext_resource type="Script" path="res://frontend/view/chapter_tower_backdrop.gd" id="2"]
+[ext_resource type="PackedScene" path="res://frontend/assets/chapter_tower.glb" id="3"]
+[ext_resource type="Shader" path="res://frontend/view/chapter_tower_post.gdshader" id="4"]
+
+[sub_resource type="QuadMesh" id="Quad"]
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="Post"]
+resource_local_to_scene = true
+render_priority = 127
+shader = ExtResource("4")
+
+[node name="ChapterTower" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("1")
+
+[node name="Backdrop" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="ModelFrame" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture_filter = 1
+stretch = true
+
+[node name="World" type="SubViewport" parent="ModelFrame"]
+own_world_3d = true
+transparent_bg = true
+size = Vector2i(1280, 704)
+render_target_update_mode = 4
+
+[node name="TowerPivot" type="Node3D" parent="ModelFrame/World"]
+
+[node name="Building" parent="ModelFrame/World/TowerPivot" instance=ExtResource("3")]
+
+[node name="Doors" type="Node3D" parent="ModelFrame/World/TowerPivot"]
+
+[node name="GalleryLight" type="OmniLight3D" parent="ModelFrame/World"]
+light_energy = 0.62
+omni_range = 2.3
+omni_attenuation = 1.3
+
+[node name="Camera" type="Camera3D" parent="ModelFrame/World"]
+projection = 1
+size = 2.16
+current = true
+near = 0.05
+far = 30.0
+
+[node name="Key" type="DirectionalLight3D" parent="ModelFrame/World/Camera"]
+rotation = Vector3(-0.47, -0.41, 0.0)
+
+[node name="ScreenPost" type="MeshInstance3D" parent="ModelFrame/World/Camera"]
+mesh = SubResource("Quad")
+material_override = SubResource("Post")
+extra_cull_margin = 16384.0
+cast_shadow = 0
+gi_mode = 0
+
+[node name="DoorTargets" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Marks" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Notice" type="Label" parent="."]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -80.0
+offset_bottom = -44.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.84, 0.65, 1)
+theme_override_colors/font_shadow_color = Color(0.02, 0.03, 0.04, 1)
+horizontal_alignment = 1

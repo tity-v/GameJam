@@ -42,7 +42,15 @@ func run() -> void:
 		quit(1)
 		return
 	current_scene.complete()
-	if not check(await arrives_at(EPILOGUE), "第四章通关后接入终章"):
+	await frames(5)
+	if not check(session.flow.page == "levels" and session.view._floor == session.flow.chapter_count()
+			and session.view._doors.size() == 1, "第四章通关后转回第一面结局入口"):
+		quit(1)
+		return
+	check(not session.view._can_show(session.view._floor + 1)
+		and session.view._can_show(session.view._floor - 1), "结局入口只可往回转")
+	session.view._doors[0].pressed.emit()
+	if not check(await arrives_at(EPILOGUE), "点击高楼黑门载入终章"):
 		quit(1)
 		return
 	await touch_final_door()
@@ -51,7 +59,7 @@ func run() -> void:
 		quit(1)
 		return
 	check(session.flow.page == "game", "关闭 CG 前等待结算")
-	await frames(210)
+	await create_timer(2.35).timeout
 	var illustration := cg.get_node("Root/Cg") as TextureRect
 	check(illustration.texture != null and float(illustration.material.get_shader_parameter("fade")) >= 0.99, "结局图片完成淡入")
 	press_key(KEY_ESCAPE)

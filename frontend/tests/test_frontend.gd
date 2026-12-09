@@ -69,6 +69,7 @@ func run() -> void:
 
 	catalog.levels = levels
 	catalog.preview_unlock = false
+	catalog.unlock_all_rooms = false
 	session.catalog = catalog
 	store.directory = "res://build/frontend-test-%s" % Time.get_ticks_usec()
 	session.store = store
@@ -77,6 +78,13 @@ func run() -> void:
 
 	expect(session.flow.page == "home" and session.flow.continue_index() == -1, "首次启动不显示继续")
 	expect(not session.flow.unlock_all, "目录默认不跳过解锁")
+	await command("new_game")
+	expect(session.flow.page == "game" and session.flow.current == 0, "新游戏直接进入第一关")
+	await escape()
+	await command("home")
+	expect(session.dialog.visible, "退出首关前保留确认")
+	session.dialog.hide()
+	await command("leave_home")
 	await command("levels")
 	expect(session.page_model().cards.size() == 4, "选章显示四章")
 	expect(session.page_model().cards[1].disabled, "第二章初始锁定")
@@ -89,7 +97,7 @@ func run() -> void:
 	expect(session.page_model().cards[1].disabled, "第二间未完成前锁定")
 	expect(session.page_model().cards[0].text == "测试关 1\n可进入", "章内卡片显示房间名和状态")
 	await escape()
-	expect(session.flow.page == "levels", "Esc 从关卡列表回章节列表")
+	expect(session.flow.page == "home", "Esc 从高楼选关返回主菜单")
 	await command("chapter", 0)
 	await command("choose", 0)
 	expect(session.flow.page == "game" and current_scene.scene_file_path == ROOM, "正常进入真实关卡")
@@ -140,11 +148,13 @@ func run() -> void:
 		expect(session.flow.current == index, "顺序进入第 %s 关" % (index + 1))
 		current_scene.complete()
 		await frames()
-		expect(not current_scene.get_node("UI/Win").visible, "旧结算被隐藏")
+		var legacy_win := current_scene.get_node_or_null("UI/Win") as CanvasItem
+		expect(legacy_win == null or not legacy_win.visible, "旧结算被隐藏")
 		expect(session.flow.completed.size() == index + 1, "进度记录一次")
 		if index < 19 and (index + 1) % 5 == 0:
-			expect(session.flow.page == "result" and session.flow.playable(index + 1), "完成后解锁下一关")
-			await command("next")
+			expect(session.flow.page == "levels" and session.flow.chapter == session.flow.chapter_of(index + 1)
+				and session.flow.playable(index + 1), "章末过场落到下一章的高楼面")
+			await command("choose", index + 1)
 	expect(session.flow.page == "finished", "第 20 关显示全部通关")
 	await command("levels")
 	expect(session.flow.page == "levels" and not paused and session.flow.current == -1, "结算可返回选关")
