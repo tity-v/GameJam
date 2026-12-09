@@ -42,8 +42,9 @@ func _process(delta: float) -> void:
 	view_camera.global_position = _clamp_to_bounds(view_camera.global_position + direction * VIEW_SPEED * delta)
 
 func _input(event: InputEvent) -> void:
-	if _intro_locked():
-		# 第四章开场序列期间，P 与 ESC 都不许打断。
+	var in_transition := get_tree().has_group(&"scene_transition") or get_tree().has_group(&"room_entrance")
+	if _intro_locked() or (in_transition and not active):
+		# 转场和开场演出期间，P 与 ESC 都不许打断。
 		if event.is_action_pressed("pause") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_P):
 			get_viewport().set_input_as_handled()
 			return

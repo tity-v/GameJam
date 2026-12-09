@@ -194,19 +194,21 @@ func _watch_scene() -> void:
 	var story := STORY_DIR + key + ".json"
 	if not FileAccess.file_exists(story) or _has_seen_story(story):
 		return
-	if story == FIRST_ROOM_STORY:
+	var use_first_room_fade := story == FIRST_ROOM_STORY and not scene.has_meta(&"frontend_entry_reveal")
+	if use_first_room_fade:
 		_create_first_room_entry_overlay()
 	print("[Dialogue] 安排开场: " + story)
-	_play_when_settled(story, scene)
+	_play_when_settled(story, scene, use_first_room_fade)
 
-func _play_when_settled(story: String, expected_scene: Node) -> void:
-	# 换场回调发生在黑幕中途，要等时钟和揭幕全部结束后才播放。
+func _play_when_settled(story: String, expected_scene: Node, use_first_room_fade: bool) -> void:
+	# 黑幕、滑动和走路开场结束后再播放。
 	await get_tree().process_frame
 	while is_instance_valid(expected_scene) and get_tree().current_scene == expected_scene:
 		var frontend := get_tree().get_first_node_in_group("frontend")
 		var frontend_busy: bool = frontend != null and (frontend.switching or frontend.intro_locked)
-		if not get_tree().has_group("scene_transition") and not frontend_busy and not get_tree().paused:
-			if story == FIRST_ROOM_STORY:
+		if (not get_tree().has_group(&"scene_transition") and not get_tree().has_group(&"room_entrance")
+				and not frontend_busy and not get_tree().paused):
+			if use_first_room_fade:
 				await _play_first_room_entry()
 			play_file(story)
 			return

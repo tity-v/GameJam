@@ -5,7 +5,7 @@
 | 游戏内文件 | 原声与作者 |
 | --- | --- |
 | `morning_birds.ogg` | SamsterBirdies，[Birds singing, Dawn chorus](https://freesound.org/people/SamsterBirdies/sounds/578523/) |
-| `deep_space.ogg` | bassimat，[Ethereal Ambient Soundscape with Shimmering Drones and Pads](https://freesound.org/people/bassimat/sounds/883279/) |
+| `space_white_noise.ogg` | AudioLab.tools，[Stereo White Noise](https://freesound.org/people/AudioLab.tools/sounds/882003/) |
 | `cassette_hiss.ogg` | Robo9418，[Cassette Tape Hiss](https://freesound.org/people/Robo9418/sounds/871027/) |
 | `dry_grass.ogg` | flumpytripod，[Dry Grasses in Wind](https://freesound.org/people/flumpytripod/sounds/845415/) |
 

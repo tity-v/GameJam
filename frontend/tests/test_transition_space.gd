@@ -98,16 +98,18 @@ func run() -> void:
 	check(session.transition_kind(0, 6) == "cut", "越过多间 = 切黑")
 
 	# 目录里写 "link": "cut" 可以强制切断
-	session.flow.levels[1]["link"] = "cut"
-	check(session.transition_kind(1, 2) == "cut", "目录 link=cut 覆盖自动推断")
-	session.flow.levels[1].erase("link")
-	check(session.transition_kind(1, 2) == "slide", "去掉 link 后恢复滑动")
+	session.flow.levels[2]["link"] = "cut"
+	check(session.transition_kind(2, 3) == "cut", "目录 link=cut 覆盖自动推断")
+	session.flow.levels[2].erase("link")
+	check(session.transition_kind(2, 3) == "slide", "同曲去掉 link 后恢复滑动")
+	check(session.transition_kind(1, 2) == "cut", "同章更换配乐时走黑幕")
 
 	check(is_equal_approx(session.SLIDE_TIME, 0.24), "滑动 0.24s")
 	check(is_equal_approx(session.CUT_FADE, 0.10), "切黑半程 0.10s")
 	check(session.transition_plan(0, 1).kind == "slide", "plan 同章为 slide")
 	check(session.transition_plan(4, 5).kind == "cut", "plan 跨章为 cut")
-	check(is_equal_approx(float(session.transition_plan(4, 5).time), 0.20), "plan 切黑总时长 0.20s")
+	check(is_equal_approx(float(session.transition_plan(2, 2).time), 0.20), "单关重试使用原黑幕节奏")
+	check(is_equal_approx(float(session.transition_plan(4, 5).time), 0.48), "换曲全黑多停 0.28s")
 	session.free()
 
 	# 4) 玩家侧：转场锁必须能自动解除，否则 0.24s 会变成永久不能动

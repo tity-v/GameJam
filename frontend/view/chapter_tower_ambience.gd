@@ -2,12 +2,12 @@ extends Node
 
 const STREAMS := [
 	preload("res://assets/audio/ambience/chapter_select/morning_birds.ogg"),
-	preload("res://assets/audio/ambience/chapter_select/deep_space.ogg"),
+	preload("res://assets/audio/ambience/chapter_select/space_white_noise.ogg"),
 	preload("res://assets/audio/ambience/chapter_select/cassette_hiss.ogg"),
 	preload("res://assets/audio/ambience/chapter_select/dry_grass.ogg"),
 	preload("res://assets/audio/ambience/wind_loop.wav"),
 ]
-const FACE_DB := [-12.5, -13.5, -17.5, -13.5, -20.5]
+const FACE_DB := [-15.5, -16.5, -20.5, -16.5, -23.5]
 const SILENT := 0.0001
 
 var _players: Array[AudioStreamPlayer] = []

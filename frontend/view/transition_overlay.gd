@@ -133,7 +133,8 @@ func play_iris(
 	to_uv_cb: Callable,
 	tint := Color("#a5c9c3"),
 	reduced_motion := false,
-	mask_color := INK_BG
+	mask_color := INK_BG,
+	closed_hold := 0.0
 ) -> void:
 	if _running:
 		return
@@ -156,6 +157,8 @@ func play_iris(
 		swap_cb.call()
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if closed_hold > 0.0:
+		await get_tree().create_timer(closed_hold).timeout
 	var open_uv := from_uv
 	if to_uv_cb.is_valid():
 		var resolved = to_uv_cb.call()
@@ -178,7 +181,8 @@ func play_clock_turn(
 	to_hour: float,
 	title_text: String,
 	tint := Color("#e8c391"),
-	reduced_motion := false
+	reduced_motion := false,
+	closed_hold := 0.0
 ) -> void:
 	if _running:
 		return
@@ -217,7 +221,7 @@ func play_clock_turn(
 	if swap_cb.is_valid():
 		swap_cb.call()
 
-	await get_tree().create_timer(pre_hold_t, true).timeout
+	await get_tree().create_timer(pre_hold_t + closed_hold).timeout
 
 	var tw_turn := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
 	tw_turn.tween_method(func(p: float):

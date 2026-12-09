@@ -2,6 +2,7 @@
 extends "res://graybox/glue/platform.gd"
 
 const Switch = preload("res://graybox/glue/component_echo.gd")
+const Bounds = preload("res://scripts/actor_bounds.gd")
 enum Phase { PARKED, RISING, TOP_WAIT, FALLING, BOTTOM_WAIT }
 
 ## 与门的多个压板一致，所有已连开关同时激活时运行。
@@ -62,7 +63,7 @@ func _physics_process(delta: float) -> void:
 	match phase:
 		Phase.PARKED:
 			_wait = _wait + delta if powered else 0.0
-			var effective_delay := minf(departure_delay, 0.35) if _has_player_aboard() else departure_delay
+			var effective_delay := minf(departure_delay, 0.35) if _has_rider_aboard() else departure_delay
 			if powered and _wait >= effective_delay:
 				_wait = 0.0
 				phase = Phase.RISING
@@ -107,13 +108,10 @@ func _rider_motion_limit(motion: Vector2) -> float:
 	var collision := $Collision as CollisionShape2D
 	var platform_rect := collision.global_transform * Rect2(-collision.shape.size * 0.5, collision.shape.size)
 	var limit := 1.0
-	for actor in get_tree().get_nodes_in_group("player"):
-		if actor.is_dead:
+	for actor in Bounds.actors(get_tree()):
+		if not Bounds.available(actor):
 			continue
-		var hit := actor.get_node_or_null("Collision") as CollisionShape2D
-		if hit == null or not hit.shape is RectangleShape2D:
-			continue
-		var body := hit.global_transform * Rect2(-hit.shape.size * 0.5, hit.shape.size)
+		var body := Bounds.rect(actor)
 		if body.end.x <= platform_rect.position.x or body.position.x >= platform_rect.end.x:
 			continue
 		var riding := motion.y < 0.0 and absf(body.end.y - platform_rect.position.y) < 6.0
@@ -121,12 +119,11 @@ func _rider_motion_limit(motion: Vector2) -> float:
 		if not riding and not underneath:
 			continue
 		var probe := RectangleShape2D.new()
-		probe.size = Vector2(maxf(4.0, hit.shape.size.x - 2.0), maxf(4.0, hit.shape.size.y - 2.0))
-		var probe_xform := hit.global_transform
-		probe_xform.origin.y += -0.5 if riding else 0.5
+		probe.size = (body.size - Vector2(2.0, 2.0)).max(Vector2(4.0, 4.0))
+		var probe_center := body.get_center() + Vector2(0, -0.5 if riding else 0.5)
 		var query := PhysicsShapeQueryParameters2D.new()
 		query.shape = probe
-		query.transform = probe_xform
+		query.transform = Transform2D(0.0, probe_center)
 		query.motion = motion
 		query.collision_mask = 1
 		query.exclude = [get_rid(), actor.get_rid()]
@@ -146,19 +143,16 @@ func _triggers_active() -> bool:
 			return false
 	return true
 
-## 本体已站在升降台上时缩短发车前摇，免去干等。
-func _has_player_aboard() -> bool:
+## 主角或虚影站在升降台上时缩短发车等待。
+func _has_rider_aboard() -> bool:
 	var collision := get_node_or_null("Collision") as CollisionShape2D
 	if collision == null or not collision.shape is RectangleShape2D:
 		return false
 	var platform_rect := collision.global_transform * Rect2(-collision.shape.size * 0.5, collision.shape.size)
-	for actor in get_tree().get_nodes_in_group("player"):
-		if actor.is_dead:
+	for actor in Bounds.actors(get_tree()):
+		if not Bounds.available(actor):
 			continue
-		var hit := actor.get_node_or_null("Collision") as CollisionShape2D
-		if hit == null or not hit.shape is RectangleShape2D:
-			continue
-		var body := hit.global_transform * Rect2(-hit.shape.size * 0.5, hit.shape.size)
+		var body := Bounds.rect(actor)
 		if body.end.x > platform_rect.position.x and body.position.x < platform_rect.end.x and absf(body.end.y - platform_rect.position.y) < 6.0:
 			return true
 	return false
