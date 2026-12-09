@@ -7,6 +7,8 @@ const DEFAULT_CATALOG = preload("res://frontend/db/catalog.tres")
 const THEME = preload("res://frontend/db/pixel_theme.tres")
 const TransitionOverlay = preload("res://frontend/view/transition_overlay.gd")
 const ConfirmDialogView = preload("res://frontend/view/confirm_dialog.gd")
+const ChapterTower = preload("res://frontend/view/chapter_tower.gd")
+const TowerAmbience = preload("res://frontend/view/chapter_tower_ambience.gd")
 ## 转场时长。0.24s 是实测「被读成有意设计」的下限（<0.15s 等于没发生）。
 const SLIDE_TIME := 0.24
 ## 切黑半程时长：黑出 0.10 + 黑入 0.10。
@@ -21,8 +23,8 @@ const CHAPTER_TINTS := [Color("#9fd4cb"), Color("#86c9f5"), Color("#eab870"), Co
 const CHAPTER_HOURS := [9.0, 22.0, 2.0, 4.5]
 const PAGES := {
 	"home": preload("res://frontend/view/home.tscn"),
-	"levels": preload("res://frontend/view/levels.tscn"),
-	"chapter": preload("res://frontend/view/chapter.tscn"),
+	"levels": preload("res://frontend/view/chapter_tower.tscn"),
+	"chapter": preload("res://frontend/view/chapter_tower.tscn"),
 	"pause": preload("res://frontend/view/pause.tscn"),
 	"settings": preload("res://frontend/view/settings.tscn"),
 	"result": preload("res://frontend/view/result.tscn"),
@@ -58,6 +60,7 @@ var owns_pause := false
 ## 玩家解除不掉，序列播完由 HUD 调 lock_intro(false) 放行。
 var intro_locked := false
 var _intro_paused := false
+var _tower_ambience: TowerAmbience
 
 func start(_entry: Node) -> void:
 	name = "Frontend"
@@ -67,7 +70,7 @@ func start(_entry: Node) -> void:
 	copy = preload("res://frontend/db/copy.tres").strings
 	if not flow.setup(catalog.levels):
 		notice = tr_copy("catalog_failed")
-	flow.unlock_all = catalog.preview_unlock
+	flow.unlock_all = catalog.preview_unlock or catalog.unlock_all_rooms
 	read_progress()
 	read_settings()
 	legacy_pause = get_node_or_null(catalog.legacy_pause)
@@ -85,6 +88,8 @@ func start(_entry: Node) -> void:
 	dialog.confirmed.connect(func(): request(dialog_command))
 	dialog.visibility_changed.connect(restore_dialog_focus)
 	add_child(dialog)
+	_tower_ambience = TowerAmbience.new()
+	add_child(_tower_ambience)
 	redraw()
 
 func _exit_tree() -> void:
@@ -133,7 +138,9 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed(catalog.pause_action):
 			get_viewport().set_input_as_handled()
 		return
-	if switching or dialog == null or dialog.visible or not event.is_action_pressed(catalog.pause_action):
+	var tower_covered := flow.page in ["levels", "chapter"] and get_tree().has_group(&"scene_transition")
+	if (switching or dialog == null or dialog.visible or tower_covered
+			or not event.is_action_pressed(catalog.pause_action)):
 		return
 	if flow.page in ["game", "pause", "levels", "chapter", "settings", "result", "finished"]:
 		get_viewport().set_input_as_handled()
@@ -161,15 +168,17 @@ func _process(_delta: float) -> void:
 		# 试玩模式（catalog.preview_unlock）下不写正式存档。
 		# 这些房间是原型，通关记录会污染正式流程的解锁顺序，也会在章内列表里
 		# 挂上「已完成」——那不是真的做完了，只是有人试玩了一遍。
-		if not flow.unlock_all:
+		if not catalog.preview_unlock:
 			flow.mark_complete()
 			save_progress()
-		if flow.current == flow.levels.size() - 1 and _should_enter_epilogue():
-			launch_epilogue()
-			if switching or in_epilogue:
-				return
+		if flow.current == flow.levels.size() - 1 and _ending_face_available():
+			_finish_chapter(flow.levels.size())
+			return
 		var following := flow.current + 1
-		if flow.playable(following) and flow.chapter_of(following) == flow.chapter_of(flow.current):
+		if flow.playable(following) and flow.chapter_of(following) != flow.chapter_of(flow.current):
+			_finish_chapter(following)
+			return
+		if flow.playable(following):
 			var force_clock := _should_clock_turn(flow.current, following)
 			if not force_clock and DisplayServer.get_name() != "headless" and transition_kind(flow.current, following) == "slide":
 				slide_direction = slide_axis(flow.current)
@@ -180,7 +189,7 @@ func _process(_delta: float) -> void:
 			if switching:
 				return
 			outgoing_frame = null
-		if flow.unlock_all and flow.page == "game":
+		if catalog.preview_unlock and flow.page == "game":
 			flow.page = "finished" if flow.current == flow.levels.size() - 1 else "result"
 		redraw()
 	var commands := pending.duplicate()
@@ -207,9 +216,20 @@ func handle(command: String, value: Variant) -> void:
 				confirm("restart_prompt", "start_confirmed")
 			else:
 				launch(0)
-		"start_confirmed": launch(0, true)
-		"continue_game": launch(flow.continue_index())
+		"start_confirmed":
+			launch(0, true)
+		"continue_game":
+			var recent := flow.continue_index()
+			if recent == flow.levels.size() - 1 and _ending_face_available():
+				flow.chapter = flow.chapter_count()
+				set_page("levels")
+			else:
+				launch(recent)
 		"chapter": open_chapter(int(value))
+		"tower_face":
+			var chapter := int(value)
+			if flow.page in ["levels", "chapter"] and _tower_face_available(chapter):
+				flow.chapter = chapter
 		"choose": launch(int(value))
 		"next": launch(flow.current + 1)
 		"retry":
@@ -217,7 +237,9 @@ func handle(command: String, value: Variant) -> void:
 				launch_epilogue()
 			else:
 				launch(flow.current)
-		"epilogue": launch_epilogue()
+		"epilogue":
+			if flow.page not in ["levels", "chapter"] or _ending_face_available():
+				launch_epilogue()
 		"resume": set_page("game")
 		"open_settings":
 			flow.settings_parent = flow.page
@@ -244,12 +266,14 @@ func handle(command: String, value: Variant) -> void:
 		"levels", "home":
 			if flow.page == "pause":
 				confirm("leave_prompt", "leave_" + command)
+			elif command == "levels" and flow.page == "home":
+				_open_first_face()
 			else:
 				leave(command)
 		"leave_levels": leave("levels")
 		"leave_home": leave("home")
 		"leave_chapter":
-			flow.chapter = flow.chapter_of(maxi(flow.current, 0))
+			flow.chapter = flow.chapter_count() if in_epilogue and _ending_face_available() else flow.chapter_of(maxi(flow.current, 0))
 			leave("chapter")
 		"clear":
 			confirm("clear_prompt", "clear_confirmed")
@@ -299,8 +323,10 @@ func recover_components() -> void:
 
 func set_page(page: String) -> void:
 	var prev := flow.page
+	var from_home_to_tower := prev == "home" and page in ["levels", "chapter"]
+	var from_tower_to_home := prev in ["levels", "chapter"] and page == "home"
 	var use_iris := DisplayServer.get_name() != "headless" and prev != page \
-		and prev != "home" and page != "home" \
+		and (prev != "home" or from_home_to_tower) and (page != "home" or from_tower_to_home) \
 		and not (prev == "game" and page == "pause") \
 		and not (prev == "pause" and page == "game") \
 		and not (prev == "pause" and page == "settings") \
@@ -310,22 +336,27 @@ func set_page(page: String) -> void:
 		switching = true
 		var overlay := TransitionOverlay.new()
 		add_child(overlay)
+		overlay.tree_exited.connect(func(): switching = false, CONNECT_ONE_SHOT)
 		var tint := _chapter_tint(flow.chapter if flow.current < 0 else flow.chapter_of(flow.current))
 		overlay.play_iris(
 			Vector2(0.5, 0.5),
 			func():
-				switching = false
 				flow.page = page
 				apply_pause(page == "pause" or (page == "settings" and flow.settings_parent == "pause"))
 				redraw(),
 			func(): return Vector2(0.5, 0.5),
 			tint,
-			settings.reduced_motion
+			settings.reduced_motion,
+			Color.BLACK if from_home_to_tower or from_tower_to_home else TransitionOverlay.INK_BG
 		)
 		return
 	flow.page = page
 	apply_pause(page == "pause" or (page == "settings" and flow.settings_parent == "pause"))
 	redraw()
+
+func _open_first_face() -> void:
+	flow.chapter = 0
+	set_page("levels")
 
 ## 章节目录 → 该章的关卡列表。判据与目录卡片一致：没有可进入的房间就进不去，
 ## 否则一张 disabled 的卡片背后还藏着一条能走通的路（旧界面、脚本、手滑）。
@@ -387,7 +418,7 @@ func launch(index: int, clear_first := false, auto_advance := false) -> void:
 		return
 	var previous_page := flow.page
 	var from_index := flow.current
-	var use_clock := _should_clock_turn(from_index, index)
+	var use_clock := previous_page not in ["levels", "chapter"] and _should_clock_turn(from_index, index)
 	var kind := transition_kind(from_index, index) if auto_advance else "cut"
 	if kind == "slide" and not use_clock:
 		swap_room(room, index, clear_first, previous_page)
@@ -403,6 +434,7 @@ func swap_room(room: Node, index: int, clear_first: bool, previous_page: String)
 		return
 	if clear_first:
 		flow.clear_progress()
+		flow.chapter = flow.chapter_of(index)
 	target_index = index
 	switching = true
 
@@ -445,11 +477,54 @@ func _swap_to_blank(page: String) -> void:
 	apply_pause(false)
 	if get_tree().change_scene_to_node(blank) != OK:
 		blank.free()
-		apply_pause(previous_page == "pause")
-		show_notice("load_failed")
+		_room_swap_failed(previous_page)
 		return
 	target_page = page
 	switching = true
+
+func _finish_chapter(next_index: int) -> void:
+	var finale := not flow.exists_at(next_index)
+	var next_chapter := flow.chapter_count() if finale else flow.chapter_of(next_index)
+	if DisplayServer.get_name() == "headless":
+		flow.chapter = next_chapter
+		_swap_to_blank("levels")
+		return
+	switching = true
+	var completed_chapter := flow.chapter_of(flow.current)
+	var from_hour := _room_hour(flow.current)
+	var to_hour := 9.0 if finale else _room_hour(next_index)
+	if to_hour <= from_hour:
+		to_hour += 24.0
+	var overlay := TransitionOverlay.new()
+	add_child(overlay)
+	# 先从圆幕中露出刚通关的一面，等圆幕离场后再用楼体原有的转面动效。
+	overlay.tree_exited.connect(func():
+		if not switching and flow.page == "levels" and flow.chapter == completed_chapter and view is ChapterTower:
+			(view as ChapterTower).turn_to_chapter(next_chapter)
+	, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+	overlay.play_clock_turn(
+		_player_screen_uv(),
+		func():
+			flow.chapter = completed_chapter
+			_swap_to_blank("levels"),
+		func(): return Vector2(0.5, 0.5),
+		from_hour,
+		to_hour,
+		tr_copy("epilogue_title") if finale else tr_copy("chapter") % (next_chapter + 1),
+		Color("#c7dce9") if finale else _chapter_tint(next_chapter),
+		settings.reduced_motion
+	)
+
+func _ending_face_available() -> bool:
+	if not _should_enter_epilogue():
+		return false
+	var last := str(flow.levels.back().id)
+	return catalog.preview_unlock or flow.completed.has(last) or flow.skipped.has(last)
+
+func _tower_face_available(chapter: int) -> bool:
+	if chapter == flow.chapter_count():
+		return _ending_face_available()
+	return chapter >= 0 and chapter < flow.chapter_count() and int(flow.chapter_card(chapter).entry) >= 0
 
 func _should_enter_epilogue() -> bool:
 	var epi_path := str(catalog.get("epilogue_scene"))
@@ -483,11 +558,10 @@ func launch_epilogue() -> void:
 	switching = true
 	var mask := ColorRect.new()
 	mask.color = Color(EPILOGUE_MASK.r, EPILOGUE_MASK.g, EPILOGUE_MASK.b, 0.0)
-	mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mask.size = get_viewport().get_visible_rect().size
 	mask.z_index = 100
 	mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(mask)
+	mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mask.add_to_group("scene_transition")
 	var fade_in := 0.50 if settings.reduced_motion else EPILOGUE_FADE_IN
 	var hold_before := 0.45 if settings.reduced_motion else EPILOGUE_WHITE_HOLD_BEFORE
@@ -521,7 +595,7 @@ func scene_arrived() -> void:
 		return
 	switching = false
 	notice = ""
-	var remember_skip := _pending_skip_index >= 0 and not flow.unlock_all
+	var remember_skip: bool = _pending_skip_index >= 0 and not catalog.preview_unlock
 	if remember_skip:
 		flow.mark_skipped(_pending_skip_index)
 	_pending_skip_index = -1
@@ -529,6 +603,7 @@ func scene_arrived() -> void:
 		_target_epilogue = false
 		in_epilogue = true
 		flow.current = maxi(flow.levels.size() - 1, 0)
+		flow.chapter = flow.chapter_count()
 		flow.page = "game"
 		var epi_room := get_tree().current_scene
 		var epi_panel := epi_room.get_node_or_null(catalog.legacy_result_panel) as CanvasItem
@@ -789,6 +864,8 @@ func _sync_music() -> void:
 
 func redraw() -> void:
 	_sync_music()
+	if flow.page not in ["levels", "chapter"]:
+		_tower_ambience.fade_out()
 	if legacy_hud != null:
 		legacy_hud.visible = legacy_hud_visible and flow.current >= 0
 	if is_instance_valid(view):
@@ -801,6 +878,8 @@ func redraw() -> void:
 		return
 	view = PAGES[flow.page].instantiate()
 	view.requested.connect(request)
+	if view is ChapterTower:
+		(view as ChapterTower).ambience_blend_changed.connect(_tower_ambience.mix_faces)
 	add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if is_instance_valid(dialog):
@@ -811,7 +890,7 @@ func page_model() -> Dictionary:
 	var model := {"page": flow.page, "reduced_motion": settings.reduced_motion, "title": tr_copy(flow.page), "notice": notice}
 	if flow.page in ["levels", "chapter"]:
 		var recent := flow.continue_index()
-		var selected := flow.chapter if flow.page == "chapter" else 0
+		var selected := flow.chapter
 		var floors: Array[Dictionary] = []
 		for chapter in flow.chapter_count():
 			var rooms: Array[Dictionary] = []
@@ -825,6 +904,9 @@ func page_model() -> Dictionary:
 			floors.append({"name": tr_copy("chapter") % (chapter + 1), "rooms": rooms,
 				"progress": "%d/%d" % [chapter_data.count, indices.size()],
 				"locked": chapter_data.entry < 0, "locked_label": tr_copy("locked")})
+		if _ending_face_available():
+			floors.append({"locked": false, "name": tr_copy("epilogue_title"),
+				"rooms": [{"number": 1, "done": false, "disabled": false, "finale": true}]})
 		model.directory = floors
 		model.selected_floor = selected
 		model.recent_room = recent

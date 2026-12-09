@@ -15,6 +15,8 @@ extends Resource
 ## 试玩开关：为 true 时不看进度，所有已接入的房间都可直接进。
 ## 给「想直接跳到某一章某一关」用，会关掉顺序解锁这条主线，正式版本必须设回 false。
 @export var preview_unlock := false
+## 关卡直接开放时照常记录完成状态，并保留章末和终章的转场。
+@export var unlock_all_rooms := false
 @export var completion_property: StringName = &"won"
 @export var legacy_result_panel: NodePath = ^"UI/Win"
 @export var legacy_pause: NodePath = ^"/root/PauseMenu"

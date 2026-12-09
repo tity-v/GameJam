@@ -31,6 +31,7 @@ func run() -> void:
 	current_scene = shell
 	session = Session.new()
 	var catalog = session.catalog.duplicate(true)
+	catalog.unlock_all_rooms = false
 	session.catalog = catalog
 	session.store = store
 	root.add_child(session)
@@ -43,7 +44,7 @@ func run() -> void:
 	await frames(12)
 	check(not session.flow.unlock_all and session.view._doors.size() == 5
 		and not session.view._doors[0].disabled and session.view._doors[1].disabled
-		and session.view._floor_buttons[1].disabled, "新档只开放第一关，锁定的门仍显示在目录")
+		and not session.view._can_show(1), "新档只开放第一关，锁定的门仍显示在高楼")
 	session.handle("choose", 1)
 	check(current_scene == shell and session.flow.current == -1, "锁定关卡不能绕过目录直接进入")
 	session.handle("choose", 0)
