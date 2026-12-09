@@ -71,6 +71,9 @@ position = Vector2(320, 596)
 [node name="Player" parent="." index="6"]
 position = Vector2(48, 596)
 
+[node name="WalkEntrance" type="Marker2D" parent="."]
+position = Vector2(232, 596)
+
 [node name="Interior" parent="." index="10"]
 window = Rect2i(640, 32, 448, 160)
 vent = Vector2i(200, 128)

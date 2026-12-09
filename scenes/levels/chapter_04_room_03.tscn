@@ -163,6 +163,9 @@ position = Vector2(184, 584)
 [node name="Player" parent="." unique_id=1380194926 instance=ExtResource("18_s4x1x")]
 position = Vector2(184, 584)
 
+[node name="WalkEntrance" type="Marker2D" parent="."]
+position = Vector2(96, 596)
+
 [node name="EchoManager" type="Node2D" parent="." unique_id=1755294372 groups=["echo_manager", "graybox_trail_adapter"]]
 script = ExtResource("20_v3wgq")
 room_echo_limit = 2

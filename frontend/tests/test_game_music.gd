@@ -84,22 +84,26 @@ func run() -> void:
 	expect(music.track_switches() > before, "跨章确实切轨")
 	expect(not music.is_switching(), "淡变在设定时长内收完")
 
-	# 第三章前两关仍使用章节原曲。
+	# 第三章前两关使用 Dark Forest Theme。
 	music.sync("game", 2, true, 10)
 	await frames(72)
-	expect(music.current_track() == "chapter_3", "全局第 11 关播放第三章原曲")
+	expect(music.current_track() == "level_13_15", "全局第 11 关播放 Dark Forest Theme")
+	var level_11_switches: int = music.track_switches()
+	music.sync("game", 2, true, 11)
+	await frames(72)
+	expect(music.track_switches() == level_11_switches, "第 11、12 关使用同一首曲子")
 
-	# 全局第 13、14、15 关共用 Dark Forest Theme。
+	# 全局第 13、14、15 关共用 A Kind Of Hope。
 	music.sync("game", 2, true, 12)
 	await frames(72)
-	expect(music.current_track() == "level_13_15", "全局第 13 关播放 Dark Forest Theme")
+	expect(music.current_track() == "chapter_3", "全局第 13 关播放 A Kind Of Hope")
 	var level_13_switches: int = music.track_switches()
 	music.sync("game", 2, true, 13)
 	await frames(72)
-	expect(music.current_track() == "level_13_15", "全局第 14 关继续播放 Dark Forest Theme")
+	expect(music.current_track() == "chapter_3", "全局第 14 关继续播放 A Kind Of Hope")
 	music.sync("game", 2, true, 14)
 	await frames(72)
-	expect(music.current_track() == "level_13_15", "全局第 15 关继续播放 Dark Forest Theme")
+	expect(music.current_track() == "chapter_3", "全局第 15 关继续播放 A Kind Of Hope")
 	expect(music.track_switches() == level_13_switches, "第 13–15 关之间不重启新增曲")
 
 	# 全局第 16、17 关共用 Cinematic Calm。

@@ -4,6 +4,7 @@ extends SceneTree
 
 const TEMPLATE = preload("res://graybox/base_level.tscn")
 const BOX = preload("res://graybox/box.tscn")
+const BOUNDS = preload("res://scripts/actor_bounds.gd")
 
 var failed := false
 
@@ -165,6 +166,33 @@ func run() -> void:
 	crate.linear_velocity = Vector2.ZERO
 	await settle(30)
 	check(east_plate.active, "箱子落上 KE 压板触发")
+
+	crate.teleport_to(arrival.global_position)
+	await settle(8)
+	check(not east_plate.active, "箱子离开 KE 后压板松开")
+	var body := BOUNDS.rect(player)
+	var bottom_offset := Vector2(body.get_center().x, body.end.y) - player.global_position
+	var plate_top: Vector2 = east_plate.to_global(Vector2(east_plate.block_size.x / 2, 0.0))
+	player.global_position = plate_top - bottom_offset - Vector2(0, 20)
+	player.velocity = Vector2.ZERO
+	await settle(26)
+	check(player.is_on_floor() and not player.is_dead and east_plate.active, "主角落在 KE 后触发压板")
+
+	var origin := player.global_position
+	var motion: PackedFloat32Array = player.capture_motion()
+	player.reset_to_spawn()
+	await settle(4)
+	check(not east_plate.active, "主角离开 KE 后压板松开")
+	var manager := room.get_node("EchoManager")
+	var echo := preload("res://scenes/echo/echo.tscn").instantiate()
+	var actions := PackedVector2Array()
+	actions.resize(30)
+	manager.add_child(echo)
+	echo.setup_actions(actions, origin, Vector2.ZERO, player, motion)
+	echo.reset()
+	manager._echoes.append(echo)
+	await settle(6)
+	check(east_plate.active, "虚影站在 KE 时也能触发压板")
 
 	print("BOX_FEEL_RESULT=", "FAIL" if failed else "PASS")
 	quit(1 if failed else 0)

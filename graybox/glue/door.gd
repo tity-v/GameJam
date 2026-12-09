@@ -61,15 +61,15 @@ func _physics_process(delta: float) -> void:
 			break
 	var desired_open := not initially_open if satisfied else initially_open
 	if opened != desired_open:
-		if not desired_open and _player_in_doorway():
+		if not desired_open and _doorway_occupied():
 			return
 		_apply_open(desired_open)
 
 
 ## 关门前检查门洞中的有效角色和箱子，等门洞腾空后再关闭。
-func _player_in_doorway() -> bool:
+func _doorway_occupied() -> bool:
 	var area := global_transform * Rect2(Vector2.ZERO, block_size)
-	for actor in get_tree().get_nodes_in_group("player"):
+	for actor in Bounds.actors(get_tree()):
 		if Bounds.available(actor) and area.intersects(Bounds.rect(actor)):
 			return true
 	for box in get_tree().get_nodes_in_group("graybox_box"):

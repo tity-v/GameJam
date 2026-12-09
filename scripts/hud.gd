@@ -255,6 +255,8 @@ func _phase_scale() -> float:
 
 
 func _is_transition_active() -> bool:
+	if get_tree().has_group(&"room_entrance"):
+		return true
 	var frontend := _frontend()
 	if frontend == null:
 		return false

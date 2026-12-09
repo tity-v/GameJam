@@ -110,6 +110,13 @@ var _ramp_on := false
 ## 这 0.24s 里按着方向键能跑 65px，画面露出来时人就偏出出生点了。
 var input_locked := false
 var _lock_left := 0.0
+const ENTRANCE_BEAT := 0.22
+const ENTRANCE_SPEED := 112.0
+var entrance_walk_direction := 0.0
+var _entrance_axis := 0.0
+var _entrance_delay := 0.0
+var _entrance_time := 0.0
+var _entrance_reveal: Callable
 
 
 func _ready() -> void:
@@ -155,8 +162,46 @@ func lock_input(seconds: float) -> void:
 	input_locked = true
 	_lock_left = seconds
 
+## 演出只代替方向输入，移动、落地和脚步仍由角色物理处理。
+func play_entrance_walk(entrance: Vector2, on_reveal: Callable) -> void:
+	global_position = entrance
+	velocity = Vector2.ZERO
+	input_locked = true
+	_lock_left = 0.0
+	_entrance_axis = signf(respawn_position.x - entrance.x)
+	_entrance_delay = ENTRANCE_BEAT
+	_entrance_time = 0.0
+	_entrance_reveal = on_reveal
+	add_to_group(&"room_entrance")
+
+
+func _tick_entrance_walk(delta: float) -> void:
+	if get_tree().has_group(&"scene_transition"):
+		return
+	_entrance_delay -= delta
+	if _entrance_delay > 0.0:
+		return
+	_entrance_time += delta
+	var remaining := maxf(0.0, (respawn_position.x - global_position.x) * _entrance_axis)
+	var speed := minf(ENTRANCE_SPEED, remaining * 16.0)
+	move_with_input(delta, _entrance_axis * speed / maxf(max_speed, 1.0), false, false, 0, remaining)
+	entrance_walk_direction = _entrance_axis if absf(get_position_delta().x) > 0.01 else 0.0
+	if entrance_walk_direction != 0.0 and _entrance_reveal.is_valid():
+		_entrance_reveal.call()
+		_entrance_reveal = Callable()
+	if absf(global_position.x - respawn_position.x) <= 0.5 or _entrance_time >= 3.0:
+		entrance_walk_direction = 0.0
+		_entrance_axis = 0.0
+		_entrance_reveal = Callable()
+		velocity.x = 0.0
+		remove_from_group(&"room_entrance")
+		lock_input(0.0)
+
 
 func _physics_process(delta: float) -> void:
+	if _entrance_axis != 0.0:
+		_tick_entrance_walk(delta)
+		return
 	if _lock_left > 0.0:
 		_lock_left = maxf(0.0, _lock_left - delta)
 		if _lock_left <= 0.0:
@@ -186,7 +231,7 @@ func _physics_process(delta: float) -> void:
 
 var fall_apex := INF
 
-func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_released: bool, climb_flags := 0) -> void:
+func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_released: bool, climb_flags := 0, horizontal_limit := INF) -> void:
 	_ladder_regrab_cooldown = maxf(0.0, _ladder_regrab_cooldown - delta)
 	if climbing and jump_pressed:
 		_ladder_regrab_cooldown = 0.18
@@ -262,6 +307,8 @@ func move_with_input(delta: float, axis: float, jump_pressed: bool, jump_release
 						break
 				if nudged:
 					break
+	var speed_limit := horizontal_limit / delta
+	velocity.x = clampf(velocity.x, -speed_limit, speed_limit)
 	move_and_slide()
 	if is_on_floor():
 		_ladder_dropping = false
@@ -528,7 +575,7 @@ func _refresh_support() -> void:
 
 ## 死亡：立刻停掉输入，之后只受重力与摩擦影响（原版行为），并淡出、画叉。
 func die(voluntary := false) -> void:
-	if is_dead:
+	if is_dead or _entrance_axis != 0.0:
 		return
 	is_dead = true
 	_death_time = 0.0

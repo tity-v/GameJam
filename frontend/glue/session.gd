@@ -9,10 +9,14 @@ const TransitionOverlay = preload("res://frontend/view/transition_overlay.gd")
 const ConfirmDialogView = preload("res://frontend/view/confirm_dialog.gd")
 const ChapterTower = preload("res://frontend/view/chapter_tower.gd")
 const TowerAmbience = preload("res://frontend/view/chapter_tower_ambience.gd")
+const GameMusicScript = preload("res://scripts/game_music.gd")
+const PlayerScript = preload("res://scripts/player.gd")
 ## 转场时长。0.24s 是实测「被读成有意设计」的下限（<0.15s 等于没发生）。
 const SLIDE_TIME := 0.24
 ## 切黑半程时长：黑出 0.10 + 黑入 0.10。
 const CUT_FADE := 0.10
+const MUSIC_BLACK_HOLD := 0.28
+const MUSIC_BLACK_HOLD_REDUCED := 0.16
 const CUT_MASK := Color(0.043, 0.055, 0.078, 1.0)
 const EPILOGUE_MASK := Color(0.95, 0.97, 0.99, 1.0)
 const EPILOGUE_FADE_IN := 0.90
@@ -126,10 +130,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if get_node("/root/ObservationPause").active:
 		return
+	var in_transition := get_tree().has_group(&"scene_transition") or get_tree().has_group(&"room_entrance")
 	# 临时调试快捷键：在任意关卡中按 F10，直接进入终章场景。
 	if event is InputEventKey and event.pressed and not event.echo \
 			and event.physical_keycode == KEY_F10 \
-			and not switching and flow.page == "game" and not in_epilogue:
+			and not switching and not in_transition and flow.page == "game" and not in_epilogue:
 		launch_epilogue()
 		get_viewport().set_input_as_handled()
 		return
@@ -138,8 +143,7 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed(catalog.pause_action):
 			get_viewport().set_input_as_handled()
 		return
-	var tower_covered := flow.page in ["levels", "chapter"] and get_tree().has_group(&"scene_transition")
-	if (switching or dialog == null or dialog.visible or tower_covered
+	if (switching or dialog == null or dialog.visible or in_transition
 			or not event.is_action_pressed(catalog.pause_action)):
 		return
 	if flow.page in ["game", "pause", "levels", "chapter", "settings", "result", "finished"]:
@@ -215,9 +219,9 @@ func handle(command: String, value: Variant) -> void:
 			elif flow.recent != "" or not flow.completed.is_empty() or not flow.skipped.is_empty() or not flow.seen_dialogues.is_empty():
 				confirm("restart_prompt", "start_confirmed")
 			else:
-				launch(0)
+				launch(0, false, false, true)
 		"start_confirmed":
-			launch(0, true)
+			launch(0, true, false, true)
 		"continue_game":
 			var recent := flow.continue_index()
 			if recent == flow.levels.size() - 1 and _ending_face_available():
@@ -398,7 +402,7 @@ func restore_dialog_focus() -> void:
 ## `auto_advance` 只有「刚打完一间、顺序进下一间」这一条路会传 true。
 ## 其余入口（选关、重试、章节跳转、继续游戏）一律切黑——它们没有「空间连续」可言，
 ## 硬套滑动会变成「从右边走出去却从中间冒出来」，玩家会读成 bug。
-func launch(index: int, clear_first := false, auto_advance := false) -> void:
+func launch(index: int, clear_first := false, auto_advance := false, new_game := false) -> void:
 	in_epilogue = false
 	_target_epilogue = false
 	var skipping_to_next := _pending_skip_index >= 0 and index == _pending_skip_index + 1 and flow.available(index)
@@ -423,7 +427,7 @@ func launch(index: int, clear_first := false, auto_advance := false) -> void:
 	if kind == "slide" and not use_clock:
 		swap_room(room, index, clear_first, previous_page)
 	else:
-		cut_into_room(room, index, clear_first, previous_page, from_index, use_clock)
+		cut_into_room(room, index, clear_first, previous_page, from_index, use_clock, new_game)
 
 ## 真正换场景。解暂停放在这里，切黑的那 0.20s 里旧房间仍保持暂停/静止。
 func swap_room(room: Node, index: int, clear_first: bool, previous_page: String) -> void:
@@ -512,7 +516,8 @@ func _finish_chapter(next_index: int) -> void:
 		to_hour,
 		tr_copy("epilogue_title") if finale else tr_copy("chapter") % (next_chapter + 1),
 		Color("#c7dce9") if finale else _chapter_tint(next_chapter),
-		settings.reduced_motion
+		settings.reduced_motion,
+		_music_black_duration()
 	)
 
 func _ending_face_available() -> bool:
@@ -624,6 +629,7 @@ func scene_arrived() -> void:
 		_arrival_lock = 0.0
 		if outgoing_frame != null:
 			slide_into_room()
+		_stage_room_entrance(room)
 		target_index = -1
 		save_progress()
 	else:
@@ -633,15 +639,18 @@ func scene_arrived() -> void:
 		target_page = ""
 	redraw()
 
-## 跨章与第 4 章走时钟过场，其余非主界面切关走圆圈遮罩；无头模式直接切。
-func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: String, from_index := -1, use_clock := false) -> void:
+## 时钟和普通切黑共用换曲停留时长。新游戏也使用圆幕。
+func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: String, from_index := -1, use_clock := false, new_game := false) -> void:
 	if DisplayServer.get_name() == "headless":
 		swap_room(room, index, clear_first, previous_page)
 		return
+	if new_game:
+		room.set_meta(&"frontend_entry_reveal", true)
 	switching = true
 	var from_uv := _player_screen_uv() if previous_page == "game" else Vector2(0.5, 0.5)
 	var to_chapter := flow.chapter_of(index)
 	var tint := _chapter_tint(to_chapter)
+	var black_hold := _music_black_duration() if _music_changes(from_index, index) else 0.0
 	if use_clock:
 		var from_hour := _room_hour(from_index) if from_index >= 0 else (_room_hour(index) - 1.0)
 		var to_hour := _room_hour(index)
@@ -650,7 +659,7 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 		var title := str(flow.levels[index].get("title", tr_copy("chapter") % (to_chapter + 1)))
 		var overlay := TransitionOverlay.new()
 		add_child(overlay)
-		var lock_secs := TransitionOverlay.clock_arrival_time(settings.reduced_motion)
+		var lock_secs := TransitionOverlay.clock_arrival_time(settings.reduced_motion) + black_hold
 		overlay.play_clock_turn(
 			from_uv,
 			func():
@@ -661,10 +670,11 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 			to_hour,
 			title,
 			tint,
-			settings.reduced_motion
+			settings.reduced_motion,
+			black_hold
 		)
 		return
-	if previous_page == "home":
+	if previous_page == "home" and not new_game:
 		var mask := ColorRect.new()
 		mask.color = Color(CUT_MASK, 0.0)
 		mask.position = Vector2.ZERO
@@ -674,13 +684,17 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 		mask.add_to_group("scene_transition")
 		var fade := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		fade.tween_property(mask, "color:a", 1.0, CUT_FADE)
-		fade.tween_callback(swap_room.bind(room, index, clear_first, previous_page))
+		fade.tween_callback(func():
+			_arrival_lock = black_hold + CUT_FADE
+			swap_room(room, index, clear_first, previous_page)
+		)
+		fade.tween_interval(black_hold)
 		fade.tween_property(mask, "color:a", 0.0, CUT_FADE)
 		fade.tween_callback(mask.queue_free)
 		return
 	var iris := TransitionOverlay.new()
 	add_child(iris)
-	var iris_lock := TransitionOverlay.iris_reveal_time(settings.reduced_motion)
+	var iris_lock := TransitionOverlay.iris_reveal_time(settings.reduced_motion) + black_hold
 	iris.play_iris(
 		from_uv,
 		func():
@@ -688,7 +702,9 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 			swap_room(room, index, clear_first, previous_page),
 		func(): return _player_screen_uv(),
 		tint,
-		settings.reduced_motion
+		settings.reduced_motion,
+		Color.BLACK if new_game or black_hold > 0.0 else TransitionOverlay.INK_BG,
+		black_hold
 	)
 
 func _should_clock_turn(from_index: int, to_index: int) -> bool:
@@ -757,8 +773,18 @@ func _player_screen_uv() -> Vector2:
 	var pos := (player.get_global_transform_with_canvas() * Vector2(16.0, 22.0))
 	return Vector2(clampf(pos.x / vp.x, 0.05, 0.95), clampf(pos.y / vp.y, 0.05, 0.95))
 
-## 转场语法的唯一判定点：只有「同一章、顺序推进」才滑动，其余一律切黑。
-## 纯函数、不看场景，方便在 `frontend/tests/` 里直接断言。
+func _music_changes(from_index: int, to_index: int) -> bool:
+	if not flow.exists_at(to_index):
+		return false
+	if not flow.exists_at(from_index):
+		return true
+	return GameMusicScript.room_track(flow.chapter_of(from_index), from_index) != \
+		GameMusicScript.room_track(flow.chapter_of(to_index), to_index)
+
+func _music_black_duration() -> float:
+	return MUSIC_BLACK_HOLD_REDUCED if settings.reduced_motion else MUSIC_BLACK_HOLD
+
+## 同章顺序推进且沿用当前配乐时才滑动。
 func transition_kind(from_index: int, to_index: int) -> String:
 	if from_index < 0 or to_index != from_index + 1:
 		return "cut"
@@ -768,11 +794,14 @@ func transition_kind(from_index: int, to_index: int) -> String:
 		return "cut"
 	if str(flow.levels[from_index].get("link", "")) == "cut":
 		return "cut"
+	if _music_changes(from_index, to_index):
+		return "cut"
 	return "slide"
 
 func transition_plan(from_index: int, to_index: int) -> Dictionary:
 	if transition_kind(from_index, to_index) == "cut":
-		return {"kind": "cut", "dir": Vector2.RIGHT, "time": CUT_FADE * 2.0}
+		var hold := _music_black_duration() if _music_changes(from_index, to_index) else 0.0
+		return {"kind": "cut", "dir": Vector2.RIGHT, "time": CUT_FADE * 2.0 + hold}
 	return {"kind": "slide", "dir": slide_axis(from_index), "time": SLIDE_TIME}
 
 ## 滑动方向由「出口在哪一侧」决定。目录里给某关写 `"link": "h"` / `"v"` 可以强制轴。
@@ -839,6 +868,23 @@ func slide_into_room() -> void:
 		slide.tween_property(camera, "offset", resting_offset, SLIDE_TIME)
 	slide.chain().tween_callback(previous.queue_free)
 	lock_player(SLIDE_TIME)
+
+func _stage_room_entrance(room: Node) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var entrance := room.get_node_or_null("WalkEntrance") as Marker2D
+	var player := room.get_node_or_null("Player") as PlayerScript
+	if entrance == null or player == null:
+		return
+	room.set_meta(&"frontend_entry_reveal", true)
+	var key := "entrance_walk:" + str(flow.levels[flow.current].id)
+	if flow.seen_dialogues.has(key):
+		player.reset_to_spawn()
+		return
+	player.play_entrance_walk(entrance.global_position, func():
+		flow.seen_dialogues.append(key)
+		save_progress()
+	)
 
 func tr_copy(key: String) -> String:
 	return str(copy.get(key, key))

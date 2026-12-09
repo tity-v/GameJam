@@ -313,9 +313,43 @@ func run() -> void:
 	manager.reset_all()
 	await frames(4)
 	expect(item.carrier == null and rise.position.is_equal_approx(start.position),"重置恢复道具和升降台")
+	await verify_lift_with_echo(rise)
 	await verify_final_room_light_components()
 	print("LIGHT COMPONENTS FAILURES ", fails)
 	quit(1 if fails else 0)
+
+func verify_lift_with_echo(lift: Node2D) -> void:
+	lift.trigger_paths.assign([NodePath("../Plate")])
+	lift.departure_delay = 1.4
+	await place_player(484)
+	await frames(24)
+	expect(lift.powered and is_zero_approx(lift.distance), "升降台空载时按原延迟等待")
+
+	lift.set_physics_process(false)
+	var echo := preload("res://scenes/echo/echo.tscn").instantiate() as Node2D
+	room.add_child(echo)
+	var platform := lift.get_node("Collision") as CollisionShape2D
+	var platform_top := platform.global_position - Vector2(0.0, platform.shape.size.y / 2.0)
+	var origin := platform_top - Vector2(echo.body_size.x / 2.0, echo.body_size.y)
+	echo.setup_actions(PackedVector2Array([Vector2.ZERO]), origin, Vector2.ZERO, p)
+	echo.reset()
+
+	var ceiling := StaticBody2D.new()
+	var ceiling_shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(64.0, 12.0)
+	ceiling_shape.shape = rect
+	ceiling.add_child(ceiling_shape)
+	room.add_child(ceiling)
+	ceiling.global_position = echo.body_rect().get_center() - Vector2(0.0, echo.body_size.y / 2.0 + 9.0)
+	await frames(3)
+	var limit: float = lift._rider_motion_limit(Vector2(0.0, -20.0))
+	expect(limit > 0.0 and limit < 1.0, "升降台上方有低顶时限制虚影的上升量")
+	lift.set_physics_process(true)
+	await frames(4)
+	expect(lift.distance > 0.0, "虚影站上通电升降台时缩短发车等待")
+	echo.queue_free()
+	ceiling.queue_free()
 
 func verify_final_room_light_components() -> void:
 	root.get_node("Dialogue").set_process(false)

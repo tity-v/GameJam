@@ -313,8 +313,10 @@ func _physics_process(delta: float) -> void:
 	var actor := get_parent()
 	var motor := actor as CharacterBody2D
 	if _open == DEFAULT_OPEN and actor is CharacterBody2D:
-		direction = Input.get_axis("move_left", "move_right")
-		moving = not actor.get("is_dead") and not actor.get("input_locked") and not actor.get("climbing") and absf(direction) > 0.01
+		var entrance := float(actor.get("entrance_walk_direction")) if "entrance_walk_direction" in actor else 0.0
+		direction = entrance if entrance != 0.0 else Input.get_axis("move_left", "move_right")
+		moving = entrance != 0.0 or (not actor.get("is_dead") and not actor.get("input_locked")
+			and not actor.get("climbing") and absf(direction) > 0.01)
 	elif _open == DEFAULT_OPEN and actor.is_in_group("echo"):
 		motor = actor.animation_motor()
 		var step: Vector2 = actor.get("last_delta")

@@ -93,23 +93,20 @@ func sync(page: String, chapter: int, in_level: bool, global_level := -1) -> voi
 	_finale_original = false
 	_finale_exit_pending = false
 	_finale_gain_db = SILENCE_DB
-	var key := "menu" if not in_level else "chapter_%d" % clampi(chapter + 1, 1, 4)
-	var menu := not in_level
+	var key := "menu"
 	if in_level:
-		if page != "finished" and (global_level == 2 or global_level == 3 or global_level == 4):
-			key = "level_3_5"
-		elif page != "finished" and (global_level == 5 or global_level == 6):
-			key = "level_6_7"
-		elif page != "finished" and (global_level == 12 or global_level == 13 or global_level == 14):
-			key = "level_13_15"
-		elif page != "finished" and (global_level == 15 or global_level == 16):
-			key = "level_16_17"
-		# 全部通关是情绪落点：无论从哪一章提前到达，都收束到最后一首。
-		if page == "finished":
-			key = "chapter_4"
-	_menu = menu
-	_context_gain_db = MENU_DUCK_DB if menu else 0.0
+		key = "chapter_4" if page == "finished" else room_track(chapter, global_level)
+	_menu = not in_level
+	_context_gain_db = MENU_DUCK_DB if _menu else 0.0
 	_switch_to(key)
+
+static func room_track(chapter: int, global_level: int) -> String:
+	match global_level:
+		2, 3, 4: return "level_3_5"
+		5, 6: return "level_6_7"
+		10, 11: return "level_13_15"
+		15, 16: return "level_16_17"
+	return "chapter_%d" % clampi(chapter + 1, 1, 4)
 
 func start_final_stairs() -> void:
 	if _finale_active and not _finale_original:

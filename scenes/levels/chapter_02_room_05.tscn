@@ -184,8 +184,6 @@ process_physics_priority = 10
 position = Vector2(1314, 476)
 scale = Vector2(0.7199707, 1)
 accepts_boxes = true
-accepts_player = false
-accepts_echo = false
 block_size = Vector2(128, 4)
 metadata/renders_own_badges = true
 

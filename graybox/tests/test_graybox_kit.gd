@@ -110,9 +110,12 @@ func run() -> void:
 	player.position.x = plate_a.position.x
 	await frames(3)
 	check(door.opened, "两块板同时激活后开门")
+	echo.position.x = door.position.x + 5.0
+	await frames(3)
+	check(not plate_b.active and door.opened and door.get_node("Collision").disabled, "虚影站在门洞时门保持打开不夹人")
 	echo.position.x = plate_b.position.x + 120
 	await frames(3)
-	check(not door.opened and not plate_b.active and not room.won, "松开任意关联压板即关门")
+	check(not door.opened and not door.get_node("Collision").disabled and not room.won, "虚影离开门洞后门关闭并恢复碰撞")
 	echo.position.x = plate_b.position.x
 	await frames(3)
 	check(door.opened, "再次同时踩住两块板可开门")

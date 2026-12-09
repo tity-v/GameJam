@@ -184,7 +184,5 @@ script = ExtResource("spawn_backdrop_script")
 style = 4
 chapter = 2
 
-[connection signal="body_entered" from="World/Checkpoint" to="World/Checkpoint" method="_on_body_entered"]
-
 [editable path="Mechanisms/升降台A"]
 [editable path="Mechanisms/升降台B"]
