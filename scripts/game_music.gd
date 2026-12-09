@@ -17,6 +17,8 @@ const BANK = preload("res://assets/audio/music/music_bank.tres")
 const FADE := 1.05
 ## 成品母带偏响，基准压低，避免盖住 -8dB 的音效。
 const BASE_DB := -11.0
+## 在现有混音基准上再降 10%（线性振幅约等于 -0.915dB）。
+const MUSIC_ATTENUATION_DB := -0.915
 ## 菜单曲只作背景，压低一档；进关后回到正常音量。
 const MENU_DUCK_DB := -5.0
 ## 暂停时压低 + 低通。
@@ -273,7 +275,7 @@ func _apply_gains() -> void:
 		w_active = cos(angle)
 		w_other = sin(angle)
 	var finale_gain := _finale_gain_db if _finale_active else 0.0
-	var duck := BASE_DB + _context_gain_db + finale_gain - PAUSE_DUCK_DB * _pause_blend
+	var duck := BASE_DB + MUSIC_ATTENUATION_DB + _context_gain_db + finale_gain - PAUSE_DUCK_DB * _pause_blend
 	if _current_key.is_empty():
 		_players[_active].volume_db = SILENCE_DB
 	else:

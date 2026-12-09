@@ -17,6 +17,9 @@ const SLIDE_TIME := 0.24
 const CUT_FADE := 0.10
 const MUSIC_BLACK_HOLD := 0.28
 const MUSIC_BLACK_HOLD_REDUCED := 0.16
+## 第一章第一关作为首次进入的建立镜头，黑幕停留更久再揭开。
+const FIRST_ROOM_BLACK_HOLD := 3.0
+const FIRST_ROOM_BLACK_HOLD_REDUCED := 1.8
 const CUT_MASK := Color(0.043, 0.055, 0.078, 1.0)
 const EPILOGUE_MASK := Color(0.95, 0.97, 0.99, 1.0)
 const EPILOGUE_FADE_IN := 0.90
@@ -639,7 +642,7 @@ func scene_arrived() -> void:
 		target_page = ""
 	redraw()
 
-## 时钟和普通切黑共用换曲停留时长。新游戏也使用圆幕。
+## 时钟和普通切黑共用换曲停留时长。第一章第一关使用完整黑幕渐变。
 func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: String, from_index := -1, use_clock := false, new_game := false) -> void:
 	if DisplayServer.get_name() == "headless":
 		swap_room(room, index, clear_first, previous_page)
@@ -650,7 +653,7 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 	var from_uv := _player_screen_uv() if previous_page == "game" else Vector2(0.5, 0.5)
 	var to_chapter := flow.chapter_of(index)
 	var tint := _chapter_tint(to_chapter)
-	var black_hold := _music_black_duration() if _music_changes(from_index, index) else 0.0
+	var black_hold := _black_hold_for_transition(from_index, index)
 	if use_clock:
 		var from_hour := _room_hour(from_index) if from_index >= 0 else (_room_hour(index) - 1.0)
 		var to_hour := _room_hour(index)
@@ -674,9 +677,10 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 			black_hold
 		)
 		return
-	if previous_page == "home" and not new_game:
+	# 第一章第一关用完整黑幕渐变承接长黑屏，避免圆幕揭开破坏入场节奏。
+	if index == 0 or (previous_page == "home" and not new_game):
 		var mask := ColorRect.new()
-		mask.color = Color(CUT_MASK, 0.0)
+		mask.color = Color(Color.BLACK if index == 0 else CUT_MASK, 0.0)
 		mask.position = Vector2.ZERO
 		mask.size = get_viewport().get_visible_rect().size
 		mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -784,6 +788,14 @@ func _music_changes(from_index: int, to_index: int) -> bool:
 func _music_black_duration() -> float:
 	return MUSIC_BLACK_HOLD_REDUCED if settings.reduced_motion else MUSIC_BLACK_HOLD
 
+func _first_room_black_duration() -> float:
+	return FIRST_ROOM_BLACK_HOLD_REDUCED if settings.reduced_motion else FIRST_ROOM_BLACK_HOLD
+
+func _black_hold_for_transition(from_index: int, to_index: int) -> float:
+	if to_index == 0:
+		return _first_room_black_duration()
+	return _music_black_duration() if _music_changes(from_index, to_index) else 0.0
+
 ## 同章顺序推进且沿用当前配乐时才滑动。
 func transition_kind(from_index: int, to_index: int) -> String:
 	if from_index < 0 or to_index != from_index + 1:
@@ -800,7 +812,7 @@ func transition_kind(from_index: int, to_index: int) -> String:
 
 func transition_plan(from_index: int, to_index: int) -> Dictionary:
 	if transition_kind(from_index, to_index) == "cut":
-		var hold := _music_black_duration() if _music_changes(from_index, to_index) else 0.0
+		var hold := _black_hold_for_transition(from_index, to_index)
 		return {"kind": "cut", "dir": Vector2.RIGHT, "time": CUT_FADE * 2.0 + hold}
 	return {"kind": "slide", "dir": slide_axis(from_index), "time": SLIDE_TIME}
 
