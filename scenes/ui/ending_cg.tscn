@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/ending_cg.gd" id="1_cg"]
 [ext_resource type="Texture2D" path="res://assets/ui/ending_cg.jpg" id="2_tex"]
@@ -10,12 +10,14 @@ shader = ExtResource("3_sh")
 shader_parameter/blur_uv = 0.0
 shader_parameter/fade = 1.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBox_hint"]
-bg_color = Color(0.025, 0.035, 0.06, 0.84)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
+[sub_resource type="Gradient" id="Gradient_footer"]
+colors = PackedColorArray(0.025, 0.035, 0.06, 0, 0.025, 0.035, 0.06, 0.55)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture_footer"]
+gradient = SubResource("Gradient_footer")
+width = 4
+height = 64
+fill_to = Vector2(0, 1)
 
 [node name="EndingCG" type="CanvasLayer"]
 process_mode = 3
@@ -90,6 +92,16 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
+[node name="FooterShade" type="TextureRect" parent="Root/Overlay"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -58.0
+mouse_filter = 2
+texture = SubResource("GradientTexture_footer")
+expand_mode = 1
+
 [node name="Hint" type="Label" parent="Root/Overlay"]
 layout_mode = 1
 anchor_left = 0.5
@@ -104,7 +116,6 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.87, 0.9, 0.95, 1)
 theme_override_fonts/font = ExtResource("4_font")
 theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("StyleBox_hint")
 text = "按任意键退出"
 horizontal_alignment = 1
 vertical_alignment = 1

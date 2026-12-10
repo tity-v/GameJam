@@ -316,6 +316,8 @@ func handle(command: String, value: Variant) -> void:
 				_developer_code_step = 0
 				_apply_developer_flight()
 				notice = ""
+				if is_instance_valid(view):
+					view.set_notice(notice)
 				if flow.current >= 0:
 					leave("home")
 			else:
@@ -767,12 +769,14 @@ func _room_hour(index: int) -> float:
 
 ## 计算设置页右侧时钟应显示的时刻：前 3 章按章节记时，第 4 章按关卡记时。
 func settings_clock_info() -> Dictionary:
+	if in_epilogue:
+		return {"hours": 9.0, "time_text": "09:00", "caption": tr_copy("epilogue_title"), "tint": Color("#c7dce9")}
 	var idx: int = flow.current
 	if idx < 0:
 		var cont: int = flow.continue_index()
 		var max_done: int = -1
 		for i in flow.levels.size():
-			if flow.completed.has(str(flow.levels[i].id)):
+			if flow.completed.has(str(flow.levels[i].id)) or flow.skipped.has(str(flow.levels[i].id)):
 				max_done = i
 		var reached: int = mini(max_done + 1, flow.levels.size() - 1) if max_done >= 0 else 0
 		idx = maxi(cont, reached)
@@ -788,7 +792,7 @@ func settings_clock_info() -> Dictionary:
 	var mm: int = total_minutes % 60
 	var time_text: String = "%02d:%02d" % [hh, mm]
 	var chapter_text: String = tr_copy("chapter") % (ch + 1)
-	var caption: String = "%s · %d/%d" % [chapter_text, slot + 1, flow.ROOMS_PER_CHAPTER] if ch == 3 else chapter_text
+	var caption: String = "%s · 第 %d 关" % [chapter_text, slot + 1]
 	return {
 		"hours": hours,
 		"time_text": time_text,

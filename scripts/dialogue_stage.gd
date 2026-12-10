@@ -63,8 +63,9 @@ func begin() -> void:
 	var original_half := get_viewport().get_visible_rect().size / _camera_zoom * 0.5
 	var focused_half := get_viewport().get_visible_rect().size / _focus_zoom * 0.5
 	var margin := original_half - focused_half
-	_focus_center = (_camera_center + (focus - _camera_center) * 0.38).clamp(
-		_camera_center - margin, _camera_center + margin)
+	var actor_margin := (focused_half - Vector2(36.0, 42.0)).max(Vector2.ZERO)
+	var framed := _camera_center.lerp(focus, 0.38).clamp(focus - actor_margin, focus + actor_margin)
+	_focus_center = framed.clamp(_camera_center - margin, _camera_center + margin)
 	_motion = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_motion.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var duration := 0.22 if reduced else 0.65

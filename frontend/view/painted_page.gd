@@ -8,9 +8,9 @@ const BACKDROP_TEX = preload("res://frontend/assets/floor_directory_background.p
 const PANEL_TEX = preload("res://frontend/assets/painted_menu/panel.png")
 const STROKE_TEX = preload("res://frontend/assets/painted_menu/stroke_order.png")
 const ECHO_TEX = preload("res://frontend/assets/painted_menu/echo.png")
+const TransitionOverlay := preload("res://frontend/view/transition_overlay.gd")
+const MenuSideArt := preload("res://frontend/view/menu_side_art.gd")
 const PAINT_SHADER = preload("res://frontend/view/menu_paint.gdshader")
-const CLOCK_SHADER = preload("res://frontend/view/clock_paint.gdshader")
-const CLOCK_CASE_TEX = preload("res://frontend/assets/ui_settings_gauge.png")
 const INK := Color("#e2e6e5")
 const BODY_INK := Color("#c6d1d3")
 const DIM := Color("#91a2a8")
@@ -30,9 +30,8 @@ var _backdrop_clip: Control
 var _backdrop_art: TextureRect
 var _mouse_norm := Vector2.ZERO
 var _parallax := Vector2.ZERO
-var _clock_data: Dictionary = {}
+var _tab_motion: Tween
 var _clock_mat: ShaderMaterial
-var _clock_root: Control
 
 
 static func _make_thumb(fill: Color, border: Color) -> ImageTexture:
@@ -122,6 +121,7 @@ func present(model: Dictionary) -> void:
 	pigment.shader = PAINT_SHADER
 	pigment.set_shader_parameter("stroke_order", STROKE_TEX)
 	pigment.set_shader_parameter("motion", float(animate))
+	pigment.set_shader_parameter("roundness", 0.25 if model.get("page", "") == "settings" else 0.18)
 	paint.material = pigment
 
 	var margin := panel.get_node("Margin") as MarginContainer
@@ -152,11 +152,15 @@ func present(model: Dictionary) -> void:
 	notice.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	var raw_clock: Variant = model.get("clock", {})
-	_clock_data = raw_clock if raw_clock is Dictionary else {}
 	var is_overlay: bool = model.get("overlay", false)
 	var parent_model := model.duplicate()
 	parent_model.overlay = true
 	super.present(parent_model)
+	var page: String = model.get("page", "")
+	if raw_clock is Dictionary and not raw_clock.is_empty():
+		_present_clock(raw_clock)
+	elif page in ["pause", "result", "finished"]:
+		_present_side_art(page == "pause")
 	scrim.color = Color(0.025, 0.036, 0.052, 0.62) if is_overlay else Color(0.025, 0.036, 0.052, 0.14)
 	if model.get("page", "") == "finished":
 		# 片尾标题保持一行，避免 “Self” 被挤到下一行。
@@ -177,155 +181,83 @@ func present(model: Dictionary) -> void:
 		pigment.set_shader_parameter("sweep", 0.0)
 		panel.modulate.a = 0.0
 		var entry := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel()
-		entry.tween_method(func(v: float): pigment.set_shader_parameter("sweep", v), 0.0, 1.0, 0.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		entry.tween_property(panel, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		entry.tween_method(func(v: float): pigment.set_shader_parameter("sweep", v), 0.0, 1.0, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		entry.tween_property(panel, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 func _draw_panel_edges() -> void:
 	pass
 
 
-func _present_illustration() -> void:
-	if not _clock_data.is_empty():
-		_present_clock(_clock_data)
-		return
-	super._present_illustration()
+func _side_holder() -> CenterContainer:
+	var holder := CenterContainer.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.anchor_left = 0.63
+	holder.anchor_right = 0.97
+	holder.anchor_bottom = 1.0
+	add_child(holder)
+	move_child(holder, $Center.get_index())
+	return holder
+
 
 func _present_clock(clock: Dictionary) -> void:
-	var hours: float = float(clock.get("hours", 9.0))
-	var time_text: String = str(clock.get("time_text", "09:00"))
-	var caption_text: String = str(clock.get("caption", ""))
-	var raw_tint: Variant = clock.get("tint", ACCENT)
-	var tint: Color = raw_tint if raw_tint is Color else ACCENT
-
-	var root_box := CenterContainer.new()
-	root_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_box.anchor_left = 0.635
-	root_box.anchor_right = 0.985
-	root_box.anchor_top = 0.05
-	root_box.anchor_bottom = 0.95
-	add_child(root_box)
-	move_child(root_box, $Center.get_index())
-	_clock_root = root_box
-
-	const CASE_SIZE := 560.0
-	const DIAL_SIZE := 270.0
-	var stage := Control.new()
-	stage.custom_minimum_size = Vector2(CASE_SIZE, CASE_SIZE)
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_box.add_child(stage)
-
-	var case_rect := TextureRect.new()
-	case_rect.texture = CLOCK_CASE_TEX
-	case_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	case_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	case_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	case_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	case_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	case_rect.modulate = Color(0.92, 0.96, 0.97, 0.96)
-	stage.add_child(case_rect)
-
-	var dial_center := Vector2(CASE_SIZE * 0.50, CASE_SIZE * 0.3046)
-	var dial_wrap := Control.new()
-	dial_wrap.position = (dial_center - Vector2(DIAL_SIZE * 0.5, DIAL_SIZE * 0.5)).round()
-	dial_wrap.size = Vector2(DIAL_SIZE, DIAL_SIZE)
-	dial_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stage.add_child(dial_wrap)
+	var holder := _side_holder()
+	holder.name = "SettingsClock"
+	var stack := VBoxContainer.new()
+	stack.name = "Readout"
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_theme_constant_override("separation", -8)
+	holder.add_child(stack)
 
 	var dial := ColorRect.new()
-	dial.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dial.name = "Dial"
+	dial.custom_minimum_size = Vector2.ONE * TransitionOverlay.DIAL_SIZE
+	dial.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	dial.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dial_wrap.add_child(dial)
+	var pigment := ShaderMaterial.new()
+	pigment.shader = TransitionOverlay.CLOCK_SHADER
+	_clock_mat = pigment
+	var tint: Color = clock.get("tint", ACCENT)
+	var hour := float(clock.get("hours", 9.0))
+	pigment.set_shader_parameter("accent_tint", Vector3(tint.r, tint.g, tint.b))
+	pigment.set_shader_parameter("motion", float(animate))
+	TransitionOverlay.set_clock_hands(pigment, hour, hour)
+	dial.material = pigment
+	stack.add_child(dial)
 
-	var mat := ShaderMaterial.new()
-	mat.shader = CLOCK_SHADER
-	mat.set_shader_parameter("alpha", 0.98)
-	mat.set_shader_parameter("motion", float(animate))
-	mat.set_shader_parameter("accent_tint", Vector3(tint.r, tint.g, tint.b))
-	mat.set_shader_parameter("arrive_ripple", 0.0)
-	dial.material = mat
-	_clock_mat = mat
+	var progress := Label.new()
+	progress.name = "Progress"
+	progress.text = clock.caption
+	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progress.add_theme_font_override("font", BODY_FONT)
+	progress.add_theme_font_size_override("font_size", 20)
+	progress.add_theme_color_override("font_color", INK)
+	progress.add_theme_color_override("font_shadow_color", Color("#161f29"))
+	progress.add_theme_constant_override("shadow_offset_y", 2)
+	stack.add_child(progress)
 
-	var marks := [
-		{"text": "12", "dir": Vector2(0.0, -1.0)},
-		{"text": "3", "dir": Vector2(1.0, 0.0)},
-		{"text": "6", "dir": Vector2(0.0, 1.0)},
-		{"text": "9", "dir": Vector2(-1.0, 0.0)},
-	]
-	var local_center := Vector2(DIAL_SIZE * 0.5, DIAL_SIZE * 0.5)
-	var mark_r: float = DIAL_SIZE * 0.205
-	for item: Dictionary in marks:
-		var lbl := Label.new()
-		lbl.text = str(item["text"])
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		lbl.add_theme_font_override("font", NUM_FONT)
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.add_theme_color_override("font_color", Color(INK.r, INK.g, INK.b, 0.62))
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.size = Vector2(22.0, 14.0)
-		var dir: Vector2 = item["dir"]
-		lbl.position = (local_center + dir * mark_r - lbl.size * 0.5).round()
-		dial_wrap.add_child(lbl)
+	if animate:
+		pigment.set_shader_parameter("sweep", 0.0)
+		stack.modulate.a = 0.0
+		var arrival := stack.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		arrival.tween_property(stack, "modulate:a", 1.0, 0.32)
+		arrival.tween_method(func(value: float): pigment.set_shader_parameter("sweep", value), 0.0, 1.0, 0.42)
 
-	var plaque_box := VBoxContainer.new()
-	plaque_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plaque_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	plaque_box.add_theme_constant_override("separation", 3)
-	plaque_box.position = Vector2(CASE_SIZE * (424.0 / 1254.0), CASE_SIZE * (696.0 / 1254.0)).round()
-	plaque_box.size = Vector2(CASE_SIZE * (406.0 / 1254.0), CASE_SIZE * (192.0 / 1254.0)).round()
-	stage.add_child(plaque_box)
 
-	var time_lbl := Label.new()
-	time_lbl.text = time_text
-	time_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	time_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	time_lbl.add_theme_font_override("font", NUM_FONT)
-	time_lbl.add_theme_font_size_override("font_size", 32)
-	time_lbl.add_theme_color_override("font_color", INK)
-	time_lbl.add_theme_color_override("font_shadow_color", Color(0.04, 0.07, 0.09, 0.90))
-	time_lbl.add_theme_constant_override("shadow_offset_x", 1)
-	time_lbl.add_theme_constant_override("shadow_offset_y", 2)
-	time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plaque_box.add_child(time_lbl)
-
-	var cap_lbl := Label.new()
-	cap_lbl.text = caption_text
-	cap_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cap_lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	cap_lbl.add_theme_font_override("font", BODY_FONT)
-	cap_lbl.add_theme_font_size_override("font_size", 20)
-	cap_lbl.add_theme_color_override("font_color", tint.lerp(INK, 0.42))
-	cap_lbl.add_theme_color_override("font_shadow_color", Color(0.04, 0.07, 0.09, 0.85))
-	cap_lbl.add_theme_constant_override("shadow_offset_x", 1)
-	cap_lbl.add_theme_constant_override("shadow_offset_y", 1)
-	cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plaque_box.add_child(cap_lbl)
-
-	var set_cur_hands := func(h_cur: float) -> void:
-		mat.set_shader_parameter("hour_angle", -PI * 0.5 + (h_cur / 12.0) * TAU)
-		mat.set_shader_parameter("minute_angle", -PI * 0.5 + h_cur * TAU)
-	var set_trail_hands := func(h_trail: float) -> void:
-		mat.set_shader_parameter("trail_hour_angle", -PI * 0.5 + (h_trail / 12.0) * TAU)
-		mat.set_shader_parameter("trail_minute_angle", -PI * 0.5 + h_trail * TAU)
-
+func _present_side_art(is_window: bool) -> void:
+	var holder := _side_holder()
+	holder.name = "MenuSideArt"
+	var art := MenuSideArt.new()
+	art.is_window = is_window
+	art.modulate.a = 0.74
+	holder.add_child(art)
 	if not animate:
-		mat.set_shader_parameter("sweep", 1.0)
-		set_cur_hands.call(hours)
-		set_trail_hands.call(hours)
+		art.opening = 0.0 if is_window else 1.0
 		return
-
-	var start_hour: float = hours - 0.35
-	mat.set_shader_parameter("sweep", 0.0)
-	set_cur_hands.call(start_hour)
-	set_trail_hands.call(start_hour)
-	stage.modulate.a = 0.0
-	plaque_box.modulate.a = 0.0
-	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel(true)
-	tw.tween_property(stage, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_method(func(v: float): mat.set_shader_parameter("sweep", v), 0.0, 1.0, 0.26).set_delay(0.04).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_method(set_cur_hands, start_hour, hours, 0.32).set_delay(0.06).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tw.tween_method(set_trail_hands, start_hour, hours, 0.30).set_delay(0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(plaque_box, "modulate:a", 1.0, 0.22).set_delay(0.08).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	art.modulate.a = 0.0
+	var arrival := art.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	arrival.tween_property(art, "modulate:a", 0.74, 0.32)
+	if not is_window:
+		arrival.tween_property(art, "opening", 1.0, 0.54).set_delay(0.15)
 
 
 func _fit_backdrop() -> void:
@@ -377,7 +309,7 @@ func _slider_track(color: Color) -> StyleBoxFlat:
 func add_settings(model: Dictionary) -> void:
 	tabs = TabContainer.new()
 	tabs.custom_minimum_size.y = 212
-	tabs.tab_changed.connect(func(_index: int): get_node("/root/GameSfx").play("home_hover"))
+	tabs.tab_changed.connect(_animate_setting_tab)
 	var paper := StyleBoxFlat.new()
 	paper.bg_color = Color.TRANSPARENT
 	paper.content_margin_left = 14
@@ -468,6 +400,26 @@ func add_settings(model: Dictionary) -> void:
 	first_button = tabs.get_tab_bar()
 
 
+func _animate_setting_tab(index: int) -> void:
+	get_node("/root/GameSfx").play("home_hover")
+	if not animate:
+		return
+	if _tab_motion != null:
+		_tab_motion.kill()
+	for child in tabs.get_children():
+		if child is VBoxContainer:
+			child.modulate.a = 1.0
+	var group := tabs.get_tab_control(index)
+	if group == null:
+		return
+	group.modulate.a = 0.60
+	var pigment := paint.material as ShaderMaterial
+	pigment.set_shader_parameter("tab_stir", 1.0)
+	_tab_motion = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tab_motion.tween_property(group, "modulate:a", 1.0, 0.20)
+	_tab_motion.tween_method(func(weight: float): pigment.set_shader_parameter("tab_stir", weight), 1.0, 0.0, 0.45)
+
+
 func switch(group: Container, label: String, key: String, enabled: bool) -> void:
 	var toggle := CheckButton.new()
 	toggle.text = label
@@ -551,7 +503,7 @@ func leave_echo(host: Node) -> void:
 	var ink := undercoat.material as ShaderMaterial
 	var departure := undercoat.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	var coverage := float(ink.get_shader_parameter("sweep"))
-	departure.tween_method(func(v: float): ink.set_shader_parameter("sweep", v), coverage, 0.0, 0.10).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	departure.tween_method(func(v: float): ink.set_shader_parameter("sweep", v), coverage, 0.0, 0.21).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	departure.tween_callback(undercoat.queue_free)
 
 	var echo := TextureRect.new()

@@ -102,11 +102,14 @@ func _sync_clock_uniforms() -> void:
 	_clock_mat.set_shader_parameter("alpha", _clock_alpha)
 	_clock_mat.set_shader_parameter("sweep", _clock_sweep)
 	_clock_mat.set_shader_parameter("accent_tint", Vector3(_accent.r, _accent.g, _accent.b))
-	_clock_mat.set_shader_parameter("hour_angle", -PI * 0.5 + (_current_hour / 12.0) * TAU)
-	_clock_mat.set_shader_parameter("minute_angle", -PI * 0.5 + _current_hour * TAU)
-	_clock_mat.set_shader_parameter("trail_hour_angle", -PI * 0.5 + (_trail_hour / 12.0) * TAU)
-	_clock_mat.set_shader_parameter("trail_minute_angle", -PI * 0.5 + _trail_hour * TAU)
+	set_clock_hands(_clock_mat, _current_hour, _trail_hour)
 	_clock_mat.set_shader_parameter("arrive_ripple", _arrive_ripple)
+
+static func set_clock_hands(material: ShaderMaterial, hour: float, trail: float) -> void:
+	material.set_shader_parameter("hour_angle", -PI * 0.5 + (hour / 12.0) * TAU)
+	material.set_shader_parameter("minute_angle", -PI * 0.5 + hour * TAU)
+	material.set_shader_parameter("trail_hour_angle", -PI * 0.5 + (trail / 12.0) * TAU)
+	material.set_shader_parameter("trail_minute_angle", -PI * 0.5 + trail * TAU)
 
 
 static func iris_reveal_time(reduced: bool) -> float:

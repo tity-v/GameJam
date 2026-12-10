@@ -9,7 +9,7 @@ const SOUND := [
 	"Mixkit Sound Effects — Mixkit Sound Effects Free License\nhttps://mixkit.co/license/",
 	"终局风声 · Wind blowing ambience — Mixkit（2658，剪辑并循环）",
 	"SFXMint · 草地与树叶脚步 — CC0 1.0\nhttps://sfxmint.com/sounds/footsteps-grass-08\nhttps://sfxmint.com/sounds/leaves-rustling-20",
-	"Fantozzi’s Footsteps — OpenGameArt.org\nhttps://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+	"Fantozzi’s Footsteps — Fantozzi / OpenGameArt.org / CC0\n沙地脚步柔化版\nhttps://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
 	"章节环境音 · Freesound — CC0 1.0（剪辑、滤波及循环）\nBirds singing, Dawn chorus — SamsterBirdies · #578523\nStereo White Noise — AudioLab.tools · #882003\nCassette Tape Hiss — Robo9418 · #871027\nDry Grasses in Wind — flumpytripod · #845415",
 ]
 const FONTS := "Fusion Pixel Font、Noto Sans SC\nSIL Open Font License 1.1"
