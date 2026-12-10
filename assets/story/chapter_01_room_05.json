@@ -3,51 +3,61 @@
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "那些虚影，你是在维护她们吗？"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "我还以为你一直很讨厌过去的自己呢。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "你总是刻意避开回忆，仿佛只要看上一眼，就会被过去的窘迫刺痛。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "你明明将其视为一文不值的失败。"
 	},
 	{
 	  "who": "你",
 	"face": "surprise",
+      "stage_pose": "sidelong",
 	  "text": "……"
 	},
 	{
 	  "who": "你",
 	"face": "frown",
+      "stage_pose": "angry",
 	  "text": "这跟你说的根本不是一回事。"
 	},
 	{
 	  "who": "你",
 	"face": "blink",
+      "stage_pose": "neutral",
 	  "text": "……"
 	},
 	{
 	  "who": "你",
 	"face": "serious",
+      "stage_pose": "uneasy",
 	  "text": "你又怎么能知道我真正的想法？况且，你又是站在什么立场上评判我？"
 	},
 	{
 	  "who": "你",
 	"face": "normal",
+      "stage_pose": "neutral",
 	  "text": "喂。"
 	},
 	{
 	  "who": "你",
 	  "face": "speechless",
+      "stage_pose": "neutral",
 	  "text": "又不见了…"
 	}
   ]

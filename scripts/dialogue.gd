@@ -19,6 +19,7 @@ const META := &"dialogue_active"
 const PopEffect := preload("res://scripts/dialogue_pop_effect.gd")
 const ConfirmDialogView := preload("res://frontend/view/confirm_dialog.gd")
 const COPY := preload("res://frontend/db/copy.tres")
+const DialogueStage = preload("res://scripts/dialogue_stage.gd")
 const FIRST_ROOM_ENTRY_HOLD := 3.0
 const FIRST_ROOM_ENTRY_FADE := 1.6
 
@@ -90,10 +91,14 @@ var _is_protagonist := false
 var _blip_last_step := 0
 var _rng := RandomNumberGenerator.new()
 var _first_room_entry_overlay: ColorRect
+var _stage: Node
+var _stage_returning := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
+	_stage = DialogueStage.new()
+	add_child(_stage)
 	get_tree().scene_changed.connect(_watch_scene)
 	_trailing_comma = RegEx.new()
 	_trailing_comma.compile(",\\s*([}\\]])")
@@ -168,7 +173,7 @@ func _on_portrait_resized() -> void:
 	_portrait.pivot_offset = Vector2(_portrait.size.x * 0.5, _portrait.size.y)
 
 func is_open() -> bool:
-	return visible
+	return visible or _stage_returning
 
 ## 轮询 current_scene：F6 单跑关卡、前端换场都能覆盖（不依赖 scene_changed）。
 func _process(delta: float) -> void:
@@ -189,6 +194,9 @@ func _watch_scene() -> void:
 	var path := scene.scene_file_path
 	if path.is_empty() or scene.get_instance_id() == _watched_scene_id:
 		return
+	if _stage.active:
+		_stage.reset()
+		_finish_close()
 	_watched_scene_id = scene.get_instance_id()
 	var key := path.get_file().get_basename()
 	var story := STORY_DIR + key + ".json"
@@ -226,6 +234,7 @@ func _play_first_room_entry() -> void:
 	await fade.finished
 	overlay.queue_free()
 	_first_room_entry_overlay = null
+	visible = false
 	_panel.visible = true
 	get_tree().paused = false
 
@@ -303,6 +312,8 @@ func play(lines: Array) -> void:
 	get_tree().root.set_meta(META, true)
 	get_tree().paused = true
 	_pause_menu(false)
+	if not was_open:
+		_stage.begin()
 	_show_line()
 	if not was_open:
 		_play_open()
@@ -315,9 +326,11 @@ func _play_open() -> void:
 	_panel.scale = Vector2(0.92, 0.0)
 	_panel.modulate.a = 0.0
 	_reveal = -8.0  # 等框弹开后再开始出字
-	_anim = create_tween().set_parallel(true)
+	_anim = create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_anim.tween_property(_panel, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_anim.tween_property(_panel, "modulate:a", 1.0, 0.12)
+	if _portrait_frame.visible:
+		_face_pop(0.10)
 
 ## 收起：先略微拉宽再压扁到中线
 func _play_close() -> void:
@@ -328,16 +341,19 @@ func _play_close() -> void:
 	if _anim != null:
 		_anim.kill()
 	_panel.pivot_offset = _panel.size * 0.5
-	_anim = create_tween()
+	_anim = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_anim.tween_property(_panel, "scale", Vector2(1.03, 0.0), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	_anim.parallel().tween_property(_panel, "modulate:a", 0.0, 0.16).set_delay(0.06)
 	_anim.tween_callback(_close)
+	if _stage.active:
+		_return_stage()
 
 func _show_line() -> void:
 	var line: Dictionary = _lines[_index]
 	_name.text = str(line.get("who", ""))
 	_name.visible = not _name.text.is_empty()
 	_apply_portrait(line)
+	_stage.apply_line(line)
 	var voice := _speaker_voice(line)
 	_is_protagonist = voice == PROTAGONIST_VOICE
 	_blip_stream = _pick_voice(line, voice)
@@ -401,36 +417,43 @@ func _apply_portrait(line: Dictionary) -> void:
 	elif line.has("face") and not str(line["face"]).is_empty():
 		path = PORTRAIT_DIR + str(line["face"]) + ".png"
 	var speaking := not _name.text.is_empty()
+	var portrait_was_visible := _portrait_frame.visible
 	_portrait_frame.visible = speaking or not path.is_empty()
 	if not _portrait_frame.visible:
+		_reset_portrait_motion()
 		return
 	var key := str(line.get("who", "")) + "|" + path
-	if key != _last_face:
-		if not _last_face.is_empty():
-			_face_pop()
-		_last_face = key
+	var pop := not _last_face.is_empty() and (key != _last_face or not portrait_was_visible)
+	_last_face = key
 	if path.is_empty():
 		_portrait.texture = _default_portrait
-		return
-	if ResourceLoader.exists(path):
+	elif ResourceLoader.exists(path):
 		_portrait.texture = load(path)
 	else:
 		if not _warned.has(path):
 			_warned[path] = true
 			push_warning("[Dialogue] 找不到头像: " + path)
 		_portrait.texture = _default_portrait
+	if pop:
+		_face_pop()
 
-## 换表情 / 换人：白闪 + 压扁回弹
-func _face_pop() -> void:
+## 开场或换脸时播放立绘回弹。
+func _face_pop(delay := 0.0) -> void:
+	_reset_portrait_motion()
+	var compressed := Vector2(1.08, 0.9)
+	_portrait.scale = compressed
+	_face_anim = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_face_anim.tween_property(_portrait, "scale", Vector2.ONE, 0.22).from(compressed) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(delay)
+
+func _reset_portrait_motion() -> void:
 	if _face_anim != null:
 		_face_anim.kill()
+		_face_anim = null
+	_portrait.scale = Vector2.ONE
 	var mat := _portrait.material as ShaderMaterial
-	_portrait.scale = Vector2(1.08, 0.9)
-	_face_anim = create_tween().set_parallel(true)
-	_face_anim.tween_property(_portrait, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if mat != null:
-		mat.set_shader_parameter(&"flash", 0.55)
-		_face_anim.tween_method(func(v: float): mat.set_shader_parameter(&"flash", snappedf(v, 0.15)), 0.55, 0.0, 0.18)
+		mat.set_shader_parameter(&"bob", 0.0)
 
 func _finish_typing() -> void:
 	_typing = false
@@ -478,13 +501,35 @@ func skip() -> void:
 		return
 	if _anim != null:
 		_anim.kill()
-	if _face_anim != null:
-		_face_anim.kill()
 	_blip_player.stop()
 	_typing = false
 	_close()
 
 func _close() -> void:
+	_reset_portrait_motion()
+	if _stage.active:
+		_skip_confirm.hide()
+		_closing = true
+		_typing = false
+		visible = false
+		_blip_player.stop()
+		_return_stage()
+		return
+	_finish_close()
+
+func _return_stage() -> void:
+	if _stage_returning:
+		return
+	_stage_returning = true
+	var returning: Tween = _stage.finish()
+	returning.finished.connect(func():
+		_stage.reset()
+		_finish_close()
+	, CONNECT_ONE_SHOT)
+
+func _finish_close() -> void:
+	_stage_returning = false
+	_reset_portrait_motion()
 	_skip_confirm.hide()
 	_closing = false
 	_panel.scale = Vector2.ONE

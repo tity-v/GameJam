@@ -1,13 +1,21 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/ending_cg.gd" id="1_cg"]
 [ext_resource type="Texture2D" path="res://assets/ui/ending_cg.jpg" id="2_tex"]
 [ext_resource type="Shader" path="res://scenes/ui/ending_cg.gdshader" id="3_sh"]
+[ext_resource type="Font" path="res://frontend/db/ui_font.tres" id="4_font"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cg"]
 shader = ExtResource("3_sh")
 shader_parameter/blur_uv = 0.0
 shader_parameter/fade = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_hint"]
+bg_color = Color(0.025, 0.035, 0.06, 0.84)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
 
 [node name="EndingCG" type="CanvasLayer"]
 process_mode = 3
@@ -30,6 +38,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
 [node name="Cg" type="TextureRect" parent="Root"]
@@ -41,21 +50,61 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 texture = ExtResource("2_tex")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Hint" type="Label" parent="Root"]
+[node name="Overlay" type="Control" parent="Root"]
+visible = false
 layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -44.0
-offset_bottom = -14.0
 grow_horizontal = 2
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.85, 0.88, 0.92, 1)
-theme_override_font_sizes/font_size = 18
-text = "按任意键继续"
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CreditsWindow" type="Control" parent="Root/Overlay"]
+clip_contents = true
+layout_mode = 1
+anchor_top = 0.44
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 55.0
+offset_right = -55.0
+offset_bottom = -62.0
+mouse_filter = 2
+
+[node name="Credits" type="RichTextLabel" parent="Root/Overlay/CreditsWindow"]
+layout_mode = 1
+anchor_right = 1.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.97, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.065, 0.083, 0.13, 0.96)
+theme_override_constants/outline_size = 5
+theme_override_constants/line_separation = 6
+theme_override_fonts/normal_font = ExtResource("4_font")
+theme_override_font_sizes/normal_font_size = 19
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="Hint" type="Label" parent="Root/Overlay"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -78.0
+offset_top = -42.0
+offset_right = 78.0
+offset_bottom = -12.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.87, 0.9, 0.95, 1)
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBox_hint")
+text = "按任意键退出"
 horizontal_alignment = 1
+vertical_alignment = 1

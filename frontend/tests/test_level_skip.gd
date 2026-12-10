@@ -41,7 +41,9 @@ func run() -> void:
 	check(find_button("跳过关卡") == null, "主菜单设置没有跳关入口")
 	session.handle("go_back", null)
 	session.handle("levels", null)
-	await frames(12)
+	if not await arrive_at_face(0):
+		quit(1)
+		return
 	check(not session.flow.unlock_all and session.view._doors.size() == 5
 		and not session.view._doors[0].disabled and session.view._doors[1].disabled
 		and not session.view._can_show(1), "新档只开放第一关，锁定的门仍显示在高楼")
@@ -90,10 +92,15 @@ func run() -> void:
 		return
 	await open_skip_dialog()
 	session.dialog._ok_btn.pressed.emit()
+	if not await arrive_at_face(1):
+		quit(1)
+		return
+	check(store.records.progress.skipped.has("level_05") and session.flow.chapter_card(1).entry == 5,
+		"停在第二章选章面时已保存跳过状态并开放下一章")
+	session.view._doors[0].pressed.emit()
 	if not await arrive(5):
 		quit(1)
 		return
-	check(session.flow.room_state(4) == "skipped" and session.flow.chapter_card(1).entry == 5, "跳过章末后开放下一章")
 
 	for index in range(5, 19):
 		session.flow.mark_skipped(index)
@@ -103,6 +110,12 @@ func run() -> void:
 		return
 	await open_skip_dialog()
 	session.dialog._ok_btn.pressed.emit()
+	if not await arrive_at_face(session.flow.chapter_count()):
+		quit(1)
+		return
+	check(store.records.progress.skipped.has("level_20") and session.view._doors.size() == 1,
+		"跳过第四章章末后保存进度，并转到结局入口")
+	session.view._doors[0].pressed.emit()
 	if not await arrive(19, true):
 		quit(1)
 		return
@@ -139,6 +152,13 @@ func arrive(index: int, epilogue := false) -> bool:
 		if current_scene != null and current_scene.scene_file_path == path and not session.switching and not has_group("scene_transition"):
 			return check(session.flow.current == index and session.in_epilogue == epilogue and session.flow.page == "game", "进入 " + path.get_file())
 	return check(false, "等候换场超时 " + path)
+
+func arrive_at_face(chapter: int) -> bool:
+	for i in 650:
+		await process_frame
+		if session.flow.page == "levels" and session.view._floor == chapter and session.view._turn == null and not has_group("scene_transition"):
+			return check(not paused, "选章停在第 %d 面并恢复操作" % (chapter + 1))
+	return check(false, "等候选章转面超时")
 
 func frames(count: int) -> void:
 	for i in count:

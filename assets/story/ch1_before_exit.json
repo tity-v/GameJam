@@ -3,11 +3,13 @@
 	{
 	  "who": "你",
 	  "face": "sweat",
+      "stage_pose": "thinking",
 	  "text": "那些尖刺…大概率不是摆设。"
 	},
 	{
 	  "who": "你",
 	  "face": "sigh",
+      "stage_pose": "neutral",
 	  "text": "这绝对是一场恶梦。"
 	}
   ]

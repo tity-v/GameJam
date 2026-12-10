@@ -13,11 +13,13 @@
 	{
 	  "who": "你",
 	 "face": "down",
+	  "stage_pose": "uneasy",
 	  "text": "我忍不住站在现在的立场，居高临下地评判过去。"
 	},
 	{
 	  "who": "你",
 	 "face": "down",
+	  "stage_pose": "uneasy",
 	  "text": "觉得那时候的自己无知、狭隘，又笨拙——实在不堪回首。"
 	},
 	{
@@ -33,6 +35,7 @@
 	{
 	  "who": "你",
 	 "face": "blink",
+	  "stage_pose": "closed",
 	  "text": "可是……"
 	},
 	{
@@ -48,11 +51,13 @@
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "sidelong",
 	  "text": "否定了过去，又开始挑剔现在。"
 	},
 	{
 	  "who": "你",
 	 "face": "down",
+	  "stage_pose": "ponder",
 	  "text": "我究竟想要成为什么样的人……"
 	}
   ]

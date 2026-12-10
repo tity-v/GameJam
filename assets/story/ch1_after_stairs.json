@@ -3,76 +3,91 @@
 	{
 	  "who": "你",
 	  "face": "surprise",
+      "stage_pose": "surprised",
 	  "text": "这到底是什么鬼？！"
 	},
 	{
 	  "who": "你",
 	"face": "sweat",
+      "stage_pose": "thinking",
 	  "text": "所以……刚才的我，是通过不断回溯，才留下了那些痕迹？"
 	},
 	{
 	  "who": "你",
 	  "face": "sigh",
+      "stage_pose": "neutral",
 	  "text": "我一定是在做梦。"
 	},
 	{
 	  "who": "你",
 	"face": "frown",
+      "stage_pose": "neutral",
 	  "text": "明明知道那是自己，却总觉得像是在看着另一个人。"
 	},
 	{
 	  "who": "你",
 	  "face": "blink",
+      "stage_pose": "neutral",
 	  "text": "……我一定是在做梦。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "看上去你已经逐渐熟悉这里的规则了。"
 	},
 	{
 	  "who": "你",
 	"face": "normal",
+      "stage_pose": "neutral",
 	  "text": "哦，你回来了。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "我需要做进一步的说明。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "不同的房间会有不同的挑战。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "你的一举一动都需经过深思熟虑。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "按下P键，时间将静止。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "你可以趁此窥探后面的挑战。"
 	},
 	{
 	  "who": "你",
 	"face": "normal",
+      "stage_pose": "neutral",
 	  "text": "……"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "别担心。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "我相信你可以做到的。"
 	},
   ]

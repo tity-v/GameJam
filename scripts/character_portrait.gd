@@ -348,6 +348,11 @@ func _physics_process(delta: float) -> void:
 		return
 	if texture in WALK_FRAMES:
 		_walk_time = 0.0
+	advance_idle(delta)
+
+
+## 只推进待机贴图，让暂停中的剧情演出也能沿用正常站立呼吸。
+func advance_idle(delta: float) -> void:
 	if _open == DEFAULT_OPEN:
 		elapsed = fmod(elapsed + delta, maxf(blink_interval, blink_duration + 0.1))
 		var index: int = 1 if elapsed >= blink_interval - blink_duration else [0, 2, 3][int(elapsed) % 3]

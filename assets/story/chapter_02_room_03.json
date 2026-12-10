@@ -8,6 +8,7 @@
 	{
 	  "who": "你",
 	  "face": "normal",
+	  "stage_pose": "sidelong",
 	  "text": "你还会在乎这个？"
 	},
 	{
@@ -23,6 +24,7 @@
 	{
 	  "who": "你",
 	  "face": "serious",
+	  "stage_pose": "closed",
 	  "text": "逃避过往，这算什么指责的理由？"
 	},
 	{
@@ -33,6 +35,7 @@
 	{
 	  "who": "你",
 	  "face": "down",
+	  "stage_pose": "uneasy",
 	  "text": "我甚至无法与昨日感同身受。"
 	},
 	{
@@ -53,6 +56,7 @@
 	{
 	  "who": "你",
 	  "face": "frown",
+	  "stage_pose": "sidelong",
 	  "text": "自我嫌恶？如果我已经无法理解曾经的自己，那么过去的那个『我』，真的还能算是我吗？"
 	},
 	{
@@ -103,6 +107,7 @@
 	{
 	  "who": "你",
 	  "face": "blink",
+	  "stage_pose": "closed",
 	  "text": "……"
 	},
 	{
@@ -118,6 +123,7 @@
 	{
 	  "who": "你",
 	  "face": "normal",
+	  "stage_pose": "uneasy",
 	  "text": "那她看不起我是理所应当的。"
 	},
 	{
@@ -133,6 +139,7 @@
 	{
 	  "who": "你",
 	  "face": "blink",
+	  "stage_pose": "ponder",
 	  "text": "…………"
 	}
   ]

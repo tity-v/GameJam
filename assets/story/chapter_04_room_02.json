@@ -13,16 +13,19 @@
 	{
 	  "who": "你",
 	  "face": "sigh",
+	  "stage_pose": "sidelong",
 	  "text": "（叹气）"
 	},
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "thinking",
 	  "text": "我一直以为，想要不断向前走，就必须彻底放弃过去。"
 	},
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "thinking",
 	  "text": "那些难堪的、笨拙的、不完美的片段，应当被抛在脑后。"
 	},
 	{
@@ -38,11 +41,13 @@
 	{
 	  "who": "你",
 	 "face": "blink",
+	  "stage_pose": "closed",
 	  "text": "那些我舍弃的、嫌弃的、想要抹去的过去，从来没有真正消失。"
 	},
 	{
 	  "who": "你",
 	 "face": "down",
+	  "stage_pose": "uneasy",
 	  "text": "我没法再装作已经遗忘了它们。"
 	},
 	{
@@ -93,11 +98,13 @@
 	{
 	  "who": "你",
 	 "face": "sigh",
+	  "stage_pose": "thinking",
 	  "text": "虽然我没想到自己会这么说，不过也许你是对的。"
 	},
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "sidelong",
 	  "text": "呃，但我不会立马和回忆握手言和，抱着曾经的自己转圈圈什么的。"
 	},
   ]

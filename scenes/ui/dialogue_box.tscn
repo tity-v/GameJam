@@ -18,8 +18,6 @@ shader = ExtResource("4_shader")
 shader_parameter/cell_px = 3.0
 shader_parameter/rect_size = Vector2(144, 144)
 shader_parameter/bob = 0.0
-shader_parameter/flash = 0.0
-shader_parameter/levels = 20.0
 
 [node name="DialogueBox" type="CanvasLayer" unique_id=1093364127]
 process_mode = 3
@@ -58,6 +56,7 @@ dither_rows = 0
 
 [node name="Portrait" type="TextureRect" parent="Panel/Margin/HBox/PortraitFrame" unique_id=93009813]
 texture_filter = 2
+material = SubResource("ShaderMaterial_portrait")
 layout_mode = 2
 texture = ExtResource("2_6iboe")
 expand_mode = 1

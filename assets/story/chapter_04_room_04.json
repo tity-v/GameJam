@@ -3,6 +3,7 @@
 	{
 	  "who": "你",
 	"face": "normal",
+	  "stage_pose": "thinking",
 	  "text": "我想故事马上已经接近尾声了吧。"
 	},
 	{
@@ -18,6 +19,7 @@
 	{
 	  "who": "你",
 	"face": "down",
+	  "stage_pose": "uneasy",
 	  "text": "想要摆脱那些失败，摆脱那些重复的尝试，摆脱每一个让我感到不满意的自己。"
 	},
 	{
@@ -38,6 +40,7 @@
 	{
 	  "who": "你",
 	"face": "serious",
+	  "stage_pose": "thinking",
 	  "text": "它们都属于我。"
 	},
 	{
@@ -53,6 +56,7 @@
 	{
 	  "who": "你",
 	"face": "happy",
+	  "stage_pose": "closed",
 	  "text": "该去迎接最后的关卡了。"
 	}
   ]

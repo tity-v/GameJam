@@ -18,6 +18,7 @@
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "closed",
 	  "text": "但现在看见她们，我居然觉得有些亲切。"
 	},
 	{
@@ -28,6 +29,7 @@
 	{
 	  "who": "你",
 	 "face": "blink",
+	  "stage_pose": "ponder",
 	  "text": "不对…"
 	},
 	{

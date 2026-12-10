@@ -3,11 +3,13 @@
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "sidelong",
 	  "text": "不公平吗？"
 	},
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "uneasy",
 	  "text": "可本来就是这样的。"
 	},
 	{
@@ -23,6 +25,7 @@
 	{
 	  "who": "你",
 	  "face": "down",
+	  "stage_pose": "uneasy",
 	  "text": "……并不算。"
 	}
   ]

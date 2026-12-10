@@ -39,7 +39,7 @@ var flow := Flow.new()
 var store := Store.new()
 var catalog = DEFAULT_CATALOG
 var copy: Dictionary = {}
-var settings := {"volume": 100.0, "music_volume": 100.0, "sfx_volume": 100.0, "muted": false, "fullscreen": false, "start_paused": false, "reduced_motion": false, "vsync": true}
+var settings := {"volume": 100.0, "music_volume": 100.0, "sfx_volume": 100.0, "muted": false, "fullscreen": false, "reduced_motion": false, "vsync": true}
 var notice := ""
 var view: Control
 var dialog: Control
@@ -65,6 +65,8 @@ var owns_pause := false
 var intro_locked := false
 var _intro_paused := false
 var _tower_ambience: TowerAmbience
+const DEVELOPER_CODE := [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A, KEY_B, KEY_A]
+var _developer_code_step := 0
 
 func start(_entry: Node) -> void:
 	name = "Frontend"
@@ -131,13 +133,10 @@ func _input(event: InputEvent) -> void:
 	if get_node("/root/ObservationPause").active:
 		return
 	var in_transition := get_tree().has_group(&"scene_transition") or get_tree().has_group(&"room_entrance")
-	# 临时调试快捷键：在任意关卡中按 F10，直接进入终章场景。
-	if event is InputEventKey and event.pressed and not event.echo \
-			and event.physical_keycode == KEY_F10 \
-			and not switching and not in_transition and flow.page == "game" and not in_epilogue:
-		launch_epilogue()
-		get_viewport().set_input_as_handled()
-		return
+	if flow.page == "settings" and not switching and not in_transition and dialog != null and not dialog.visible:
+		if event is InputEventKey and event.pressed and not event.echo and _enter_developer_code(event):
+			get_viewport().set_input_as_handled()
+			return
 	if intro_locked:
 		# 开场序列期间把 ESC 吞掉：既不打开暂停页，也不解除暂停。
 		if event.is_action_pressed(catalog.pause_action):
@@ -153,6 +152,35 @@ func _input(event: InputEvent) -> void:
 func request(command: String, value: Variant = null) -> void:
 	if not switching:
 		pending.append({"command": command, "value": value})
+
+func _enter_developer_code(event: InputEventKey) -> bool:
+	if flow.developer_mode:
+		return false
+	var key := event.physical_keycode if event.physical_keycode != 0 else event.keycode
+	if key != DEVELOPER_CODE[_developer_code_step]:
+		_developer_code_step = 1 if key == DEVELOPER_CODE[0] else 0
+		return false
+	_developer_code_step += 1
+	if _developer_code_step < DEVELOPER_CODE.size():
+		return false
+	_developer_code_step = 0
+	flow.developer_mode = true
+	if save_progress():
+		_apply_developer_flight()
+		notice = "开发者模式已开启"
+		view.set_notice(notice)
+	else:
+		flow.developer_mode = false
+		show_notice("save_failed")
+	return true
+
+func _apply_developer_flight() -> void:
+	var room := get_tree().current_scene
+	if room == null:
+		return
+	var player := room.get_node_or_null("Player")
+	if player != null and player.get_script() == preload("res://scripts/player.gd"):
+		player.developer_flight = flow.developer_mode
 
 func _process(_delta: float) -> void:
 	if dialog == null or switching or get_tree().has_group(&"ending_cg_active"):
@@ -284,11 +312,15 @@ func handle(command: String, value: Variant) -> void:
 		"clear_confirmed":
 			if store.write_record("progress", {"completed": [], "skipped": [], "recent": "", "seen_dialogues": []}):
 				flow.clear_progress()
+				flow.developer_mode = false
+				_developer_code_step = 0
+				_apply_developer_flight()
+				notice = ""
 				if flow.current >= 0:
 					leave("home")
 			else:
 				show_notice("save_failed")
-		"volume", "music_volume", "sfx_volume", "mute", "fullscreen", "start_paused", "reduced_motion", "vsync":
+		"volume", "music_volume", "sfx_volume", "mute", "fullscreen", "reduced_motion", "vsync":
 			var key := "muted" if command == "mute" else command
 			settings[key] = value
 			apply_settings()
@@ -305,10 +337,10 @@ func can_skip_room() -> bool:
 func skip_room() -> void:
 	_pending_skip_index = flow.current
 	var next := flow.current + 1
-	if flow.exists_at(next):
-		launch(next)
+	if not flow.exists_at(next) or flow.chapter_of(next) != flow.chapter_of(flow.current):
+		_finish_chapter(next)
 	else:
-		launch_epilogue()
+		launch(next)
 	if not switching:
 		_pending_skip_index = -1
 
@@ -327,6 +359,8 @@ func recover_components() -> void:
 
 func set_page(page: String) -> void:
 	var prev := flow.page
+	if page != prev:
+		_developer_code_step = 0
 	var from_home_to_tower := prev == "home" and page in ["levels", "chapter"]
 	var from_tower_to_home := prev in ["levels", "chapter"] and page == "home"
 	var use_iris := DisplayServer.get_name() != "headless" and prev != page \
@@ -432,6 +466,8 @@ func launch(index: int, clear_first := false, auto_advance := false, new_game :=
 ## 真正换场景。解暂停放在这里，切黑的那 0.20s 里旧房间仍保持暂停/静止。
 func swap_room(room: Node, index: int, clear_first: bool, previous_page: String) -> void:
 	apply_pause(false)
+	if DisplayServer.get_name() != "headless":
+		room.set_meta(&"frontend_entry_reveal", true)
 	if get_tree().change_scene_to_node(room) != OK:
 		room.free()
 		_room_swap_failed(previous_page)
@@ -524,7 +560,7 @@ func _ending_face_available() -> bool:
 	if not _should_enter_epilogue():
 		return false
 	var last := str(flow.levels.back().id)
-	return catalog.preview_unlock or flow.completed.has(last) or flow.skipped.has(last)
+	return flow.developer_mode or catalog.preview_unlock or flow.completed.has(last) or flow.skipped.has(last)
 
 func _tower_face_available(chapter: int) -> bool:
 	if chapter == flow.chapter_count():
@@ -599,6 +635,7 @@ func scene_arrived() -> void:
 	if not switching:
 		return
 	switching = false
+	_apply_developer_flight()
 	notice = ""
 	var remember_skip: bool = _pending_skip_index >= 0 and not catalog.preview_unlock
 	if remember_skip:
@@ -637,6 +674,8 @@ func scene_arrived() -> void:
 		flow.current = -1
 		flow.page = target_page
 		target_page = ""
+		if remember_skip:
+			save_progress()
 	redraw()
 
 ## 时钟和普通切黑共用换曲停留时长。新游戏也使用圆幕。
@@ -644,8 +683,6 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 	if DisplayServer.get_name() == "headless":
 		swap_room(room, index, clear_first, previous_page)
 		return
-	if new_game:
-		room.set_meta(&"frontend_entry_reveal", true)
 	switching = true
 	var from_uv := _player_screen_uv() if previous_page == "game" else Vector2(0.5, 0.5)
 	var to_chapter := flow.chapter_of(index)
@@ -876,7 +913,6 @@ func _stage_room_entrance(room: Node) -> void:
 	var player := room.get_node_or_null("Player") as PlayerScript
 	if entrance == null or player == null:
 		return
-	room.set_meta(&"frontend_entry_reveal", true)
 	var key := "entrance_walk:" + str(flow.levels[flow.current].id)
 	if flow.seen_dialogues.has(key):
 		player.reset_to_spawn()
@@ -1037,9 +1073,11 @@ func read_progress() -> void:
 		store.preserve_invalid("progress")
 		notice = tr_copy("read_failed")
 
-func save_progress() -> void:
-	if not store.write_record("progress", {"completed": flow.completed, "skipped": flow.skipped, "recent": flow.recent, "seen_dialogues": flow.seen_dialogues}):
+func save_progress() -> bool:
+	if not store.write_record("progress", {"completed": flow.completed, "skipped": flow.skipped, "recent": flow.recent, "seen_dialogues": flow.seen_dialogues, "developer_mode": flow.developer_mode}):
 		notice = tr_copy("save_failed")
+		return false
+	return true
 
 func read_settings() -> void:
 	var record := store.read_record("settings")
@@ -1049,9 +1087,8 @@ func read_settings() -> void:
 	var sfx_volume: Variant = data.get("sfx_volume",100.0)
 	var muted: Variant = data.get("muted", false)
 	var fullscreen: Variant = data.get("fullscreen", false)
-	var start_paused: Variant = data.get("start_paused", false)
-	if record.ok and (sfx_volume is float or sfx_volume is int) and is_finite(float(sfx_volume)) and (volume is float or volume is int) and is_finite(float(volume)) and (music_volume is float or music_volume is int) and is_finite(float(music_volume)) and muted is bool and fullscreen is bool and start_paused is bool:
-		settings = {"sfx_volume": clampf(sfx_volume,0,100), "volume": clampf(volume, 0, 100), "music_volume": clampf(music_volume, 0, 100), "muted": muted, "fullscreen": fullscreen, "start_paused": start_paused, "reduced_motion": data.get("reduced_motion") == true, "vsync": data.get("vsync", true) == true}
+	if record.ok and (sfx_volume is float or sfx_volume is int) and is_finite(float(sfx_volume)) and (volume is float or volume is int) and is_finite(float(volume)) and (music_volume is float or music_volume is int) and is_finite(float(music_volume)) and muted is bool and fullscreen is bool:
+		settings = {"sfx_volume": clampf(sfx_volume,0,100), "volume": clampf(volume, 0, 100), "music_volume": clampf(music_volume, 0, 100), "muted": muted, "fullscreen": fullscreen, "reduced_motion": data.get("reduced_motion") == true, "vsync": data.get("vsync", true) == true}
 	else:
 		store.preserve_invalid("settings")
 		notice = tr_copy("read_failed")

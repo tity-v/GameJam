@@ -15,6 +15,7 @@ var settings_parent := "home"
 var chapter := 0
 ## 目录直达与试玩都可跳过顺序解锁。是否记录通关由会话的试玩开关决定。
 var unlock_all := false
+var developer_mode := false
 
 func setup(entries: Array[Dictionary]) -> bool:
 	var ids := {}
@@ -35,7 +36,7 @@ func available(index: int) -> bool:
 func unlocked(index: int) -> bool:
 	if not exists_at(index):
 		return false
-	if unlock_all:
+	if unlock_all or developer_mode:
 		return true
 	if index == 0:
 		return true
@@ -157,4 +158,5 @@ func restore(data: Dictionary) -> bool:
 			skipped.append(id)
 	recent = saved_recent if valid_ids.has(saved_recent) else ""
 	seen_dialogues.assign(saved_dialogues)
+	developer_mode = data.get("developer_mode", false) == true
 	return true

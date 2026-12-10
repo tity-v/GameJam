@@ -23,9 +23,6 @@ func on_room() -> void:
 	var room := get_tree().current_scene
 	if room == null or not room.has_node("Player"):
 		return
-	var settings := preload("res://frontend/glue/store.gd").new().read_record("settings")
-	if settings.ok and settings.data.get("start_paused", false) == true:
-		set_active(true)
 
 func is_controlling_camera(cam: Camera2D) -> bool:
 	return is_instance_valid(view_camera) and view_camera == cam and (active or (return_tween != null and return_tween.is_running()))

@@ -45,6 +45,7 @@ func run() -> void:
 		await wait_for_dialogue(dialogue)
 		check(dialogue.is_open(), "时钟完成后播放开场对话")
 		dialogue._close()
+		await wait_for_dialogue(dialogue, false)
 		# 两种时钟模式各自从未读状态开始。
 
 	var iris := Overlay.new()
@@ -66,9 +67,9 @@ func swap_room(overlay: Control) -> void:
 	swapped = true
 	change_scene_to_file(ROOM)
 
-func wait_for_dialogue(dialogue: CanvasLayer) -> void:
+func wait_for_dialogue(dialogue: CanvasLayer, open := true) -> void:
 	for i in 240:
-		if dialogue.is_open(): return
+		if dialogue.is_open() == open: return
 		await process_frame
 
 func check(ok: bool, message: String, print_success := true) -> void:

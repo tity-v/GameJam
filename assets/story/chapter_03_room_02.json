@@ -3,21 +3,25 @@
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "thinking",
 	  "text": "寂静的黑暗。"
 	},
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "thinking",
 	  "text": "有人在黑暗中沉溺于无休止的思虑，有人畏惧它带来的不安全感，也有人贪恋它的安宁。"
 	},
 	{
 	  "who": "你",
 	 "face": "normal",
+	  "stage_pose": "closed",
 	  "text": "对我而言，黑暗的环境能让我听清内心的声音，感受平日里被喧嚣掩盖的情绪。"
 	},
 	{
 	  "who": "你",
 	 "face": "down",
+	  "stage_pose": "uneasy",
 	  "text": "而此刻，我感到前所未有的苦涩."
 	},
 	{

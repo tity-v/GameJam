@@ -38,7 +38,9 @@ func run() -> void:
 	check(not dialogue._skip_confirm.visible and dialogue.is_open() and dialogue._index == line, "取消回到原台词")
 	escape()
 	dialogue._skip_confirm._ok_btn.pressed.emit()
-	check(not dialogue.is_open() and not paused and session.flow.page == "game", "确认后立即跳过整段对话并回到游戏")
+	check(not dialogue.visible, "确认后立即收起对话")
+	await wait_for_dialogue(false)
+	check(not dialogue.is_open() and not paused and session.flow.page == "game", "镜头回位后交回操作")
 	session.launch(14)
 	await scene_changed
 	await frames(50)
@@ -55,9 +57,11 @@ func run() -> void:
 	await wait_for_dialogue()
 	check(dialogue.is_open() and not session.flow.seen_dialogues.has(Story), "新游戏清空旧已读并播放第一关对话")
 	dialogue.skip()
+	await wait_for_dialogue(false)
 	dialogue.play_file(Story)
 	check(dialogue.is_open(), "新档允许之前看过的对话重新出现")
 	dialogue.skip()
+	await wait_for_dialogue(false)
 	session.free()
 	# F6 直接启动关卡使用同一存档格式。
 	var previous_store = dialogue._story_store
@@ -92,9 +96,9 @@ func escape() -> void:
 	release.keycode = KEY_ESCAPE
 	Input.parse_input_event(release)
 
-func wait_for_dialogue() -> void:
+func wait_for_dialogue(open := true) -> void:
 	for i in 120:
-		if root.get_node("Dialogue").is_open(): return
+		if root.get_node("Dialogue").is_open() == open: return
 		await process_frame
 
 func frames(count: int) -> void:

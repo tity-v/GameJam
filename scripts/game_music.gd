@@ -105,7 +105,7 @@ static func room_track(chapter: int, global_level: int) -> String:
 		2, 3, 4: return "level_3_5"
 		5, 6: return "level_6_7"
 		10, 11: return "level_13_15"
-		15, 16: return "level_16_17"
+		17, 18, 19: return "level_16_17"
 	return "chapter_%d" % clampi(chapter + 1, 1, 4)
 
 func start_final_stairs() -> void:

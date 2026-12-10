@@ -3,11 +3,13 @@
 	{
 	  "who": "你",
 	 "face": "blink",
+	  "stage_pose": "closed",
 	  "text": "……"
 	},
 	{
 	  "who": "你",
 	 "face": "blink",
+	  "stage_pose": "thinking",
 	  "text": "如果现在改变观念，那我一直以来的坚持又算什么……"
 	},
 	{
@@ -23,6 +25,7 @@
 	{
 	  "who": "你",
 	 "face": "sigh",
+	  "stage_pose": "closed",
 	  "text": "……"
 	}
   ]

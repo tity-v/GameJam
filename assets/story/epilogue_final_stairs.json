@@ -3,11 +3,13 @@
 	{
 	  "who": "你",
 	  "face": "surprise",
+	  "stage_pose": "surprised",
 	  "text": "最后的一段路。"
 	},
 	{
 	  "who": "你",
 	  "face": "surprise",
+	  "stage_pose": "thinking",
 	  "text": "一切都要结束了么？"
 	}
 	]

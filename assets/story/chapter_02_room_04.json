@@ -3,6 +3,7 @@
 	{
 	  "who": "你",
 	 "face": "serious",
+	  "stage_pose": "thinking",
 	  "text": "难道仅仅因为曾经经历过，就必须对过去的自己心怀感激吗？"
 	},
 	{
@@ -58,6 +59,7 @@
 	{
 	  "who": "你",
 	 "face": "blink",
+	  "stage_pose": "angry",
 	  "text": "…我不想浪费时间跟你争论这个。"
 	}
   ]

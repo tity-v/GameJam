@@ -3,76 +3,91 @@
 	{
 	  "who": "你",
 	"face": "serious",
+      "stage_pose": "neutral",
 	  "text": "我希望你可以向我解释一下。"
 	},
 	{
 	  "who": "你",
 	"face": "normal",
+      "stage_pose": "thinking",
 	  "text": "那些灰色的……到底是什么东西？"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "你可以称她们为『虚影』。"
 	},
 	{
 	  "who": "你",
 	"face": "frown",
+      "stage_pose": "neutral",
 	  "text": "虚影？可她们摸起来分明拥有实体。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "她们并不是真正的实体，只是你上一次回溯前留下的行动轨迹。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "她们会按照原来的路线重复行动，然后消失。"
 	},
 	{
 	  "who": "你",
 	"face": "surprise",
+      "stage_pose": "question",
 	  "text": "所以，她们只是在复刻我的一举一动？"
 	},
 	{
 	  "who": "你",
 	"face": "normal",
+      "stage_pose": "sidelong",
 	  "text": "总感觉有很大的问题。。"
 	},
 	{
 	  "who": "你",
 	"face": "serious",
+      "stage_pose": "neutral",
 	  "text": "一想到自己的每一步都会被记录……"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "如果你在担心不能随心所欲活动，短按Q键可以让空间停止记录你的轨迹。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "也就是说，虚影只会复刻你按Q键之前的轨迹。你不必瞻前顾后。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "同时，长按Q键能够消除虚影。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "你将有无数次尝试的机会。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "动用你的智慧，朝着终点出发吧。"
 	},
 	{
 	  "who": "你",
 	  "face": "sigh",
+      "stage_pose": "closed",
 	  "text": "好歹算个安慰。"
 	},
   ]

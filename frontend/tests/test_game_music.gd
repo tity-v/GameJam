@@ -106,20 +106,26 @@ func run() -> void:
 	expect(music.current_track() == "chapter_3", "全局第 15 关继续播放 A Kind Of Hope")
 	expect(music.track_switches() == level_13_switches, "第 13–15 关之间不重启新增曲")
 
-	# 全局第 16、17 关共用 Cinematic Calm。
+	# 第四章前两关共用 Dreams Become Real。
 	music.sync("game", 3, true, 15)
 	await frames(72)
-	expect(music.current_track() == "level_16_17", "全局第 16 关播放 Cinematic Calm")
+	expect(music.current_track() == "chapter_4", "全局第 16 关播放 Dreams Become Real")
 	var level_16_switches: int = music.track_switches()
 	music.sync("game", 3, true, 16)
 	await frames(72)
-	expect(music.current_track() == "level_16_17", "全局第 17 关继续播放 Cinematic Calm")
-	expect(music.track_switches() == level_16_switches, "第 16、17 关之间不重启新增曲")
+	expect(music.current_track() == "chapter_4", "全局第 17 关继续播放 Dreams Become Real")
+	expect(music.track_switches() == level_16_switches, "第 16、17 关之间不重启配乐")
 
-	# 第四章第 3 关恢复章节原曲。
+	# 第四章后三关切到 Cinematic Calm，章内连续播放。
 	music.sync("game", 3, true, 17)
 	await frames(72)
-	expect(music.current_track() == "chapter_4", "全局第 18 关恢复第四章原曲")
+	expect(music.current_track() == "level_16_17", "全局第 18 关切到 Cinematic Calm")
+	var level_18_switches: int = music.track_switches()
+	for index in [18, 19]:
+		music.sync("game", 3, true, index)
+		await frames(72)
+		expect(music.current_track() == "level_16_17", "第四章后段继续播放 Cinematic Calm")
+	expect(music.track_switches() == level_18_switches, "第四章后三关之间不重启配乐")
 	music.sync("game", 3, true)
 	await frames(72)
 	expect(music.current_track() == "chapter_4", "第四章切到 Dreams Become Real")

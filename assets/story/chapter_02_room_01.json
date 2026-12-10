@@ -3,6 +3,7 @@
 	{
 	  "who": "你",
 	"face": "surprise",
+	  "stage_pose": "question",
 	  "text": "场景变化了？"
 	},
 	{
@@ -23,6 +24,7 @@
 	{
 	  "who": "你",
 	"face": "speechless",
+	  "stage_pose": "sidelong",
 	  "text": "（还有比尖刺更糟糕的东西吗？）"
 	},
 	{
@@ -33,6 +35,7 @@
 	{
 	  "who": "你",
 	"face": "normal",
+	  "stage_pose": "question",
 	  "text": "传送门我倒是能理解，虚影墙是什么意思。"
 	},
 	{
@@ -43,6 +46,7 @@
 	{
 	  "who": "你",
 	"face": "surprise",
+	  "stage_pose": "surprised",
 	  "text": "什么？！那我该怎么策划行动轨迹！"
 	},
 	{

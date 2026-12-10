@@ -3,41 +3,49 @@
 	{
 	  "who": "你",
 	"face": "frown",
+      "stage_pose": "neutral",
 	  "text": "还是感觉很别扭……"
 	},
 	{
 	  "who": "你",
 	"face": "normal",
+      "stage_pose": "neutral",
 	  "text": "我依然没法习惯拿自己当垫脚石。"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "你可以把她们当成游戏道具——如果忽视那张和你一样的脸的话。"
 	},
 	{
 	  "who": "你",
 	"face": "serious",
+      "stage_pose": "sidelong",
 	  "text": "……道具？"
 	},
 	{
 	  "who": "你",
 	"face": "serious",
+      "stage_pose": "angry",
 	  "text": "你这话说得倒是轻巧。"
 	},
 	{
 	  "who": "你",
 	"face": "frown",
+      "stage_pose": "neutral",
 	  "text": "那些虚影明明有温度，摸起来也和真人没什么两样。"
 	},
 	{
 	  "who": "你",
 	  "face": "blink",
+      "stage_pose": "neutral",
 	  "text": "（眼神却空洞得让人不适）"
 	},
 	{
 	  "who": "???",
 	  "face": "narrator",
+      "stage_pose": "neutral",
 	  "text": "嗯——只是提供我的小建议。"
 	}
   ]

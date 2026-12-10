@@ -13,6 +13,7 @@
 	{
 	  "who": "你",
 	  "face": "normal",
+	  "stage_pose": "sidelong",
 	  "text": "……"
 	},
 	{
@@ -28,6 +29,7 @@
 	{
 	  "who": "你",
 	 "face": "serious",
+	  "stage_pose": "thinking",
 	  "text": "你的声音，听上去很耳熟。"
 	},
 	{

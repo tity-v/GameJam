@@ -13,6 +13,7 @@
 	{
 	  "who": "你",
 	 "face": "speechless",
+	  "stage_pose": "angry",
 	  "text": "这是什么值得庆祝的事吗？？？"
 	},
 	{
@@ -28,6 +29,7 @@
 	{
 	  "who": "你",
 	 "face": "frown",
+	  "stage_pose": "sidelong",
 	  "text": "好的？？"
 	},
 	{

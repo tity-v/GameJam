@@ -109,6 +109,7 @@ var _ramp_on := false
 ## 为什么需要：滑动时玩家其实已经站在新房间里（只是被旧截图盖着），
 ## 这 0.24s 里按着方向键能跑 65px，画面露出来时人就偏出出生点了。
 var input_locked := false
+var developer_flight := false
 var _lock_left := 0.0
 const ENTRANCE_BEAT := 0.22
 const ENTRANCE_SPEED := 112.0
@@ -206,6 +207,11 @@ func _physics_process(delta: float) -> void:
 		_lock_left = maxf(0.0, _lock_left - delta)
 		if _lock_left <= 0.0:
 			input_locked = false
+	if developer_flight and not is_dead:
+		var direction := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+		velocity = Vector2.ZERO if input_locked else direction * 340.0
+		global_position += velocity * delta
+		return
 	# E 键主动留影：快速切换，死亡中按无效
 	if not input_locked and Input.is_action_just_pressed("die"):
 		die(true)
@@ -575,7 +581,7 @@ func _refresh_support() -> void:
 
 ## 死亡：立刻停掉输入，之后只受重力与摩擦影响（原版行为），并淡出、画叉。
 func die(voluntary := false) -> void:
-	if is_dead or _entrance_axis != 0.0:
+	if developer_flight or is_dead or _entrance_axis != 0.0:
 		return
 	is_dead = true
 	_death_time = 0.0
