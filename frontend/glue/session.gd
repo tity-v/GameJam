@@ -20,6 +20,8 @@ const MUSIC_BLACK_HOLD_REDUCED := 0.16
 ## 第一章第一关作为首次进入的建立镜头，黑幕停留更久再揭开。
 const FIRST_ROOM_BLACK_HOLD := 3.0
 const FIRST_ROOM_BLACK_HOLD_REDUCED := 1.8
+const FIRST_ROOM_FADE_IN := 1.8
+const FIRST_ROOM_FADE_IN_REDUCED := 0.9
 const CUT_MASK := Color(0.043, 0.055, 0.078, 1.0)
 const EPILOGUE_MASK := Color(0.95, 0.97, 0.99, 1.0)
 const EPILOGUE_FADE_IN := 0.90
@@ -717,7 +719,7 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 		)
 		return
 	# 第一章第一关用完整黑幕渐变承接长黑屏，避免圆幕揭开破坏入场节奏。
-	if index == 0 or (previous_page == "home" and not new_game):
+	if previous_page == "home" and new_game:
 		var mask := ColorRect.new()
 		mask.color = Color(Color.BLACK if index == 0 else CUT_MASK, 0.0)
 		mask.position = Vector2.ZERO
@@ -725,14 +727,15 @@ func cut_into_room(room: Node, index: int, clear_first: bool, previous_page: Str
 		mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(mask)
 		mask.add_to_group("scene_transition")
+		var fade_in_time := FIRST_ROOM_FADE_IN_REDUCED if settings.reduced_motion else FIRST_ROOM_FADE_IN
 		var fade := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		fade.tween_property(mask, "color:a", 1.0, CUT_FADE)
 		fade.tween_callback(func():
-			_arrival_lock = black_hold + CUT_FADE
+			_arrival_lock = black_hold + fade_in_time
 			swap_room(room, index, clear_first, previous_page)
 		)
 		fade.tween_interval(black_hold)
-		fade.tween_property(mask, "color:a", 0.0, CUT_FADE)
+		fade.tween_property(mask, "color:a", 0.0, fade_in_time)
 		fade.tween_callback(mask.queue_free)
 		return
 	var iris := TransitionOverlay.new()
