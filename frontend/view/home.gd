@@ -2,7 +2,6 @@ extends "res://frontend/view/page.gd"
 
 const BACKGROUND = preload("res://frontend/assets/home_background.jpg")
 const FLASH_BACKGROUND = preload("res://frontend/assets/home_flash.jpg")
-const GAME_LOGO = preload("res://assets/ui/logos/game_logo.svg")
 const FONT = preload("res://frontend/db/ui_font.tres")
 const ATMOSPHERE = preload("res://scenes/levels/atmosphere/atmosphere.gd")
 const INK := Color("d9e0e3")
@@ -69,17 +68,6 @@ func present(model: Dictionary) -> void:
 
 	if not reduce_motion:
 		_add_home_motes()
-
-	var logo := TextureRect.new()
-	logo.texture = GAME_LOGO
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	logo.position = Vector2(67, 64)
-	logo.size = Vector2(276, 276)
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	logo.modulate = Color(0.88, 0.95, 0.96, 0.94)
-	canvas.add_child(logo)
 
 	var rule := ColorRect.new()
 	rule.position = Vector2(77, 354)
