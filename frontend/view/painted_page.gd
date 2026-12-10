@@ -361,7 +361,6 @@ func add_settings(model: Dictionary) -> void:
 		slider.value = model.get(key, 100.0)
 		row.add_child(slider)
 		_bind_setting_control(slider)
-		slider.drag_started.connect(func(): get_node("/root/GameSfx").play("home_hover"))
 		var number := Label.new()
 		number.custom_minimum_size.x = 48
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -397,7 +396,7 @@ func add_settings(model: Dictionary) -> void:
 
 
 func _animate_setting_tab(index: int) -> void:
-	get_node("/root/GameSfx").play("home_hover")
+	get_node("/root/GameSfx").play("other_click")
 	if not animate:
 		return
 	if _tab_motion != null:
@@ -459,7 +458,7 @@ func _bind_setting_control(control: Control) -> void:
 			control.grab_focus())
 	control.focus_entered.connect(func(): get_node("/root/GameSfx").play("home_hover"))
 	if control is BaseButton:
-		(control as BaseButton).pressed.connect(func(): get_node("/root/GameSfx").play("home_hover"))
+		(control as BaseButton).pressed.connect(func(): get_node("/root/GameSfx").play("other_click"))
 
 
 func add_button(parent: Container, item: Dictionary) -> void:
@@ -474,7 +473,7 @@ func add_button(parent: Container, item: Dictionary) -> void:
 			btn.add_theme_font_size_override("font_size", 24)
 			if tabs != null:
 				btn.add_to_group("ui_sound_manual")
-				btn.pressed.connect(func(): get_node("/root/GameSfx").play("home_hover"))
+				btn.pressed.connect(func(): get_node("/root/GameSfx").play("other_click"))
 			btn.mouse_entered.connect(func():
 				if not btn.disabled and not btn.has_focus():
 					btn.grab_focus())
