@@ -131,10 +131,11 @@ void fragment() {
 				vec2 loc = mod(bpos, vec2(24.0, 12.0));
 				float age = variation(cell + vec2(4.0, 9.0));
 				color = base + (age - 0.5) * 0.012;
+				// 砖缝只留极轻的转折，避免 2px 暗线在夜景里读成"黑色缝隙"
 				if (loc.x < 1.0 || loc.y >= 11.0) {
-					color *= 0.925;
+					color *= 0.972;
 				} else if (loc.y < 1.0) {
-					color *= 1.02;
+					color *= 1.008;
 				}
 			} else {
 				float row = floor(ap.y / 14.0);
@@ -145,9 +146,9 @@ void fragment() {
 				float age = variation(cell);
 				color = base * 0.98 + (age - 0.5) * 0.014;
 				if (loc.x < 1.0 || loc.y >= 13.0) {
-					color *= 0.92;
+					color *= 0.974;
 				} else if (loc.y < 1.0) {
-					color *= 1.025;
+					color *= 1.010;
 				}
 			}
 			color *= detail_mod;

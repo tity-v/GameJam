@@ -8,10 +8,16 @@
 
 [ext_resource type="TileSet" path="res://scenes/levels/building_tiles/world_tiles.tres" id="world_tiles"]
 [ext_resource type="TileSet" path="res://scenes/levels/old_building/wall_tiles.tres" id="back_tiles"]
+[ext_resource type="Shader" path="res://scenes/levels/old_building/wall_brick_64.gdshader" id="wall_brick_64"]
+[ext_resource type="Texture2D" path="res://scenes/levels/old_building/brick_64x64.png" id="brick_64"]
 
 [sub_resource type="ShaderMaterial" id="slabs"]
 shader = ExtResource("concrete")
 shader_parameter/chapter_style = 0
+
+[sub_resource type="ShaderMaterial" id="back_wall_64_mat"]
+shader = ExtResource("wall_brick_64")
+shader_parameter/brick_tex = ExtResource("brick_64")
 
 [sub_resource type="ShaderMaterial" id="city_sky_mat"]
 shader = ExtResource("city_sky")
@@ -39,6 +45,7 @@ script = ExtResource("interior")
 [node name="BackWall" type="TileMapLayer" parent="."]
 z_index = -4
 self_modulate = Color(0.92, 0.94, 0.95, 1)
+material = SubResource("back_wall_64_mat")
 tile_set = ExtResource("back_tiles")
 collision_enabled = false
 navigation_enabled = false
