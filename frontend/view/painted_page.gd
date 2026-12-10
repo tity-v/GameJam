@@ -6,8 +6,6 @@ const BRUSH_FONT = preload("res://frontend/db/ui_font.tres")
 const NUM_FONT = preload("res://frontend/assets/fusion-pixel-12px-monospaced-latin.otf")
 const BACKDROP_TEX = preload("res://frontend/assets/floor_directory_background.png")
 const PANEL_TEX = preload("res://frontend/assets/painted_menu/panel.png")
-const STROKE_TEX = preload("res://frontend/assets/painted_menu/stroke_order.png")
-const ECHO_TEX = preload("res://frontend/assets/painted_menu/echo.png")
 const TransitionOverlay := preload("res://frontend/view/transition_overlay.gd")
 const MenuSideArt := preload("res://frontend/view/menu_side_art.gd")
 const PAINT_SHADER = preload("res://frontend/view/menu_paint.gdshader")
@@ -119,9 +117,7 @@ func present(model: Dictionary) -> void:
 
 	var pigment := ShaderMaterial.new()
 	pigment.shader = PAINT_SHADER
-	pigment.set_shader_parameter("stroke_order", STROKE_TEX)
 	pigment.set_shader_parameter("motion", float(animate))
-	pigment.set_shader_parameter("roundness", 0.25 if model.get("page", "") == "settings" else 0.18)
 	paint.material = pigment
 
 	var margin := panel.get_node("Margin") as MarginContainer
@@ -505,21 +501,6 @@ func leave_echo(host: Node) -> void:
 	var coverage := float(ink.get_shader_parameter("sweep"))
 	departure.tween_method(func(v: float): ink.set_shader_parameter("sweep", v), coverage, 0.0, 0.21).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	departure.tween_callback(undercoat.queue_free)
-
-	var echo := TextureRect.new()
-	echo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	echo.texture = ECHO_TEX
-	echo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	echo.z_index = 8
-	host.add_child(echo)
-	echo.size = paint.size
-	echo.global_position = paint.global_position
-	echo.pivot_offset = echo.size * 0.5
-	echo.modulate = Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.16 * coverage)
-	var fade := echo.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel()
-	fade.tween_property(echo, "scale", Vector2(1.028, 1.036), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	fade.tween_property(echo, "modulate:a", 0.0, 0.18)
-	fade.chain().tween_callback(echo.queue_free)
 
 
 func brush(kind: String, state := "normal") -> StyleBoxTexture:

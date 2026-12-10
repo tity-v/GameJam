@@ -6,7 +6,6 @@ signal confirmed
 const FONT = preload("res://frontend/db/ui_font.tres")
 const BRUSH_FONT = preload("res://frontend/db/ui_font.tres")
 const PANEL_TEX = preload("res://frontend/assets/painted_menu/panel.png")
-const STROKE_TEX = preload("res://frontend/assets/painted_menu/stroke_order.png")
 const PAINT_SHADER = preload("res://frontend/view/menu_paint.gdshader")
 const BTN_TEX = preload("res://frontend/assets/painted_menu/button.png")
 const SEL_TEX = preload("res://frontend/assets/painted_menu/selected.png")
@@ -83,7 +82,6 @@ func _ready() -> void:
 	_paint.position = -(_paint.size - CARD_SIZE) * 0.5
 	_paint_mat = ShaderMaterial.new()
 	_paint_mat.shader = PAINT_SHADER
-	_paint_mat.set_shader_parameter("stroke_order", STROKE_TEX)
 	_paint_mat.set_shader_parameter("motion", 1.0)
 	_paint_mat.set_shader_parameter("sweep", 1.0)
 	_paint.material = _paint_mat
