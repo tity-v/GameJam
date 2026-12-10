@@ -177,6 +177,7 @@ func _make_action_button(text_val: String, area: Rect2, is_primary: bool) -> But
 	btn.add_theme_stylebox_override("pressed", pressed)
 	btn.add_theme_constant_override("align_to_largest_stylebox", 0)
 	btn.add_theme_stylebox_override("focus", _brush(FOCUS_TEX, Color(ACCENT.r, ACCENT.g, ACCENT.b, 0.88)))
+	btn.add_to_group("ui_sound_manual")
 	btn.mouse_entered.connect(func():
 		if visible and not btn.has_focus():
 			btn.grab_focus())
@@ -260,7 +261,7 @@ func popup_centered() -> void:
 func _confirm() -> void:
 	if not visible:
 		return
-	get_node("/root/GameSfx").play("home_chosen")
+	get_node("/root/GameSfx").play("other_click")
 	hide()
 	confirmed.emit()
 
@@ -268,5 +269,5 @@ func _confirm() -> void:
 func _cancel() -> void:
 	if not visible:
 		return
-	get_node("/root/GameSfx").play("home_hover")
+	get_node("/root/GameSfx").play("other_click")
 	hide()
