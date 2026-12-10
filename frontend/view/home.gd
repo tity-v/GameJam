@@ -229,7 +229,7 @@ func activate(item: Dictionary) -> void:
 	if busy:
 		return
 	busy = true
-	get_node("/root/GameSfx").play("home_chosen")
+	get_node("/root/GameSfx").play("other_click")
 	if entry_tween != null:
 		entry_tween.kill()
 	flash_image.modulate.a = 1.0
